@@ -504,7 +504,6 @@ window.showTeam = async id => {
 
   alert(JSON.stringify(data, null, 2));
 };
-
 window.deleteResult = async id => {
   if (!confirm("Delete this result?")) return;
 
