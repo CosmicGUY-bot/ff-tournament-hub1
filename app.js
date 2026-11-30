@@ -711,17 +711,6 @@ async function loadAdmin() {
   }
 
 
-  if (
-    !selectedTournamentId ||
-    !tournaments.some(t => t.id === selectedTournamentId)
-  ) {
-    selectedTournamentId = active?.id || null;
-  }
-
-  const currentTournament = tournaments.find(
-    t => t.id === selectedTournamentId
-  );
-
   const tournamentBox = `
     <div class="card" style="padding:15px;margin-bottom:15px">
       <h3>Tournament Management</h3>
