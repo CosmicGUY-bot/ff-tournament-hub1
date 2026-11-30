@@ -412,26 +412,57 @@ async function loadAdmin() {
     return;
   }
 
-  $("#adminTeams").innerHTML = data.length
-    ? data.map(t => `
+  $("#adminTeams").innerHTML = `
+    <div style="margin-bottom:15px">
+      <button class="btn" onclick="addTeam()">+ Add New Team</button>
+    </div>
+
+    ${data.length ? data.map(t => `
       <div class="admin-row">
         <div>
           <b>${esc(t.team_name)}</b>
           <small>
-            ${esc(t.whatsapp)}
-            • Payment: ${esc(t.payment_status)}
+            WhatsApp: ${esc(t.whatsapp)}
+            • Payment: ${esc(t.payment_status || "pending")}
             • TrxID: ${esc(t.payment_trxid || "not provided")}
             • Registration: ${esc(t.status)}
           </small>
         </div>
+
         <div class="admin-actions">
-          <button class="btn mini" onclick="approveTeam('${t.id}')">Approve</button>
-          <button class="btn btn-outline mini" onclick="rejectTeam('${t.id}')">Reject</button>
-          <button class="btn btn-outline mini" onclick="showTeam('${t.id}')">Details</button>
+          <button class="btn mini"
+            onclick="verifyPayment('${t.id}', 'verified')">
+            Verify Payment
+          </button>
+
+          <button class="btn btn-outline mini danger"
+            onclick="verifyPayment('${t.id}', 'rejected')">
+            Reject Payment
+          </button>
+
+          <button class="btn btn-outline mini"
+            onclick="approveTeam('${t.id}')">
+            Approve Team
+          </button>
+
+          <button class="btn btn-outline mini danger"
+            onclick="rejectTeam('${t.id}')">
+            Reject Team
+          </button>
+
+          <button class="btn btn-outline mini"
+            onclick="editTeam('${t.id}')">
+            Edit
+          </button>
+
+          <button class="btn btn-outline mini"
+            onclick="showTeam('${t.id}')">
+            Details
+          </button>
         </div>
       </div>
-    `).join("")
-    : "No registrations yet.";
+    `).join("") : "No registrations yet."}
+  `;
 
   const teamOpts = data
     .filter(t => t.status === "approved")
