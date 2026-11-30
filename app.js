@@ -1450,39 +1450,49 @@ $("#matchForm").addEventListener("submit", async e => {
   await loadPublic();
 });
 
+
 /* SETTINGS */
 
 $("#settingsForm").addEventListener("submit", async e => {
   e.preventDefault();
+
   if (!ready()) return;
 
-  await loadActiveTournament();
-
-  if (!activeTournament) {
-    msg($("#settingsMsg"), "No active tournament found.", true);
+  if (!selectedTournamentId) {
+    msg($("#settingsMsg"), "Select a tournament first.", true);
     return;
   }
 
   const fd = new FormData(e.currentTarget);
+  const fee = Number(fd.get("entryFee"));
+
+  if (!Number.isFinite(fee) || fee < 0) {
+    msg($("#settingsMsg"), "Enter a valid entry fee.", true);
+    return;
+  }
 
   const payload = {
-    entry_fee: Number(fd.get("entryFee")),
-    bkash_number: String(fd.get("bkashNumber") || ""),
-    payment_instructions: String(fd.get("instructions") || "")
+    entry_fee: fee,
+    bkash_number: String(fd.get("bkashNumber") || "").trim(),
+    payment_instructions:
+      String(fd.get("instructions") || "").trim()
   };
 
   const { error } = await db
     .from("tournaments")
     .update(payload)
-    .eq("id", activeTournament.id);
+    .eq("id", selectedTournamentId);
 
-  msg(
-    $("#settingsMsg"),
-    error ? error.message : "Tournament settings saved.",
-    !!error
-  );
+  if (error) {
+    msg($("#settingsMsg"), error.message, true);
+    return;
+  }
 
-  if (!error) {
+  msg($("#settingsMsg"), "Tournament settings saved.");
+
+  await loadAdmin();
+
+  if (activeTournament?.id === selectedTournamentId) {
     await loadActiveTournament();
     await loadSettings();
     await loadPublic();
