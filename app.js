@@ -499,28 +499,69 @@ async function loadAdmin() {
   await loadSettings();
 }
 
+// PAYMENT VERIFICATION
+window.verifyPayment = async (id, status) => {
+  if (!ready()) return;
+
+  const label = status === "verified" ? "Verify" : "Reject";
+
+  if (!confirm(`${label} this payment?`)) return;
+
+  const { error } = await db
+    .from("teams")
+    .update({ payment_status: status })
+    .eq("id", id);
+
+  if (error) {
+    alert(error.message);
+    return;
+  }
+
+  alert("Payment status updated.");
+  await loadAdmin();
+};
+
+
+// APPROVE TEAM
 window.approveTeam = async id => {
-  const { error } = await db.from("teams")
-    .update({ status: "approved", payment_status: "approved" })
+  if (!ready()) return;
+
+  if (!confirm("Approve this team?")) return;
+
+  const { error } = await db
+    .from("teams")
+    .update({ status: "approved" })
     .eq("id", id);
 
-  if (error) alert(error.message);
+  if (error) {
+    alert(error.message);
+    return;
+  }
 
   await loadAdmin();
   await loadPublic();
 };
 
+
+// REJECT TEAM
 window.rejectTeam = async id => {
-  const { error } = await db.from("teams")
-    .update({ status: "rejected", payment_status: "rejected" })
+  if (!ready()) return;
+
+  if (!confirm("Reject this team registration?")) return;
+
+  const { error } = await db
+    .from("teams")
+    .update({ status: "rejected" })
     .eq("id", id);
 
-  if (error) alert(error.message);
+  if (error) {
+    alert(error.message);
+    return;
+  }
 
   await loadAdmin();
   await loadPublic();
 };
-
 
 window.showTeam = async id => {
   const { data, error } = await db
