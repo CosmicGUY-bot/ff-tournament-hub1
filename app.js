@@ -679,27 +679,37 @@ window.viewTournament = async id => {
 
 /* ADMIN DASHBOARD */
 
+
 async function loadAdmin() {
   const tournaments = await loadTournaments();
 
   const active = tournaments.find(t => t.is_active);
+
+  if (
+    !selectedTournamentId ||
+    !tournaments.some(t => t.id === selectedTournamentId)
+  ) {
+    selectedTournamentId = active?.id || null;
+  }
+
   const currentTournament = tournaments.find(
-  t => t.id === selectedTournamentId
-);
+    t => t.id === selectedTournamentId
+  );
 
-// Show settings for selected tournament
-const settingsForm = $("#settingsForm");
+  // Show settings for selected tournament
+  const settingsForm = $("#settingsForm");
 
-if (settingsForm && currentTournament) {
-  settingsForm.elements.entryFee.value =
-    currentTournament.entry_fee ?? 0;
+  if (settingsForm && currentTournament) {
+    settingsForm.elements.entryFee.value =
+      currentTournament.entry_fee ?? 0;
 
-  settingsForm.elements.bkashNumber.value =
-    currentTournament.bkash_number || "";
+    settingsForm.elements.bkashNumber.value =
+      currentTournament.bkash_number || "";
 
-  settingsForm.elements.instructions.value =
-    currentTournament.payment_instructions || "";
-}
+    settingsForm.elements.instructions.value =
+      currentTournament.payment_instructions || "";
+  }
+
 
   if (
     !selectedTournamentId ||
