@@ -674,7 +674,261 @@ window.showTeam = async id => {
     };
   });
 };
+/* ADD AND EDIT TEAM */
 
+window.addTeam = () => openTeamEditor();
+
+window.editTeam = id => openTeamEditor(id);
+
+
+async function openTeamEditor(id = null) {
+  if (!ready()) return;
+
+  let team = null;
+
+  if (id) {
+    const { data, error } = await db
+      .from("teams")
+      .select("*")
+      .eq("id", id)
+      .single();
+
+    if (error) {
+      alert(error.message);
+      return;
+    }
+
+    team = data;
+  }
+
+  document.querySelector("#teamEditorModal")?.remove();
+
+  const players = Array.isArray(team?.players)
+    ? team.players
+    : [];
+
+  const modal = document.createElement("div");
+  modal.id = "teamEditorModal";
+  modal.className = "modal";
+
+  modal.innerHTML = `
+    <div class="modal-card">
+      <button class="modal-close" type="button">&times;</button>
+
+      <h2>${team ? "Edit Team" : "Add New Team"}</h2>
+
+      <form id="teamEditorForm" class="form-grid">
+
+        <label class="full">
+          Team Name
+          <input name="teamName" required maxlength="60"
+            value="${esc(team?.team_name || "")}">
+        </label>
+
+        <label>
+          Captain Name
+          <input name="captain" required maxlength="60"
+            value="${esc(team?.captain_name || "")}">
+        </label>
+
+        <label>
+          WhatsApp Number
+          <input name="whatsapp" required
+            value="${esc(team?.whatsapp || "")}">
+        </label>
+
+        <label class="full">
+          Team Logo
+          <input type="file" name="logo" accept="image/*">
+        </label>
+
+        <h3 class="full">Players</h3>
+
+        ${Array.from({ length: 5 }, (_, i) => {
+          const p = players[i] || {};
+
+          return `
+            <div class="player-input full">
+              <label>
+                ${i === 4 ? "Substitute" : "Player " + (i + 1)}
+                <input
+                  name="player${i + 1}"
+                  ${i < 4 ? "required" : ""}
+                  maxlength="35"
+                  value="${esc(p.name || "")}"
+                >
+              </label>
+
+              <label>
+                Player Photo
+                <input
+                  type="file"
+                  name="photo${i + 1}"
+                  accept="image/*"
+                >
+              </label>
+            </div>
+          `;
+        }).join("")}
+
+        <label>
+          Payment Sender Number
+          <input name="senderNumber"
+            value="${esc(team?.payment_sender || "")}">
+        </label>
+
+        <label>
+          Transaction ID
+          <input name="trxId"
+            value="${esc(team?.payment_trxid || "")}">
+        </label>
+
+        <label class="full">
+          Notes
+          <textarea name="notes">${esc(team?.notes || "")}</textarea>
+        </label>
+
+        ${team ? "" : `
+          <label>
+            Registration Status
+            <select name="status">
+              <option value="pending">Pending</option>
+              <option value="approved">Approved</option>
+            </select>
+          </label>
+
+          <label>
+            Payment Status
+            <select name="paymentStatus">
+              <option value="pending">Pending</option>
+              <option value="verified">Verified</option>
+              <option value="rejected">Rejected</option>
+            </select>
+          </label>
+        `}
+
+        <div class="full form-msg" id="teamEditorMsg"></div>
+
+        <div class="full hero-actions">
+          <button class="btn" type="submit">
+            ${team ? "Save Changes" : "Add Team"}
+          </button>
+
+          <button class="btn btn-outline close-editor" type="button">
+            Cancel
+          </button>
+        </div>
+
+      </form>
+    </div>
+  `;
+
+  document.body.appendChild(modal);
+
+  const close = () => modal.remove();
+
+  modal.querySelector(".modal-close").onclick = close;
+  modal.querySelector(".close-editor").onclick = close;
+
+  modal.addEventListener("click", e => {
+    if (e.target === modal) close();
+  });
+
+  const form = modal.querySelector("#teamEditorForm");
+
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+
+    const fd = new FormData(form);
+    const btn = form.querySelector('button[type="submit"]');
+    const message = $("#teamEditorMsg");
+
+    btn.disabled = true;
+    msg(message, "Saving team information...");
+
+    try {
+      let logoUrl = team?.logo_url || null;
+
+      const logoFile = fd.get("logo");
+
+      if (logoFile?.size) {
+        logoUrl = await uploadImage(
+          logoFile,
+          `logos/${Date.now()}`
+        );
+      }
+
+      const updatedPlayers = [];
+
+      for (let i = 1; i <= 5; i++) {
+        const name = String(
+          fd.get("player" + i) || ""
+        ).trim();
+
+        const file = fd.get("photo" + i);
+
+        if (name) {
+          let photoUrl = players[i - 1]?.photo_url || null;
+
+          if (file?.size) {
+            photoUrl = await uploadImage(
+              file,
+              `players/${Date.now()}-${i}`
+            );
+          }
+
+          updatedPlayers.push({
+            name,
+            photo_url: photoUrl,
+            role: i === 5 ? "Substitute" : "Main"
+          });
+        }
+      }
+
+      const payload = {
+        team_name: String(fd.get("teamName")).trim(),
+        captain_name: String(fd.get("captain")).trim(),
+        whatsapp: String(fd.get("whatsapp")).trim(),
+        logo_url: logoUrl,
+        players: updatedPlayers,
+        payment_sender: String(fd.get("senderNumber") || "").trim(),
+        payment_trxid: String(fd.get("trxId") || "").trim(),
+        notes: String(fd.get("notes") || "").trim()
+      };
+
+      let result;
+
+      if (team) {
+        result = await db
+          .from("teams")
+          .update(payload)
+          .eq("id", id);
+      } else {
+        payload.status = fd.get("status");
+        payload.payment_status = fd.get("paymentStatus");
+
+        result = await db
+          .from("teams")
+          .insert(payload);
+      }
+
+      if (result.error) throw result.error;
+
+      alert(team ? "Team updated successfully!" : "New team added!");
+
+      close();
+
+      await loadAdmin();
+      await loadPublic();
+
+    } catch (error) {
+      console.error(error);
+      msg(message, error.message || "Something went wrong.", true);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+}
 window.deleteResult = async id => {
   if (!confirm("Delete this result?")) return;
 
