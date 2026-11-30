@@ -1,5 +1,6 @@
 
 const cfg = window.APP_CONFIG || {};
+
 const configured =
   cfg.SUPABASE_URL &&
   !cfg.SUPABASE_URL.includes("YOUR_") &&
@@ -17,14 +18,23 @@ const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 
 let teamsCache = [];
+let adminTeamsCache = [];
 let resultsCache = [];
+
+let activeTournament = null;
+let selectedTournamentId = null;
+let tournamentsCache = [];
+
 let settings = {
   entry_fee: 0,
   bkash_number: "",
   payment_instructions: ""
 };
 
+/* COMMON */
+
 function msg(el, text, error = false) {
+  if (!el) return;
   el.textContent = text;
   el.style.color = error ? "#ff8798" : "var(--accent)";
 }
@@ -35,28 +45,20 @@ function ready() {
   return false;
 }
 
-function playerInputs() {
-  $("#players").innerHTML = Array.from({ length: 5 }, (_, i) => `
-    <div class="player-input">
-      <label>
-        ${i === 4 ? "Substitute" : "Player " + (i + 1)} name
-        <input
-          name="player${i + 1}"
-          ${i < 4 ? "required" : ""}
-          maxlength="35"
-          placeholder="In-game name"
-        >
-      </label>
-      <label>
-        Picture (Optional)
-        <input
-          name="photo${i + 1}"
-          type="file"
-          accept="image/*"
-        >
-      </label>
-    </div>
-  `).join("");
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[c]));
+}
+
+function placeholder() {
+  return "data:image/svg+xml," + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100%" height="100%" fill="#293348"/><text x="50%" y="55%" fill="#c7ff3d" font-size="28" text-anchor="middle">FF</text></svg>'
+  );
 }
 
 async function uploadImage(file, path) {
@@ -82,51 +84,157 @@ async function uploadImage(file, path) {
     .getPublicUrl(name).data.publicUrl;
 }
 
-async function loadSettings() {
-  if (!db) return;
+/* PLAYER INPUTS */
+
+function playerInputs() {
+  $("#players").innerHTML = Array.from({ length: 5 }, (_, i) => `
+    <div class="player-input">
+      <label>
+        ${i === 4 ? "Substitute" : "Player " + (i + 1)} name
+        <input
+          name="player${i + 1}"
+          ${i < 4 ? "required" : ""}
+          maxlength="35"
+          placeholder="In-game name"
+        >
+      </label>
+
+      <label>
+        Picture (Optional)
+        <input
+          name="photo${i + 1}"
+          type="file"
+          accept="image/*"
+        >
+      </label>
+    </div>
+  `).join("");
+}
+
+/* TOURNAMENT SYSTEM */
+
+async function loadActiveTournament() {
+  if (!db) return null;
 
   const { data, error } = await db
-    .from("tournament_settings")
+    .from("tournaments")
     .select("*")
-    .eq("id", 1)
+    .eq("is_active", true)
     .maybeSingle();
 
   if (error) {
     console.error(error.message);
+    activeTournament = null;
+    return null;
+  }
+
+  activeTournament = data;
+  return data;
+}
+
+async function loadTournaments() {
+  const { data, error } = await db
+    .from("tournaments")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    console.error(error.message);
+    return [];
+  }
+
+  tournamentsCache = data || [];
+  return tournamentsCache;
+}
+
+async function loadSettings() {
+  if (!db) return;
+
+  const tournament = activeTournament;
+
+  if (!tournament) {
+    settings = {
+      entry_fee: 0,
+      bkash_number: "",
+      payment_instructions: ""
+    };
+
+    $("#entryFeeText").textContent = "No active tournament";
+
+    $("#paymentInstructions").textContent =
+      "New tournament details will be announced soon.";
+
     return;
   }
 
-  if (data) {
-    settings = data;
+  settings = tournament;
 
-    $("#entryFeeText").textContent =
-      `৳${Number(data.entry_fee || 0).toLocaleString("en-BD")}`;
+  $("#entryFeeText").textContent =
+    `৳${Number(tournament.entry_fee || 0).toLocaleString("en-BD")}`;
 
-    $("#paymentInstructions").textContent =
-      `bKash: ${data.bkash_number || "Not set"} • ${
-        data.payment_instructions || ""
-      }`;
+  $("#paymentInstructions").textContent =
+    `bKash: ${tournament.bkash_number || "Not set"} • ${
+      tournament.payment_instructions || ""
+    }`;
+
+  // Optional tournament information
+  const nameEl = $("#tournamentName");
+  if (nameEl) {
+    nameEl.textContent = tournament.tournament_name || "";
+  }
+
+  const prizeEl = $("#prizePoolText");
+  if (prizeEl) {
+    prizeEl.textContent = tournament.prize_pool || "";
+  }
+
+  const modeEl = $("#gameModeText");
+  if (modeEl) {
+    modeEl.textContent = tournament.game_mode || "";
   }
 }
+
+/* PUBLIC DATA */
 
 async function loadPublic() {
   if (!db) return;
 
+  await loadActiveTournament();
+
+  if (!activeTournament) {
+    teamsCache = [];
+    resultsCache = [];
+    renderAll();
+    await loadSettings();
+    return;
+  }
+
+  const tournamentId = activeTournament.id;
+
   const [t, r] = await Promise.all([
     db.from("teams")
-      .select("id,team_name,logo_url,players,status")
+      .select("id,team_name,logo_url,players,status,tournament_id,created_at")
+      .eq("tournament_id", tournamentId)
       .eq("status", "approved")
       .order("created_at"),
 
     db.from("match_results")
       .select("*,teams(team_name)")
+      .eq("tournament_id", tournamentId)
+      .order("created_at", { ascending: false })
   ]);
 
-  if (!t.error) teamsCache = t.data || [];
-  if (!r.error) resultsCache = r.data || [];
+  if (t.error) console.error(t.error.message);
+  if (r.error) console.error(r.error.message);
 
+  teamsCache = t.data || [];
+  resultsCache = r.data || [];
+
+  await loadSettings();
   renderAll();
 }
+
+/* STATISTICS */
 
 function aggregate(rows) {
   const a = {
@@ -146,22 +254,6 @@ function aggregate(rows) {
   });
 
   return a;
-}
-
-function esc(s) {
-  return String(s ?? "").replace(/[&<>"']/g, c => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
-  }[c]));
-}
-
-function placeholder() {
-  return "data:image/svg+xml," + encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100%" height="100%" fill="#293348"/><text x="50%" y="55%" fill="#c7ff3d" font-size="28" text-anchor="middle">FF</text></svg>'
-  );
 }
 
 function renderAll() {
@@ -221,7 +313,7 @@ function renderAll() {
   $("#teamCards").innerHTML = teamsCache.length
     ? teamsCache.map(t => `
       <article class="team-card">
-        <img src="${t.logo_url || placeholder()}" alt="">
+        <img src="${esc(t.logo_url || placeholder())}" alt="">
         <div>
           <h3>${esc(t.team_name)}</h3>
           <p>${(t.players || [])
@@ -237,6 +329,7 @@ function renderAll() {
 
 function renderMap() {
   const map = $("#mapSelect").value;
+
   const rows = resultsCache.filter(
     r => map === "All" || r.map_name === map
   );
@@ -277,6 +370,12 @@ $("#registrationForm").addEventListener("submit", async e => {
   msg($("#registrationMsg"), "Submitting registration…");
 
   try {
+    await loadActiveTournament();
+
+    if (!activeTournament) {
+      throw new Error("No active tournament is available.");
+    }
+
     const players = [];
 
     for (let i = 1; i <= 5; i++) {
@@ -303,6 +402,7 @@ $("#registrationForm").addEventListener("submit", async e => {
     );
 
     const payload = {
+      tournament_id: activeTournament.id,
       team_name: String(fd.get("teamName")).trim(),
       captain_name: String(fd.get("captain")).trim(),
       whatsapp: String(fd.get("whatsapp")).trim(),
@@ -320,6 +420,7 @@ $("#registrationForm").addEventListener("submit", async e => {
     if (error) throw error;
 
     f.reset();
+
     msg(
       $("#registrationMsg"),
       "Registration submitted! Your team and payment are pending admin verification."
@@ -375,6 +476,7 @@ $("#loginForm").addEventListener("submit", async e => {
 
 async function isAdmin() {
   const { data: { user } } = await db.auth.getUser();
+
   if (!user) return false;
 
   const { data, error } = await db
@@ -399,28 +501,261 @@ async function showAdmin() {
   await loadAdmin();
 }
 
-/* ADMIN DASHBOARD */
+/* CREATE TOURNAMENT */
 
-async function loadAdmin() {
-  const { data, error } = await db
-    .from("teams")
-    .select("*")
-    .order("created_at", { ascending: false });
+window.createTournament = async () => {
+  if (!ready()) return;
 
-  if (error) {
-    $("#adminTeams").textContent = error.message;
+  const name = prompt("Tournament Name:");
+  if (!name?.trim()) return;
+
+  const fee = prompt("Entry Fee:", "0");
+
+  if (
+    fee === null ||
+    !Number.isFinite(Number(fee)) ||
+    Number(fee) < 0
+  ) {
+    alert("Enter a valid entry fee.");
     return;
   }
 
+  const prize = prompt("Prize Pool:", "");
+  const mode = prompt("Game Mode (Solo / Duo / Squad):", "Squad");
+  const map = prompt("Map Name:", "Bermuda");
+  const slots = prompt("Total Slots:", "12");
+
+  const payload = {
+    tournament_name: name.trim(),
+    entry_fee: Number(fee),
+    prize_pool: prize || "",
+    game_mode: mode || "Squad",
+    map_name: map || "",
+    total_slots: Number(slots) || null,
+    is_active: false
+  };
+
+  const { error } = await db
+    .from("tournaments")
+    .insert(payload);
+
+  if (error) {
+    alert(error.message);
+    return;
+  }
+
+  alert("Tournament created successfully!");
+  await loadAdmin();
+};
+
+/* EDIT TOURNAMENT */
+
+window.editTournament = async id => {
+  const tournament = tournamentsCache.find(t => t.id === id);
+
+  if (!tournament) return;
+
+  const name = prompt("Tournament Name:", tournament.tournament_name);
+  if (!name?.trim()) return;
+
+  const fee = prompt("Entry Fee:", tournament.entry_fee ?? 0);
+
+  if (
+    fee === null ||
+    !Number.isFinite(Number(fee)) ||
+    Number(fee) < 0
+  ) {
+    alert("Enter a valid entry fee.");
+    return;
+  }
+
+  const prize = prompt("Prize Pool:", tournament.prize_pool || "");
+  const mode = prompt("Game Mode:", tournament.game_mode || "Squad");
+  const map = prompt("Map Name:", tournament.map_name || "");
+  const slots = prompt("Total Slots:", tournament.total_slots || 12);
+
+  const { error } = await db
+    .from("tournaments")
+    .update({
+      tournament_name: name.trim(),
+      entry_fee: Number(fee),
+      prize_pool: prize || "",
+      game_mode: mode || "Squad",
+      map_name: map || "",
+      total_slots: Number(slots) || null
+    })
+    .eq("id", id);
+
+  if (error) {
+    alert(error.message);
+    return;
+  }
+
+  alert("Tournament updated!");
+  await loadAdmin();
+
+  if (activeTournament?.id === id) {
+    await loadActiveTournament();
+    await loadSettings();
+  }
+};
+
+/* ACTIVATE TOURNAMENT */
+
+window.activateTournament = async id => {
+  if (!confirm("Make this tournament active?")) return;
+
+  const { error: offError } = await db
+    .from("tournaments")
+    .update({ is_active: false })
+    .eq("is_active", true);
+
+  if (offError) {
+    alert(offError.message);
+    return;
+  }
+
+  const { error } = await db
+    .from("tournaments")
+    .update({ is_active: true })
+    .eq("id", id);
+
+  if (error) {
+    alert(error.message);
+    return;
+  }
+
+  selectedTournamentId = id;
+
+  alert("Active Tournament changed!");
+
+  await loadAdmin();
+  await loadPublic();
+};
+
+/* SELECT TOURNAMENT */
+
+window.viewTournament = async id => {
+  selectedTournamentId = id;
+  await loadAdmin();
+};
+
+/* ADMIN DASHBOARD */
+
+async function loadAdmin() {
+  const tournaments = await loadTournaments();
+
+  const active = tournaments.find(t => t.is_active);
+
+  if (
+    !selectedTournamentId ||
+    !tournaments.some(t => t.id === selectedTournamentId)
+  ) {
+    selectedTournamentId = active?.id || null;
+  }
+
+  const currentTournament = tournaments.find(
+    t => t.id === selectedTournamentId
+  );
+
+  const tournamentBox = `
+    <div class="card" style="padding:15px;margin-bottom:15px">
+      <h3>Tournament Management</h3>
+
+      <button class="btn" onclick="createTournament()">
+        + Create New Tournament
+      </button>
+
+      <p style="margin-top:15px">
+        <b>Active Tournament:</b>
+        ${esc(active?.tournament_name || "None")}
+      </p>
+
+      <label>
+        Select Tournament
+
+        <select
+          onchange="viewTournament(this.value)"
+          style="width:100%;padding:10px;margin-top:5px"
+        >
+          ${tournaments.map(t => `
+            <option
+              value="${t.id}"
+              ${t.id === selectedTournamentId ? "selected" : ""}
+            >
+              ${esc(t.tournament_name)}
+              ${t.is_active ? " (ACTIVE)" : ""}
+            </option>
+          `).join("")}
+        </select>
+      </label>
+
+      ${currentTournament ? `
+        <div style="margin-top:12px">
+          <button
+            class="btn btn-outline mini"
+            onclick="editTournament('${currentTournament.id}')"
+          >
+            Edit Tournament
+          </button>
+
+          ${!currentTournament.is_active ? `
+            <button
+              class="btn mini"
+              onclick="activateTournament('${currentTournament.id}')"
+            >
+              Make Active
+            </button>
+          ` : ""}
+        </div>
+
+        <p style="margin-top:10px">
+          Entry Fee: ৳${Number(currentTournament.entry_fee || 0)}
+          • Mode: ${esc(currentTournament.game_mode || "Squad")}
+          • Slots: ${esc(currentTournament.total_slots || "Not set")}
+        </p>
+      ` : ""}
+    </div>
+  `;
+
+  if (!selectedTournamentId) {
+    $("#adminTeams").innerHTML =
+      tournamentBox + "<p>Create a tournament first.</p>";
+
+    $("#adminResults").innerHTML = "No tournament selected.";
+
+    adminTeamsCache = [];
+    return;
+  }
+
+  const { data, error } = await db
+    .from("teams")
+    .select("*")
+    .eq("tournament_id", selectedTournamentId)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    $("#adminTeams").innerHTML =
+      tournamentBox + `<p>${esc(error.message)}</p>`;
+    return;
+  }
+
+  adminTeamsCache = data || [];
+
   $("#adminTeams").innerHTML = `
+    ${tournamentBox}
+
     <div style="margin-bottom:15px">
-      <button class="btn" onclick="addTeam()">+ Add New Team</button>
+      <button class="btn" onclick="addTeam()">
+        + Add New Team
+      </button>
     </div>
 
-    ${data.length ? data.map(t => `
+    ${adminTeamsCache.length ? adminTeamsCache.map(t => `
       <div class="admin-row">
         <div>
           <b>${esc(t.team_name)}</b>
+
           <small>
             WhatsApp: ${esc(t.whatsapp)}
             • Payment: ${esc(t.payment_status || "pending")}
@@ -464,9 +799,11 @@ async function loadAdmin() {
     `).join("") : "No registrations yet."}
   `;
 
-  const teamOpts = data
+  const teamOpts = adminTeamsCache
     .filter(t => t.status === "approved")
-    .map(t => `<option value="${t.id}">${esc(t.team_name)}</option>`)
+    .map(t => `
+      <option value="${t.id}">${esc(t.team_name)}</option>
+    `)
     .join("");
 
   $("#resultTeamSelect").innerHTML =
@@ -475,8 +812,9 @@ async function loadAdmin() {
   const { data: rs, error: resultError } = await db
     .from("match_results")
     .select("*,teams(team_name)")
+    .eq("tournament_id", selectedTournamentId)
     .order("created_at", { ascending: false })
-    .limit(20);
+    .limit(100);
 
   if (resultError) {
     $("#adminResults").textContent = resultError.message;
@@ -484,22 +822,30 @@ async function loadAdmin() {
     $("#adminResults").innerHTML = (rs || []).map(r => `
       <div class="admin-row">
         <div>
-          <b>Match ${r.match_no} • ${esc(r.map_name)} • ${esc(r.teams?.team_name || "")}</b>
+          <b>
+            Match ${r.match_no}
+            • ${esc(r.map_name)}
+            • ${esc(r.teams?.team_name || "")}
+          </b>
+
           <small>
-            Placement ${r.placement} • ${r.team_kills} kills
+            Placement ${r.placement}
+            • ${r.team_kills} kills
             • ${Number(r.placement_points) + Number(r.team_kills)} points
           </small>
         </div>
+
         <button class="btn btn-outline mini danger"
-          onclick="deleteResult('${r.id}')">Delete</button>
+          onclick="deleteResult('${r.id}')">
+          Delete
+        </button>
       </div>
     `).join("") || "No results yet.";
   }
-
-  await loadSettings();
 }
 
-// PAYMENT VERIFICATION
+/* PAYMENT VERIFICATION */
+
 window.verifyPayment = async (id, status) => {
   if (!ready()) return;
 
@@ -521,11 +867,10 @@ window.verifyPayment = async (id, status) => {
   await loadAdmin();
 };
 
+/* APPROVE TEAM */
 
-// APPROVE TEAM
 window.approveTeam = async id => {
   if (!ready()) return;
-
   if (!confirm("Approve this team?")) return;
 
   const { error } = await db
@@ -542,11 +887,10 @@ window.approveTeam = async id => {
   await loadPublic();
 };
 
+/* REJECT TEAM */
 
-// REJECT TEAM
 window.rejectTeam = async id => {
   if (!ready()) return;
-
   if (!confirm("Reject this team registration?")) return;
 
   const { error } = await db
@@ -563,6 +907,8 @@ window.rejectTeam = async id => {
   await loadPublic();
 };
 
+/* TEAM DETAILS */
+
 window.showTeam = async id => {
   const { data, error } = await db
     .from("teams")
@@ -575,11 +921,11 @@ window.showTeam = async id => {
     return;
   }
 
-  // Remove old popup if exists
   document.querySelector("#teamDetailsModal")?.remove();
 
   const safeImage = url => {
     if (!url) return "";
+
     try {
       const parsed = new URL(url);
       return parsed.protocol === "https:" ? esc(url) : "";
@@ -605,6 +951,7 @@ window.showTeam = async id => {
             src="${safeImage(data.logo_url) || placeholder()}"
             alt="Team Logo"
           >
+
           <div>
             <h2>${esc(data.team_name)}</h2>
             <p>Team Registration Details</p>
@@ -612,6 +959,7 @@ window.showTeam = async id => {
         </div>
 
         <h3>Team Information</h3>
+
         <div class="td-grid">
           <div><small>Team Name</small><b>${esc(data.team_name)}</b></div>
           <div><small>Captain Name</small><b>${esc(data.captain_name)}</b></div>
@@ -620,6 +968,7 @@ window.showTeam = async id => {
         </div>
 
         <h3>Payment Information</h3>
+
         <div class="td-grid">
           <div><small>Sender Number</small><b>${esc(data.payment_sender || "Not provided")}</b></div>
           <div><small>Transaction ID</small><b>${esc(data.payment_trxid || "Not provided")}</b></div>
@@ -627,6 +976,7 @@ window.showTeam = async id => {
         </div>
 
         <h3>Player Roster</h3>
+
         <div class="td-players">
           ${players.length ? players.map((p, i) => `
             <div class="td-player">
@@ -634,6 +984,7 @@ window.showTeam = async id => {
                 src="${safeImage(p.photo_url) || placeholder()}"
                 alt="Player"
               >
+
               <div>
                 <b>${esc(p.name || "Unknown Player")}</b>
                 <small>${esc(p.role || (i === 4 ? "Substitute" : "Main"))}</small>
@@ -643,6 +994,7 @@ window.showTeam = async id => {
         </div>
 
         <h3>Additional Notes</h3>
+
         <div class="td-notes">
           ${esc(data.notes || "No additional notes")}
         </div>
@@ -674,12 +1026,19 @@ window.showTeam = async id => {
     };
   });
 };
+
 /* ADD AND EDIT TEAM */
 
-window.addTeam = () => openTeamEditor();
+window.addTeam = () => {
+  if (!selectedTournamentId) {
+    alert("Select a tournament first.");
+    return;
+  }
+
+  openTeamEditor();
+};
 
 window.editTeam = id => openTeamEditor(id);
-
 
 async function openTeamEditor(id = null) {
   if (!ready()) return;
@@ -861,10 +1220,7 @@ async function openTeamEditor(id = null) {
       const updatedPlayers = [];
 
       for (let i = 1; i <= 5; i++) {
-        const name = String(
-          fd.get("player" + i) || ""
-        ).trim();
-
+        const name = String(fd.get("player" + i) || "").trim();
         const file = fd.get("photo" + i);
 
         if (name) {
@@ -904,6 +1260,11 @@ async function openTeamEditor(id = null) {
           .update(payload)
           .eq("id", id);
       } else {
+        if (!selectedTournamentId) {
+          throw new Error("Select a tournament first.");
+        }
+
+        payload.tournament_id = selectedTournamentId;
         payload.status = fd.get("status");
         payload.payment_status = fd.get("paymentStatus");
 
@@ -929,6 +1290,9 @@ async function openTeamEditor(id = null) {
     }
   });
 }
+
+/* DELETE MATCH RESULT */
+
 window.deleteResult = async id => {
   if (!confirm("Delete this result?")) return;
 
@@ -937,14 +1301,20 @@ window.deleteResult = async id => {
     .delete()
     .eq("id", id);
 
-  if (error) alert(error.message);
+  if (error) {
+    alert(error.message);
+    return;
+  }
 
   await loadAdmin();
   await loadPublic();
 };
 
+/* LOGOUT */
+
 $("#logoutBtn").onclick = async () => {
   await db.auth.signOut();
+
   $("#adminPanel").classList.add("hidden");
   $("#adminLogin").classList.remove("hidden");
 };
@@ -952,7 +1322,7 @@ $("#logoutBtn").onclick = async () => {
 /* PLAYER KILLS */
 
 $("#resultTeamSelect").addEventListener("change", () => {
-  const team = teamsCache.find(
+  const team = adminTeamsCache.find(
     t => t.id === $("#resultTeamSelect").value
   );
 
@@ -960,8 +1330,14 @@ $("#resultTeamSelect").addEventListener("change", () => {
     .map((p, i) => `
       <label>
         ${esc(p.name)} kills
-        <input name="pk${i}" type="number" min="0"
-          value="0" data-player="${esc(p.name)}">
+
+        <input
+          name="pk${i}"
+          type="number"
+          min="0"
+          value="0"
+          data-player="${esc(p.name)}"
+        >
       </label>
     `).join("");
 });
@@ -975,8 +1351,19 @@ $("#matchForm").addEventListener("submit", async e => {
   const f = e.currentTarget;
   const fd = new FormData(f);
 
-  const team = teamsCache.find(t => t.id === fd.get("teamId"));
-  if (!team) return;
+  const team = adminTeamsCache.find(
+    t => t.id === fd.get("teamId")
+  );
+
+  if (!team) {
+    msg($("#matchMsg"), "Please select an approved team.", true);
+    return;
+  }
+
+  if (team.tournament_id !== selectedTournamentId) {
+    msg($("#matchMsg"), "Team belongs to another tournament.", true);
+    return;
+  }
 
   const player_kills = [
     ...$("#playerKillsInputs").querySelectorAll("input")
@@ -998,6 +1385,7 @@ $("#matchForm").addEventListener("submit", async e => {
   }
 
   const payload = {
+    tournament_id: selectedTournamentId,
     match_no: Number(fd.get("matchNo")),
     map_name: fd.get("map"),
     team_id: team.id,
@@ -1007,7 +1395,9 @@ $("#matchForm").addEventListener("submit", async e => {
     player_kills
   };
 
-  const { error } = await db.from("match_results").insert(payload);
+  const { error } = await db
+    .from("match_results")
+    .insert(payload);
 
   if (error) {
     msg($("#matchMsg"), error.message, true);
@@ -1016,6 +1406,7 @@ $("#matchForm").addEventListener("submit", async e => {
 
   f.reset();
   $("#playerKillsInputs").innerHTML = "";
+
   msg($("#matchMsg"), "Match result saved.");
 
   await loadAdmin();
@@ -1028,49 +1419,54 @@ $("#settingsForm").addEventListener("submit", async e => {
   e.preventDefault();
   if (!ready()) return;
 
+  await loadActiveTournament();
+
+  if (!activeTournament) {
+    msg($("#settingsMsg"), "No active tournament found.", true);
+    return;
+  }
+
   const fd = new FormData(e.currentTarget);
 
   const payload = {
-    id: 1,
     entry_fee: Number(fd.get("entryFee")),
-    bkash_number: fd.get("bkashNumber"),
-    payment_instructions: fd.get("instructions")
+    bkash_number: String(fd.get("bkashNumber") || ""),
+    payment_instructions: String(fd.get("instructions") || "")
   };
 
   const { error } = await db
-    .from("tournament_settings")
-    .upsert(payload);
+    .from("tournaments")
+    .update(payload)
+    .eq("id", activeTournament.id);
 
   msg(
     $("#settingsMsg"),
-    error ? error.message : "Settings saved.",
+    error ? error.message : "Tournament settings saved.",
     !!error
   );
 
-  if (!error) await loadSettings();
+  if (!error) {
+    await loadActiveTournament();
+    await loadSettings();
+    await loadPublic();
+  }
 });
 
 /* START */
 
 async function init() {
   playerInputs();
+
+  if (!db) return;
+
+  await loadActiveTournament();
   await loadSettings();
   await loadPublic();
 
-  if (db) {
-    const { data: { session } } = await db.auth.getSession();
+  const { data: { session } } = await db.auth.getSession();
 
-    
-if (session) {
-  const { data: { user } } = await db.auth.getUser();
-
-  if (user?.app_metadata?.role === "admin") {
+  if (session) {
     await showAdmin();
-  } else {
-    console.log("Admin permission required");
-  }
-}
-
   }
 }
 
