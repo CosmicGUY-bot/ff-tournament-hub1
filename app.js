@@ -490,6 +490,7 @@ window.rejectTeam = async id => {
   await loadPublic();
 };
 
+
 window.showTeam = async id => {
   const { data, error } = await db
     .from("teams")
@@ -502,8 +503,106 @@ window.showTeam = async id => {
     return;
   }
 
-  alert(JSON.stringify(data, null, 2));
+  // Remove old popup if exists
+  document.querySelector("#teamDetailsModal")?.remove();
+
+  const safeImage = url => {
+    if (!url) return "";
+    try {
+      const parsed = new URL(url);
+      return parsed.protocol === "https:" ? esc(url) : "";
+    } catch {
+      return "";
+    }
+  };
+
+  const players = Array.isArray(data.players) ? data.players : [];
+
+  const modal = document.createElement("div");
+  modal.id = "teamDetailsModal";
+
+  modal.innerHTML = `
+    <div class="td-overlay">
+      <div class="td-box">
+
+        <button class="td-close" type="button">&times;</button>
+
+        <div class="td-header">
+          <img
+            class="td-logo"
+            src="${safeImage(data.logo_url) || placeholder()}"
+            alt="Team Logo"
+          >
+          <div>
+            <h2>${esc(data.team_name)}</h2>
+            <p>Team Registration Details</p>
+          </div>
+        </div>
+
+        <h3>Team Information</h3>
+        <div class="td-grid">
+          <div><small>Team Name</small><b>${esc(data.team_name)}</b></div>
+          <div><small>Captain Name</small><b>${esc(data.captain_name)}</b></div>
+          <div><small>WhatsApp Number</small><b>${esc(data.whatsapp)}</b></div>
+          <div><small>Registration</small><b>${esc(data.status)}</b></div>
+        </div>
+
+        <h3>Payment Information</h3>
+        <div class="td-grid">
+          <div><small>Sender Number</small><b>${esc(data.payment_sender || "Not provided")}</b></div>
+          <div><small>Transaction ID</small><b>${esc(data.payment_trxid || "Not provided")}</b></div>
+          <div><small>Payment Status</small><b>${esc(data.payment_status || "Pending")}</b></div>
+        </div>
+
+        <h3>Player Roster</h3>
+        <div class="td-players">
+          ${players.length ? players.map((p, i) => `
+            <div class="td-player">
+              <img
+                src="${safeImage(p.photo_url) || placeholder()}"
+                alt="Player"
+              >
+              <div>
+                <b>${esc(p.name || "Unknown Player")}</b>
+                <small>${esc(p.role || (i === 4 ? "Substitute" : "Main"))}</small>
+              </div>
+            </div>
+          `).join("") : "<p>No player information found.</p>"}
+        </div>
+
+        <h3>Additional Notes</h3>
+        <div class="td-notes">
+          ${esc(data.notes || "No additional notes")}
+        </div>
+
+        <div class="td-footer">
+          <button type="button" class="btn btn-outline td-close-btn">
+            Close
+          </button>
+        </div>
+
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(modal);
+
+  const close = () => modal.remove();
+
+  modal.querySelector(".td-close").onclick = close;
+  modal.querySelector(".td-close-btn").onclick = close;
+
+  modal.querySelector(".td-overlay").onclick = e => {
+    if (e.target.classList.contains("td-overlay")) close();
+  };
+
+  modal.querySelectorAll("img").forEach(img => {
+    img.onerror = () => {
+      img.src = placeholder();
+    };
+  });
 };
+
 window.deleteResult = async id => {
   if (!confirm("Delete this result?")) return;
 
