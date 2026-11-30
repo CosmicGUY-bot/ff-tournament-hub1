@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#10131d">
+  <title>FF Tournament Hub</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#"><span class="brand-mark">FF</span><span>TOURNAMENT<span class="muted"> HUB</span></span></a>
+  <nav><a href="#register">Register</a><a href="#standings">Points</a><a href="#mvp">MVP</a><a href="#teams">Teams</a><button id="adminOpen" class="btn btn-outline">Admin</button></nav>
+</header>
+<section class="hero">
+  <div class="hero-copy">
+    <p class="eyebrow">COMPETE • DOMINATE • WIN</p>
+    <h1>YOUR BATTLE.<br><span>YOUR LEGACY.</span></h1>
+    <p class="hero-sub">Tournament registration, match results and live leaderboards in one place.</p>
+    <div class="hero-actions"><a class="btn" href="#register">Register your team</a><a class="btn btn-outline" href="#standings">View leaderboard</a></div>
+  </div>
+  <div class="hero-panel"><div class="panel-kicker">TOURNAMENT CONTROL</div><div class="panel-number">01</div><div class="panel-line"></div><p>One hub for every squad, every map and every match.</p><div class="panel-tags"><span>TEAM STATS</span><span>MVP RANKING</span><span>PAYMENT CHECK</span></div></div>
+</section>
+<main>
+  <section class="section" id="register">
+    <div class="section-head"><div><p class="eyebrow">JOIN THE BATTLE</p><h2>Team Registration</h2></div><span class="section-note">Captain completes one form per team</span></div>
+    <form id="registrationForm" class="card form-grid">
+      <label>Team name<input name="teamName" required maxlength="50" placeholder="e.g. NEXT GEN"></label>
+      <label>Captain WhatsApp number<input name="whatsapp" required placeholder="01XXXXXXXXX"></label>
+      <label>Team logo<input name="logo" type="file" accept="image/*"></label>
+      <label>Captain / contact name<input name="captain" required placeholder="Captain name"></label>
+      <div class="full"><h3>Player roster</h3><p class="muted small">Add four main players and one substitute. Upload a profile picture for each player.</p></div>
+      <div id="players" class="players-grid"></div>
+      <div class="full payment-box">
+        <div><p class="eyebrow">ENTRY FEE</p><h3 id="entryFeeText">Set by tournament admin</h3><p id="paymentInstructions" class="muted">Payment number and instructions will appear here.</p></div>
+        <div class="payment-form">
+          <label>Payment sender number<input name="senderNumber" placeholder="bKash number used to pay"></label>
+          <label>bKash Transaction ID<input name="trxId" placeholder="Enter TrxID"></label>
+        </div>
+      </div>
+      <label class="full">Anything else? (optional)<textarea name="notes" rows="2" placeholder="Additional information"></textarea></label>
+      <div class="full"><label class="check"><input type="checkbox" required> I confirm the roster and payment details are correct.</label></div>
+      <div class="full"><button class="btn" type="submit">Submit team registration</button><p id="registrationMsg" class="form-msg"></p></div>
+    </form>
+  </section>
+
+  <section class="section" id="standings">
+    <div class="section-head"><div><p class="eyebrow">THE RACE</p><h2>Overall Point Table</h2></div><span class="section-note">Placement points + kill points</span></div>
+    <div class="card table-wrap"><table><thead><tr><th>#</th><th>Team</th><th>Matches</th><th>Kills</th><th>Booyah</th><th>Points</th></tr></thead><tbody id="standingsBody"><tr><td colspan="6" class="empty">No match results published yet.</td></tr></tbody></table></div>
+  </section>
+
+  <section class="section" id="mvp">
+    <div class="section-head"><div><p class="eyebrow">TOP FRAGGERS</p><h2>MVP Leaderboard</h2></div><span class="section-note">Ranked by total kills</span></div>
+    <div class="card table-wrap"><table><thead><tr><th>#</th><th>Player</th><th>Team</th><th>Matches</th><th>Kills</th><th>Avg. kills</th></tr></thead><tbody id="mvpBody"><tr><td colspan="6" class="empty">No player stats yet.</td></tr></tbody></table></div>
+  </section>
+
+  <section class="section" id="teams">
+    <div class="section-head"><div><p class="eyebrow">SQUAD DIRECTORY</p><h2>Registered Teams</h2></div></div>
+    <div id="teamCards" class="team-grid"><div class="card empty">Approved teams will appear here.</div></div>
+  </section>
+
+  <section class="section" id="maps">
+    <div class="section-head"><div><p class="eyebrow">MAP PERFORMANCE</p><h2>Per-map Statistics</h2></div></div>
+    <div class="card map-filter"><label>Choose map<select id="mapSelect"><option value="All">All maps</option><option>Bermuda</option><option>Purgatory</option><option>Kalahari</option><option>Alpine</option><option>NexTerra</option></select></label><span class="muted small">Map-wise points, kills and placements</span></div>
+    <div class="card table-wrap"><table><thead><tr><th>#</th><th>Team</th><th>Matches</th><th>Kills</th><th>Booyah</th><th>Points</th></tr></thead><tbody id="mapStatsBody"><tr><td colspan="6" class="empty">No map results yet.</td></tr></tbody></table></div>
+  </section>
+</main>
+
+<footer><span>FF TOURNAMENT HUB</span><span class="muted">Community tournament management • Unofficial fan-made tool</span></footer>
+
+<div id="adminModal" class="modal hidden">
+  <div class="modal-card">
+    <button id="adminClose" class="modal-close">×</button>
+    <div id="adminLogin">
+      <p class="eyebrow">CONTROL ROOM</p><h2>Admin Login</h2>
+      <form id="loginForm"><label>Email<input name="email" type="email" required></label><label>Password<input name="password" type="password" required></label><button class="btn">Sign in</button><p id="loginMsg" class="form-msg"></p></form>
+    </div>
+    <div id="adminPanel" class="hidden">
+      <div class="admin-head"><div><p class="eyebrow">CONTROL ROOM</p><h2>Admin Dashboard</h2></div><button id="logoutBtn" class="btn btn-outline">Log out</button></div>
+      <div class="admin-tabs"><button data-tab="teamsTab" class="active">Teams & payments</button><button data-tab="matchTab">Add match result</button><button data-tab="settingsTab">Settings</button></div>
+      <div id="teamsTab" class="admin-tab"><h3>Registration requests</h3><div id="adminTeams" class="admin-list">Loading…</div></div>
+      <div id="matchTab" class="admin-tab hidden">
+        <h3>Enter match result</h3>
+        <form id="matchForm" class="form-grid compact">
+          <label>Match number<input name="matchNo" type="number" min="1" required></label>
+          <label>Map<select name="map" required><option>Bermuda</option><option>Purgatory</option><option>Kalahari</option><option>Alpine</option><option>NexTerra</option></select></label>
+          <label>Team<select name="teamId" id="resultTeamSelect" required></select></label>
+          <label>Placement<input name="placement" type="number" min="1" max="20" required></label>
+          <label>Team kills<input name="kills" type="number" min="0" required></label>
+          <label>Placement points<input name="placementPoints" type="number" min="0" required></label>
+          <div class="full"><h4>Player kills (must match the team's roster)</h4><div id="playerKillsInputs" class="players-grid"></div></div>
+          <div class="full"><button class="btn">Save match result</button><p id="matchMsg" class="form-msg"></p></div>
+        </form>
+        <h3 class="subhead">Recent results</h3><div id="adminResults" class="admin-list"></div>
+      </div>
+      <div id="settingsTab" class="admin-tab hidden">
+        <h3>Tournament settings</h3>
+        <form id="settingsForm" class="form-grid compact">
+          <label>Entry fee (BDT)<input name="entryFee" type="number" min="0" required></label>
+          <label>bKash number<input name="bkashNumber" placeholder="01XXXXXXXXX" required></label>
+          <label class="full">Payment instructions<textarea name="instructions" rows="2" placeholder="Send Money to this number, then submit TrxID."></textarea></label>
+          <div class="full"><button class="btn">Save settings</button><p id="settingsMsg" class="form-msg"></p></div>
+        </form>
+        <p class="notice">Payment verification is manual. Always verify the transaction in your bKash account before approving a team.</p>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="config.js"></script><script src="app.js"></script>
+</body></html>
