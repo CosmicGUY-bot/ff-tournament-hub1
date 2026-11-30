@@ -683,6 +683,23 @@ async function loadAdmin() {
   const tournaments = await loadTournaments();
 
   const active = tournaments.find(t => t.is_active);
+  const currentTournament = tournaments.find(
+  t => t.id === selectedTournamentId
+);
+
+// Show settings for selected tournament
+const settingsForm = $("#settingsForm");
+
+if (settingsForm && currentTournament) {
+  settingsForm.elements.entryFee.value =
+    currentTournament.entry_fee ?? 0;
+
+  settingsForm.elements.bkashNumber.value =
+    currentTournament.bkash_number || "";
+
+  settingsForm.elements.instructions.value =
+    currentTournament.payment_instructions || "";
+}
 
   if (
     !selectedTournamentId ||
