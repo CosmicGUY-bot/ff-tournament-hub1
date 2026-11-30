@@ -635,7 +635,17 @@ async function init() {
   if (db) {
     const { data: { session } } = await db.auth.getSession();
 
-    if (session) await showAdmin();
+    
+if (session) {
+  const { data: { user } } = await db.auth.getUser();
+
+  if (user?.app_metadata?.role === "admin") {
+    await showAdmin();
+  } else {
+    console.log("Admin permission required");
+  }
+}
+
   }
 }
 
