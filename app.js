@@ -1,124 +1,643 @@
+
 const cfg = window.APP_CONFIG || {};
-const configured = cfg.SUPABASE_URL && !cfg.SUPABASE_URL.includes("YOUR_") && cfg.SUPABASE_ANON_KEY && !cfg.SUPABASE_ANON_KEY.includes("YOUR_");
-const db = configured ? window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY) : null;
+const configured =
+  cfg.SUPABASE_URL &&
+  !cfg.SUPABASE_URL.includes("YOUR_") &&
+  cfg.SUPABASE_ANON_KEY &&
+  !cfg.SUPABASE_ANON_KEY.includes("YOUR_");
+
+const db = configured
+  ? window.supabase.createClient(
+      cfg.SUPABASE_URL,
+      cfg.SUPABASE_ANON_KEY
+    )
+  : null;
+
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
-const MAPS = ["Bermuda","Purgatory","Kalahari","Alpine","NexTerra"];
-let teamsCache = [], resultsCache = [], settings = {entry_fee:0,bkash_number:"",payment_instructions:""};
 
-function playerInputs(){
-  $("#players").innerHTML = Array.from({length:5},(_,i)=>`<div class="player-input"><label>${i===4?"Substitute":"Player "+(i+1)} name<input name="player${i+1}" ${i<4?"required":""} maxlength="35" placeholder="In-game name"></label><label>Picture<input name="photo${i+1}" type="file" accept="image/*" ${i<4?"required":""}></label></div>`).join("");
+let teamsCache = [];
+let resultsCache = [];
+let settings = {
+  entry_fee: 0,
+  bkash_number: "",
+  payment_instructions: ""
+};
+
+function msg(el, text, error = false) {
+  el.textContent = text;
+  el.style.color = error ? "#ff8798" : "var(--accent)";
 }
-function msg(el,text,error=false){el.textContent=text;el.style.color=error?"#ff8798":"var(--accent)";}
-function ready(){return db || (alert("Supabase setup is not complete. Follow SETUP.md first."),false);}
-async function uploadImage(file,path){
-  if(!file) return null;
-  const ext=(file.name.split(".").pop()||"jpg").replace(/[^a-z0-9]/gi,"").toLowerCase();
-  const name=`${path}/${crypto.randomUUID()}.${ext}`;
-  const {error}=await db.storage.from("tournament-media").upload(name,file,{upsert:false,contentType:file.type});
-  if(error) throw error;
-  return db.storage.from("tournament-media").getPublicUrl(name).data.publicUrl;
+
+function ready() {
+  if (db) return true;
+  alert("Supabase setup is not complete. Check SETUP.md.");
+  return false;
 }
-async function loadSettings(){
-  if(!db){$("#paymentInstructions").textContent="Admin will publish payment details here.";return;}
-  const {data}=await db.from("tournament_settings").select("*").eq("id",1).maybeSingle();
-  if(data){settings=data;$("#entryFeeText").textContent=`৳${Number(data.entry_fee||0).toLocaleString("en-BD")}`;$("#paymentInstructions").textContent=`bKash: ${data.bkash_number||"Not set"} • ${data.payment_instructions||"Send Money and submit TrxID."}`;}
+
+function playerInputs() {
+  $("#players").innerHTML = Array.from({ length: 5 }, (_, i) => `
+    <div class="player-input">
+      <label>
+        ${i === 4 ? "Substitute" : "Player " + (i + 1)} name
+        <input
+          name="player${i + 1}"
+          ${i < 4 ? "required" : ""}
+          maxlength="35"
+          placeholder="In-game name"
+        >
+      </label>
+      <label>
+        Picture (Optional)
+        <input
+          name="photo${i + 1}"
+          type="file"
+          accept="image/*"
+        >
+      </label>
+    </div>
+  `).join("");
 }
-async function loadPublic(){
-  if(!db)return;
-  const [t,r]=await Promise.all([
-    db.from("teams").select("id,team_name,logo_url,players,status").eq("status","approved").order("created_at",{ascending:true}),
-    db.from("match_results").select("*,teams(team_name)")
+
+async function uploadImage(file, path) {
+  if (!file || !file.size) return null;
+
+  const ext = (file.name.split(".").pop() || "jpg")
+    .replace(/[^a-z0-9]/gi, "")
+    .toLowerCase();
+
+  const name = `${path}/${crypto.randomUUID()}.${ext}`;
+
+  const { error } = await db.storage
+    .from("tournament-media")
+    .upload(name, file, {
+      upsert: false,
+      contentType: file.type
+    });
+
+  if (error) throw error;
+
+  return db.storage
+    .from("tournament-media")
+    .getPublicUrl(name).data.publicUrl;
+}
+
+async function loadSettings() {
+  if (!db) return;
+
+  const { data, error } = await db
+    .from("tournament_settings")
+    .select("*")
+    .eq("id", 1)
+    .maybeSingle();
+
+  if (error) {
+    console.error(error.message);
+    return;
+  }
+
+  if (data) {
+    settings = data;
+
+    $("#entryFeeText").textContent =
+      `৳${Number(data.entry_fee || 0).toLocaleString("en-BD")}`;
+
+    $("#paymentInstructions").textContent =
+      `bKash: ${data.bkash_number || "Not set"} • ${
+        data.payment_instructions || ""
+      }`;
+  }
+}
+
+async function loadPublic() {
+  if (!db) return;
+
+  const [t, r] = await Promise.all([
+    db.from("teams")
+      .select("id,team_name,logo_url,players,status")
+      .eq("status", "approved")
+      .order("created_at"),
+
+    db.from("match_results")
+      .select("*,teams(team_name)")
   ]);
-  if(!t.error) teamsCache=t.data||[];
-  if(!r.error) resultsCache=r.data||[];
+
+  if (!t.error) teamsCache = t.data || [];
+  if (!r.error) resultsCache = r.data || [];
+
   renderAll();
 }
-function aggregate(rows){
-  const a={matches:0,kills:0,points:0,booyah:0};
-  rows.forEach(r=>{a.matches++;a.kills+=Number(r.team_kills||0);a.points+=Number(r.placement_points||0)+Number(r.team_kills||0);if(Number(r.placement)===1)a.booyah++;});
+
+function aggregate(rows) {
+  const a = {
+    matches: 0,
+    kills: 0,
+    points: 0,
+    booyah: 0
+  };
+
+  rows.forEach(r => {
+    a.matches++;
+    a.kills += Number(r.team_kills || 0);
+    a.points += Number(r.placement_points || 0)
+      + Number(r.team_kills || 0);
+
+    if (Number(r.placement) === 1) a.booyah++;
+  });
+
   return a;
 }
-function renderAll(){
-  const stats=teamsCache.map(t=>({team:t,...aggregate(resultsCache.filter(r=>r.team_id===t.id))})).sort((a,b)=>b.points-a.points||b.kills-a.kills);
-  $("#standingsBody").innerHTML=stats.length?stats.map((s,i)=>`<tr><td>${i+1}</td><td><b>${esc(s.team.team_name)}</b></td><td>${s.matches}</td><td>${s.kills}</td><td>${s.booyah}</td><td><b>${s.points}</b></td></tr>`).join(""):`<tr><td colspan="6" class="empty">No match results published yet.</td></tr>`;
-  const playerMap=new Map();
-  resultsCache.forEach(r=>(r.player_kills||[]).forEach(p=>{const key=p.player_name+"|"+r.team_id;const x=playerMap.get(key)||{name:p.player_name,team:r.teams?.team_name||"Team",kills:0,matches:0};x.kills+=Number(p.kills||0);x.matches++;playerMap.set(key,x);}));
-  const mvp=[...playerMap.values()].sort((a,b)=>b.kills-a.kills);
-  $("#mvpBody").innerHTML=mvp.length?mvp.map((p,i)=>`<tr><td>${i+1}</td><td><b>${esc(p.name)}</b></td><td>${esc(p.team)}</td><td>${p.matches}</td><td>${p.kills}</td><td>${(p.kills/Math.max(1,p.matches)).toFixed(2)}</td></tr>`).join(""):`<tr><td colspan="6" class="empty">No player stats yet.</td></tr>`;
-  $("#teamCards").innerHTML=teamsCache.length?teamsCache.map(t=>`<article class="team-card"><img src="${t.logo_url||placeholder()}" alt=""><div><h3>${esc(t.team_name)}</h3><p>${(t.players||[]).filter(p=>p.name).map(p=>esc(p.name)).join(" • ")}</p></div></article>`).join(""):`<div class="card empty">Approved teams will appear here.</div>`;
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[c]));
+}
+
+function placeholder() {
+  return "data:image/svg+xml," + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100%" height="100%" fill="#293348"/><text x="50%" y="55%" fill="#c7ff3d" font-size="28" text-anchor="middle">FF</text></svg>'
+  );
+}
+
+function renderAll() {
+  const stats = teamsCache.map(t => ({
+    team: t,
+    ...aggregate(resultsCache.filter(r => r.team_id === t.id))
+  })).sort((a, b) => b.points - a.points || b.kills - a.kills);
+
+  $("#standingsBody").innerHTML = stats.length
+    ? stats.map((s, i) => `
+      <tr>
+        <td>${i + 1}</td>
+        <td><b>${esc(s.team.team_name)}</b></td>
+        <td>${s.matches}</td>
+        <td>${s.kills}</td>
+        <td>${s.booyah}</td>
+        <td><b>${s.points}</b></td>
+      </tr>
+    `).join("")
+    : '<tr><td colspan="6" class="empty">No match results published yet.</td></tr>';
+
+  const playerMap = new Map();
+
+  resultsCache.forEach(r => {
+    (r.player_kills || []).forEach(p => {
+      const key = p.player_name + "|" + r.team_id;
+
+      const x = playerMap.get(key) || {
+        name: p.player_name,
+        team: r.teams?.team_name || "Team",
+        kills: 0,
+        matches: 0
+      };
+
+      x.kills += Number(p.kills || 0);
+      x.matches++;
+      playerMap.set(key, x);
+    });
+  });
+
+  const mvp = [...playerMap.values()]
+    .sort((a, b) => b.kills - a.kills);
+
+  $("#mvpBody").innerHTML = mvp.length
+    ? mvp.map((p, i) => `
+      <tr>
+        <td>${i + 1}</td>
+        <td><b>${esc(p.name)}</b></td>
+        <td>${esc(p.team)}</td>
+        <td>${p.matches}</td>
+        <td>${p.kills}</td>
+        <td>${(p.kills / Math.max(1, p.matches)).toFixed(2)}</td>
+      </tr>
+    `).join("")
+    : '<tr><td colspan="6" class="empty">No player stats yet.</td></tr>';
+
+  $("#teamCards").innerHTML = teamsCache.length
+    ? teamsCache.map(t => `
+      <article class="team-card">
+        <img src="${t.logo_url || placeholder()}" alt="">
+        <div>
+          <h3>${esc(t.team_name)}</h3>
+          <p>${(t.players || [])
+            .filter(p => p.name)
+            .map(p => esc(p.name)).join(" • ")}</p>
+        </div>
+      </article>
+    `).join("")
+    : '<div class="card empty">Approved teams will appear here.</div>';
+
   renderMap();
 }
-function renderMap(){
-  const map=$("#mapSelect").value;
-  const rows=resultsCache.filter(r=>map==="All"||r.map_name===map);
-  const ids=[...new Set(rows.map(r=>r.team_id))];
-  const stats=ids.map(id=>({id,name:rows.find(r=>r.team_id===id)?.teams?.team_name||"Team",...aggregate(rows.filter(r=>r.team_id===id))})).sort((a,b)=>b.points-a.points||b.kills-a.kills);
-  $("#mapStatsBody").innerHTML=stats.length?stats.map((s,i)=>`<tr><td>${i+1}</td><td><b>${esc(s.name)}</b></td><td>${s.matches}</td><td>${s.kills}</td><td>${s.booyah}</td><td><b>${s.points}</b></td></tr>`).join(""):`<tr><td colspan="6" class="empty">No results for this map.</td></tr>`;
-}
-function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-function placeholder(){return "data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100%" height="100%" fill="#293348"/><text x="50%" y="55%" fill="#c7ff3d" font-size="28" text-anchor="middle">FF</text></svg>');}
 
-$("#registrationForm").addEventListener("submit",async e=>{
- e.preventDefault();if(!ready())return;
- const f=e.currentTarget,fd=new FormData(f),btn=f.querySelector('button[type="submit"]');btn.disabled=true;msg($("#registrationMsg"),"Submitting registration…");
- try{
-  const players=[];
-  for(let i=1;i<=5;i++){const name=String(fd.get("player"+i)||"").trim();const file=fd.get("photo"+i);if(name){const photo=await uploadImage(file,`players/${Date.now()}-${i}`);players.push({name,photo_url:photo,role:i===5?"Substitute":"Main"});}}
-  const logo=await uploadImage(fd.get("logo"),`logos/${Date.now()}`);
-  const payload={team_name:String(fd.get("teamName")).trim(),captain_name:String(fd.get("captain")).trim(),whatsapp:String(fd.get("whatsapp")).trim(),logo_url:logo,players,payment_sender:String(fd.get("senderNumber")||"").trim(),payment_trxid:String(fd.get("trxId")||"").trim(),notes:String(fd.get("notes")||"").trim(),status:"pending",payment_status:"pending"};
-  const {error}=await db.from("teams").insert(payload);if(error)throw error;
-  f.reset();msg($("#registrationMsg"),"Registration submitted! Your team and payment are pending admin verification.");
- }catch(err){msg($("#registrationMsg"),err.message||"Could not submit. Check your details and try again.",true);}
- finally{btn.disabled=false;}
-});
-$("#mapSelect").addEventListener("change",renderMap);
-$("#adminOpen").onclick=()=>{$("#adminModal").classList.remove("hidden");};
-$("#adminClose").onclick=()=>$("#adminModal").classList.add("hidden");
-$$(".admin-tabs button").forEach(b=>b.onclick=()=>{$$(".admin-tabs button").forEach(x=>x.classList.remove("active"));b.classList.add("active");$$(".admin-tab").forEach(x=>x.classList.add("hidden"));$("#"+b.dataset.tab).classList.remove("hidden");});
-$("#loginForm").addEventListener("submit",async e=>{e.preventDefault();if(!ready())return;const fd=new FormData(e.currentTarget);msg($("#loginMsg"),"Signing in…");const {error}=await db.auth.signInWithPassword({email:fd.get("email"),password:fd.get("password")});if(error){msg($("#loginMsg"),error.message,true);return;}await showAdmin();});
-async function isAdmin(){
- const {data:{user}}=await db.auth.getUser();if(!user)return false;
- const {data,error}=await db.from("admin_users").select("user_id").eq("user_id",user.id).maybeSingle();
- return !error&&!!data;
+function renderMap() {
+  const map = $("#mapSelect").value;
+  const rows = resultsCache.filter(
+    r => map === "All" || r.map_name === map
+  );
+
+  const ids = [...new Set(rows.map(r => r.team_id))];
+
+  const stats = ids.map(id => ({
+    id,
+    name: rows.find(r => r.team_id === id)?.teams?.team_name || "Team",
+    ...aggregate(rows.filter(r => r.team_id === id))
+  })).sort((a, b) => b.points - a.points || b.kills - a.kills);
+
+  $("#mapStatsBody").innerHTML = stats.length
+    ? stats.map((s, i) => `
+      <tr>
+        <td>${i + 1}</td>
+        <td><b>${esc(s.name)}</b></td>
+        <td>${s.matches}</td>
+        <td>${s.kills}</td>
+        <td>${s.booyah}</td>
+        <td><b>${s.points}</b></td>
+      </tr>
+    `).join("")
+    : '<tr><td colspan="6" class="empty">No results for this map.</td></tr>';
 }
-async function showAdmin(){
- if(!await isAdmin()){await db.auth.signOut();msg($("#loginMsg"),"This account is not authorized as an admin.",true);return;}
- $("#adminLogin").classList.add("hidden");$("#adminPanel").classList.remove("hidden");await loadAdmin();
-}
-async function loadAdmin(){
- const {data,error}=await db.from("teams").select("*").order("created_at",{ascending:false});
- if(error){$("#adminTeams").textContent=error.message;return;}
- $("#adminTeams").innerHTML=data.length?data.map(t=>`<div class="admin-row"><div><b>${esc(t.team_name)}</b><small>${esc(t.whatsapp)} • Payment: ${esc(t.payment_status)} • TrxID: ${esc(t.payment_trxid||"not provided")} • Registration: ${esc(t.status)}</small></div><div class="admin-actions"><button class="btn mini" onclick="approveTeam('${t.id}')">Approve</button><button class="btn btn-outline mini" onclick="rejectTeam('${t.id}')">Reject</button><button class="btn btn-outline mini" onclick="showTeam('${t.id}')">Details</button></div></div>`).join(""):"No registrations yet.";
- const teamOpts=data.filter(t=>t.status==="approved").map(t=>`<option value="${t.id}">${esc(t.team_name)}</option>`).join("");$("#resultTeamSelect").innerHTML=teamOpts||'<option value="">No approved teams</option>';
- const {data:rs}=await db.from("match_results").select("*,teams(team_name)").order("created_at",{ascending:false}).limit(20);
- $("#adminResults").innerHTML=(rs||[]).map(r=>`<div class="admin-row"><div><b>Match ${r.match_no} • ${esc(r.map_name)} • ${esc(r.teams?.team_name||"")}</b><small>Placement ${r.placement} • ${r.team_kills} kills • ${Number(r.placement_points)+Number(r.team_kills)} points</small></div><button class="btn btn-outline mini danger" onclick="deleteResult('${r.id}')">Delete</button></div>`).join("")||"No results yet.";
- await loadSettings();
-}
-window.approveTeam=async id=>{const {error}=await db.from("teams").update({status:"approved",payment_status:"approved"}).eq("id",id);if(error)alert(error.message);await loadAdmin();await loadPublic();};
-window.rejectTeam=async id=>{const {error}=await db.from("teams").update({status:"rejected",payment_status:"rejected"}).eq("id",id);if(error)alert(error.message);await loadAdmin();await loadPublic();};
-window.showTeam=id=>{const t=teamsCache.find(x=>x.id===id);alert(t?JSON.stringify(t,null,2):"Open team details in Supabase table if not in public list.");};
-window.deleteResult=async id=>{if(!confirm("Delete this result?"))return;const {error}=await db.from("match_results").delete().eq("id",id);if(error)alert(error.message);await loadAdmin();await loadPublic();};
-$("#logoutBtn").onclick=async()=>{await db.auth.signOut();$("#adminPanel").classList.add("hidden");$("#adminLogin").classList.remove("hidden");};
-$("#resultTeamSelect").addEventListener("change",()=>{
- const team=teamsCache.find(t=>t.id===$("#resultTeamSelect").value);
- $("#playerKillsInputs").innerHTML=(team?.players||[]).map((p,i)=>`<label>${esc(p.name)} kills<input name="pk${i}" type="number" min="0" value="0" data-player="${esc(p.name)}"></label>`).join("");
+
+/* TEAM REGISTRATION */
+
+$("#registrationForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  if (!ready()) return;
+
+  const f = e.currentTarget;
+  const fd = new FormData(f);
+  const btn = f.querySelector('button[type="submit"]');
+
+  btn.disabled = true;
+  msg($("#registrationMsg"), "Submitting registration…");
+
+  try {
+    const players = [];
+
+    for (let i = 1; i <= 5; i++) {
+      const name = String(fd.get("player" + i) || "").trim();
+      const file = fd.get("photo" + i);
+
+      if (name) {
+        const photo = await uploadImage(
+          file,
+          `players/${Date.now()}-${i}`
+        );
+
+        players.push({
+          name,
+          photo_url: photo,
+          role: i === 5 ? "Substitute" : "Main"
+        });
+      }
+    }
+
+    const logo = await uploadImage(
+      fd.get("logo"),
+      `logos/${Date.now()}`
+    );
+
+    const payload = {
+      team_name: String(fd.get("teamName")).trim(),
+      captain_name: String(fd.get("captain")).trim(),
+      whatsapp: String(fd.get("whatsapp")).trim(),
+      logo_url: logo,
+      players,
+      payment_sender: String(fd.get("senderNumber") || "").trim(),
+      payment_trxid: String(fd.get("trxId") || "").trim(),
+      notes: String(fd.get("notes") || "").trim(),
+      status: "pending",
+      payment_status: "pending"
+    };
+
+    const { error } = await db.from("teams").insert(payload);
+
+    if (error) throw error;
+
+    f.reset();
+    msg(
+      $("#registrationMsg"),
+      "Registration submitted! Your team and payment are pending admin verification."
+    );
+
+  } catch (err) {
+    console.error(err);
+    msg($("#registrationMsg"), err.message || "Registration failed.", true);
+  } finally {
+    btn.disabled = false;
+  }
 });
-$("#matchForm").addEventListener("submit",async e=>{
- e.preventDefault();const f=e.currentTarget,fd=new FormData(f),team=teamsCache.find(t=>t.id===fd.get("teamId"));if(!team)return;
- const player_kills=[...$("#playerKillsInputs").querySelectorAll("input")].map(x=>({player_name:x.dataset.player,kills:Number(x.value||0)}));
- const total=player_kills.reduce((s,p)=>s+p.kills,0),teamKills=Number(fd.get("kills"));
- if(total!==teamKills){msg($("#matchMsg"),`Player kills total (${total}) must equal team kills (${teamKills}).`,true);return;}
- const payload={match_no:Number(fd.get("matchNo")),map_name:fd.get("map"),team_id:team.id,placement:Number(fd.get("placement")),team_kills:teamKills,placement_points:Number(fd.get("placementPoints")),player_kills};
- const {error}=await db.from("match_results").insert(payload);if(error){msg($("#matchMsg"),error.message,true);return;}
- f.reset();$("#playerKillsInputs").innerHTML="";msg($("#matchMsg"),"Match result saved.");await loadAdmin();await loadPublic();
+
+/* ADMIN LOGIN */
+
+$("#mapSelect").addEventListener("change", renderMap);
+
+$("#adminOpen").onclick = () =>
+  $("#adminModal").classList.remove("hidden");
+
+$("#adminClose").onclick = () =>
+  $("#adminModal").classList.add("hidden");
+
+$$(".admin-tabs button").forEach(b => {
+  b.onclick = () => {
+    $$(".admin-tabs button").forEach(x => x.classList.remove("active"));
+    b.classList.add("active");
+
+    $$(".admin-tab").forEach(x => x.classList.add("hidden"));
+    $("#" + b.dataset.tab).classList.remove("hidden");
+  };
 });
-$("#settingsForm").addEventListener("submit",async e=>{
- e.preventDefault();const fd=new FormData(e.currentTarget);const payload={id:1,entry_fee:Number(fd.get("entryFee")),bkash_number:fd.get("bkashNumber"),payment_instructions:fd.get("instructions")};
- const {error}=await db.from("tournament_settings").upsert(payload);msg($("#settingsMsg"),error?error.message:"Settings saved.",!!error);if(!error)await loadSettings();
+
+$("#loginForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  if (!ready()) return;
+
+  const fd = new FormData(e.currentTarget);
+  msg($("#loginMsg"), "Signing in…");
+
+  const { error } = await db.auth.signInWithPassword({
+    email: fd.get("email"),
+    password: fd.get("password")
+  });
+
+  if (error) {
+    msg($("#loginMsg"), error.message, true);
+    return;
+  }
+
+  await showAdmin();
 });
-async function init(){
- playerInputs();await loadSettings();await loadPublic();
- if(db){const {data:{session}}=await db.auth.getSession();if(session)await showAdmin();}
+
+async function isAdmin() {
+  const { data: { user } } = await db.auth.getUser();
+  if (!user) return false;
+
+  const { data, error } = await db
+    .from("admin_users")
+    .select("user_id")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  return !error && !!data;
 }
+
+async function showAdmin() {
+  if (!await isAdmin()) {
+    await db.auth.signOut();
+    msg($("#loginMsg"), "This account is not authorized as an admin.", true);
+    return;
+  }
+
+  $("#adminLogin").classList.add("hidden");
+  $("#adminPanel").classList.remove("hidden");
+
+  await loadAdmin();
+}
+
+/* ADMIN DASHBOARD */
+
+async function loadAdmin() {
+  const { data, error } = await db
+    .from("teams")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    $("#adminTeams").textContent = error.message;
+    return;
+  }
+
+  $("#adminTeams").innerHTML = data.length
+    ? data.map(t => `
+      <div class="admin-row">
+        <div>
+          <b>${esc(t.team_name)}</b>
+          <small>
+            ${esc(t.whatsapp)}
+            • Payment: ${esc(t.payment_status)}
+            • TrxID: ${esc(t.payment_trxid || "not provided")}
+            • Registration: ${esc(t.status)}
+          </small>
+        </div>
+        <div class="admin-actions">
+          <button class="btn mini" onclick="approveTeam('${t.id}')">Approve</button>
+          <button class="btn btn-outline mini" onclick="rejectTeam('${t.id}')">Reject</button>
+          <button class="btn btn-outline mini" onclick="showTeam('${t.id}')">Details</button>
+        </div>
+      </div>
+    `).join("")
+    : "No registrations yet.";
+
+  const teamOpts = data
+    .filter(t => t.status === "approved")
+    .map(t => `<option value="${t.id}">${esc(t.team_name)}</option>`)
+    .join("");
+
+  $("#resultTeamSelect").innerHTML =
+    teamOpts || '<option value="">No approved teams</option>';
+
+  const { data: rs, error: resultError } = await db
+    .from("match_results")
+    .select("*,teams(team_name)")
+    .order("created_at", { ascending: false })
+    .limit(20);
+
+  if (resultError) {
+    $("#adminResults").textContent = resultError.message;
+  } else {
+    $("#adminResults").innerHTML = (rs || []).map(r => `
+      <div class="admin-row">
+        <div>
+          <b>Match ${r.match_no} • ${esc(r.map_name)} • ${esc(r.teams?.team_name || "")}</b>
+          <small>
+            Placement ${r.placement} • ${r.team_kills} kills
+            • ${Number(r.placement_points) + Number(r.team_kills)} points
+          </small>
+        </div>
+        <button class="btn btn-outline mini danger"
+          onclick="deleteResult('${r.id}')">Delete</button>
+      </div>
+    `).join("") || "No results yet.";
+  }
+
+  await loadSettings();
+}
+
+window.approveTeam = async id => {
+  const { error } = await db.from("teams")
+    .update({ status: "approved", payment_status: "approved" })
+    .eq("id", id);
+
+  if (error) alert(error.message);
+
+  await loadAdmin();
+  await loadPublic();
+};
+
+window.rejectTeam = async id => {
+  const { error } = await db.from("teams")
+    .update({ status: "rejected", payment_status: "rejected" })
+    .eq("id", id);
+
+  if (error) alert(error.message);
+
+  await loadAdmin();
+  await loadPublic();
+};
+
+window.showTeam = async id => {
+  const { data, error } = await db
+    .from("teams")
+    .select("*")
+    .eq("id", id)
+    .single();
+
+  if (error) {
+    alert(error.message);
+    return;
+  }
+
+  alert(JSON.stringify(data, null, 2));
+};
+
+window.deleteResult = async id => {
+  if (!confirm("Delete this result?")) return;
+
+  const { error } = await db
+    .from("match_results")
+    .delete()
+    .eq("id", id);
+
+  if (error) alert(error.message);
+
+  await loadAdmin();
+  await loadPublic();
+};
+
+$("#logoutBtn").onclick = async () => {
+  await db.auth.signOut();
+  $("#adminPanel").classList.add("hidden");
+  $("#adminLogin").classList.remove("hidden");
+};
+
+/* PLAYER KILLS */
+
+$("#resultTeamSelect").addEventListener("change", () => {
+  const team = teamsCache.find(
+    t => t.id === $("#resultTeamSelect").value
+  );
+
+  $("#playerKillsInputs").innerHTML = (team?.players || [])
+    .map((p, i) => `
+      <label>
+        ${esc(p.name)} kills
+        <input name="pk${i}" type="number" min="0"
+          value="0" data-player="${esc(p.name)}">
+      </label>
+    `).join("");
+});
+
+/* MATCH RESULT */
+
+$("#matchForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  if (!ready()) return;
+
+  const f = e.currentTarget;
+  const fd = new FormData(f);
+
+  const team = teamsCache.find(t => t.id === fd.get("teamId"));
+  if (!team) return;
+
+  const player_kills = [
+    ...$("#playerKillsInputs").querySelectorAll("input")
+  ].map(x => ({
+    player_name: x.dataset.player,
+    kills: Number(x.value || 0)
+  }));
+
+  const total = player_kills.reduce((s, p) => s + p.kills, 0);
+  const teamKills = Number(fd.get("kills"));
+
+  if (total !== teamKills) {
+    msg(
+      $("#matchMsg"),
+      `Player kills total (${total}) must equal team kills (${teamKills}).`,
+      true
+    );
+    return;
+  }
+
+  const payload = {
+    match_no: Number(fd.get("matchNo")),
+    map_name: fd.get("map"),
+    team_id: team.id,
+    placement: Number(fd.get("placement")),
+    team_kills: teamKills,
+    placement_points: Number(fd.get("placementPoints")),
+    player_kills
+  };
+
+  const { error } = await db.from("match_results").insert(payload);
+
+  if (error) {
+    msg($("#matchMsg"), error.message, true);
+    return;
+  }
+
+  f.reset();
+  $("#playerKillsInputs").innerHTML = "";
+  msg($("#matchMsg"), "Match result saved.");
+
+  await loadAdmin();
+  await loadPublic();
+});
+
+/* SETTINGS */
+
+$("#settingsForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  if (!ready()) return;
+
+  const fd = new FormData(e.currentTarget);
+
+  const payload = {
+    id: 1,
+    entry_fee: Number(fd.get("entryFee")),
+    bkash_number: fd.get("bkashNumber"),
+    payment_instructions: fd.get("instructions")
+  };
+
+  const { error } = await db
+    .from("tournament_settings")
+    .upsert(payload);
+
+  msg(
+    $("#settingsMsg"),
+    error ? error.message : "Settings saved.",
+    !!error
+  );
+
+  if (!error) await loadSettings();
+});
+
+/* START */
+
+async function init() {
+  playerInputs();
+  await loadSettings();
+  await loadPublic();
+
+  if (db) {
+    const { data: { session } } = await db.auth.getSession();
+
+    if (session) await showAdmin();
+  }
+}
+
 init();
