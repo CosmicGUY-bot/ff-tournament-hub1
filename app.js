@@ -501,6 +501,7 @@ async function showAdmin() {
   await loadAdmin();
 }
 
+
 /* CREATE TOURNAMENT */
 
 window.createTournament = async () => {
@@ -509,13 +510,8 @@ window.createTournament = async () => {
   const name = prompt("Tournament Name:");
   if (!name?.trim()) return;
 
-  const fee = prompt("Entry Fee:", "0");
-
-  if (
-    fee === null ||
-    !Number.isFinite(Number(fee)) ||
-    Number(fee) < 0
-  ) {
+  const fee = prompt("Entry Fee (BDT):", "0");
+  if (fee === null || !Number.isFinite(Number(fee)) || Number(fee) < 0) {
     alert("Enter a valid entry fee.");
     return;
   }
@@ -523,36 +519,53 @@ window.createTournament = async () => {
   const prize = prompt("Prize Pool:", "");
   const mode = prompt("Game Mode (Solo / Duo / Squad):", "Squad");
   const map = prompt("Map Name:", "Bermuda");
-  const slots = prompt("Total Slots:", "12");
+  const slots = prompt("Total Slots:", "48");
+  const bkash = prompt("bKash Number:", "");
+  const instructions = prompt("Payment Instructions:", "Send Money and submit TrxID.");
+
+  const slotNumber = Number(slots);
+
+  if (!Number.isInteger(slotNumber) || slotNumber < 1) {
+    alert("Enter a valid number of slots.");
+    return;
+  }
 
   const payload = {
     tournament_name: name.trim(),
     entry_fee: Number(fee),
     prize_pool: prize || "",
     game_mode: mode || "Squad",
-    map_name: map || "",
-    total_slots: Number(slots) || null,
+    map_name: map || "Bermuda",
+    total_slots: slotNumber,
+    bkash_number: bkash || "",
+    payment_instructions: instructions || "",
     is_active: false
   };
 
-  const { error } = await db
+  const { data, error } = await db
     .from("tournaments")
-    .insert(payload);
+    .insert(payload)
+    .select()
+    .single();
 
   if (error) {
-    alert(error.message);
+    alert("Tournament creation failed: " + error.message);
     return;
   }
 
+  selectedTournamentId = data.id;
+
   alert("Tournament created successfully!");
+
   await loadAdmin();
 };
 
 /* EDIT TOURNAMENT */
 
 window.editTournament = async id => {
-  const tournament = tournamentsCache.find(t => t.id === id);
+  if (!ready()) return;
 
+  const tournament = tournamentsCache.find(t => t.id === id);
   if (!tournament) return;
 
   const name = prompt("Tournament Name:", tournament.tournament_name);
@@ -560,19 +573,27 @@ window.editTournament = async id => {
 
   const fee = prompt("Entry Fee:", tournament.entry_fee ?? 0);
 
-  if (
-    fee === null ||
-    !Number.isFinite(Number(fee)) ||
-    Number(fee) < 0
-  ) {
+  if (fee === null || !Number.isFinite(Number(fee)) || Number(fee) < 0) {
     alert("Enter a valid entry fee.");
     return;
   }
 
   const prize = prompt("Prize Pool:", tournament.prize_pool || "");
   const mode = prompt("Game Mode:", tournament.game_mode || "Squad");
-  const map = prompt("Map Name:", tournament.map_name || "");
-  const slots = prompt("Total Slots:", tournament.total_slots || 12);
+  const map = prompt("Map Name:", tournament.map_name || "Bermuda");
+  const slots = prompt("Total Slots:", tournament.total_slots || 48);
+  const bkash = prompt("bKash Number:", tournament.bkash_number || "");
+  const instructions = prompt(
+    "Payment Instructions:",
+    tournament.payment_instructions || ""
+  );
+
+  const slotNumber = Number(slots);
+
+  if (!Number.isInteger(slotNumber) || slotNumber < 1) {
+    alert("Enter a valid number of slots.");
+    return;
+  }
 
   const { error } = await db
     .from("tournaments")
@@ -581,54 +602,70 @@ window.editTournament = async id => {
       entry_fee: Number(fee),
       prize_pool: prize || "",
       game_mode: mode || "Squad",
-      map_name: map || "",
-      total_slots: Number(slots) || null
+      map_name: map || "Bermuda",
+      total_slots: slotNumber,
+      bkash_number: bkash || "",
+      payment_instructions: instructions || ""
     })
     .eq("id", id);
 
   if (error) {
-    alert(error.message);
+    alert("Update failed: " + error.message);
     return;
   }
 
-  alert("Tournament updated!");
+  alert("Tournament updated successfully!");
+
   await loadAdmin();
 
   if (activeTournament?.id === id) {
     await loadActiveTournament();
     await loadSettings();
+    await loadPublic();
   }
 };
 
 /* ACTIVATE TOURNAMENT */
 
 window.activateTournament = async id => {
-  if (!confirm("Make this tournament active?")) return;
+  if (!ready()) return;
 
+  const tournament = tournamentsCache.find(t => t.id === id);
+  if (!tournament) return;
+
+  if (!confirm(`Make "${tournament.tournament_name}" active?`)) return;
+
+  // First deactivate the current active tournament.
   const { error: offError } = await db
     .from("tournaments")
     .update({ is_active: false })
     .eq("is_active", true);
 
   if (offError) {
-    alert(offError.message);
+    alert("Could not deactivate previous tournament: " + offError.message);
     return;
   }
 
-  const { error } = await db
+  // Then activate the selected tournament.
+  const { error: onError } = await db
     .from("tournaments")
     .update({ is_active: true })
     .eq("id", id);
 
-  if (error) {
-    alert(error.message);
+  if (onError) {
+    alert(
+      "Could not activate tournament. There may currently be no active tournament.\n" +
+      onError.message
+    );
+    await loadAdmin();
     return;
   }
 
   selectedTournamentId = id;
 
-  alert("Active Tournament changed!");
+  alert("Active tournament changed successfully!");
 
+  await loadActiveTournament();
   await loadAdmin();
   await loadPublic();
 };
