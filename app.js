@@ -113,6 +113,9 @@ function playerInputs() {
 
 /* TOURNAMENT SYSTEM */
 
+let activeTournamentsCache = [];
+let selectedPublicTournamentId = null;
+
 async function loadActiveTournament() {
   if (!db) return null;
 
@@ -120,17 +123,48 @@ async function loadActiveTournament() {
     .from("tournaments")
     .select("*")
     .eq("is_active", true)
-    .maybeSingle();
+    .order("created_at", { ascending: false });
 
   if (error) {
     console.error(error.message);
+    activeTournamentsCache = [];
     activeTournament = null;
     return null;
   }
 
-  activeTournament = data;
-  return data;
+  activeTournamentsCache = data || [];
+  if (!activeTournamentsCache.some(t => t.id === selectedPublicTournamentId)) {
+    selectedPublicTournamentId = activeTournamentsCache[0]?.id || null;
+  }
+  activeTournament = activeTournamentsCache.find(t => t.id === selectedPublicTournamentId) || null;
+  renderTournamentCards();
+  return activeTournament;
 }
+
+function renderTournamentCards() {
+  const host = $("#activeTournamentCards");
+  if (!host) return;
+
+  host.innerHTML = activeTournamentsCache.length
+    ? activeTournamentsCache.map(t => `
+      <button type="button"
+        class="tournament-card ${t.id === selectedPublicTournamentId ? "selected" : ""}"
+        onclick="selectPublicTournament('${t.id}')">
+        <span class="tournament-status">ACTIVE</span>
+        <b>${esc(t.tournament_name || "Untitled Tournament")}</b>
+        <small>${esc(t.game_mode || "Squad")} • ${esc(t.map_name || "Map not set")} • ${esc(t.total_slots || "—")} slots</small>
+        <span class="tournament-open">View tournament →</span>
+      </button>
+    `).join("")
+    : '<p class="empty">There are no active tournaments right now.</p>';
+}
+
+window.selectPublicTournament = async id => {
+  if (!activeTournamentsCache.some(t => t.id === id)) return;
+  selectedPublicTournamentId = id;
+  activeTournament = activeTournamentsCache.find(t => t.id === id) || null;
+  await loadPublic();
+};
 
 async function loadTournaments() {
   const { data, error } = await db
@@ -635,28 +669,14 @@ window.activateTournament = async id => {
 
   if (!confirm(`Make "${tournament.tournament_name}" active?`)) return;
 
-  // First deactivate the current active tournament.
-  const { error: offError } = await db
-    .from("tournaments")
-    .update({ is_active: false })
-    .eq("is_active", true);
-
-  if (offError) {
-    alert("Could not deactivate previous tournament: " + offError.message);
-    return;
-  }
-
-  // Then activate the selected tournament.
+  // Activate only this tournament; other active tournaments stay active.
   const { error: onError } = await db
     .from("tournaments")
     .update({ is_active: true })
     .eq("id", id);
 
   if (onError) {
-    alert(
-      "Could not activate tournament. There may currently be no active tournament.\n" +
-      onError.message
-    );
+    alert("Could not activate tournament.\\n" + onError.message);
     await loadAdmin();
     return;
   }
@@ -666,6 +686,25 @@ window.activateTournament = async id => {
   alert("Active tournament changed successfully!");
 
   await loadActiveTournament();
+  await loadAdmin();
+  await loadPublic();
+};
+
+window.deactivateTournament = async id => {
+  if (!ready()) return;
+  const tournament = tournamentsCache.find(t => t.id === id);
+  if (!tournament) return;
+  if (!confirm(`Make "${tournament.tournament_name}" inactive?`)) return;
+
+  const { error } = await db.from("tournaments")
+    .update({ is_active: false }).eq("id", id);
+
+  if (error) {
+    alert("Could not deactivate tournament: " + error.message);
+    return;
+  }
+
+  if (selectedPublicTournamentId === id) selectedPublicTournamentId = null;
   await loadAdmin();
   await loadPublic();
 };
@@ -753,13 +792,12 @@ async function loadAdmin() {
           </button>
 
           ${!currentTournament.is_active ? `
-            <button
-              class="btn mini"
-              onclick="activateTournament('${currentTournament.id}')"
-            >
-              Make Active
-            </button>
-          ` : ""}
+            <button class="btn mini"
+              onclick="activateTournament('${currentTournament.id}')">Make Active</button>
+          ` : `
+            <button class="btn btn-outline mini danger"
+              onclick="deactivateTournament('${currentTournament.id}')">Make Inactive</button>
+          `}
         </div>
 
         <p style="margin-top:10px">
