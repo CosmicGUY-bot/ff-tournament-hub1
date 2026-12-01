@@ -841,6 +841,38 @@ window.deactivateTournament = async id => {
   await loadPublic();
 };
 
+/* TOURNAMENT ARCHIVE / RESTORE / SAFE DELETE */
+window.archiveTournament = async id => {
+  if (!ready()) return;
+  const t = tournamentsCache.find(x => x.id === id);
+  if (!t || t.is_archived) return;
+  if (!confirm('Archive this tournament? It will be hidden publicly; registrations and results remain saved.')) return;
+  const { data, error } = await db.from('tournaments').update({ is_archived: true, is_active: false }).eq('id', id).select('id').maybeSingle();
+  if (error || !data) { alert('Archive failed: ' + (error?.message || 'No row updated.')); return; }
+  if (selectedTournamentId === id) selectedTournamentId = null;
+  if (selectedPublicTournamentId === id) selectedPublicTournamentId = null;
+  await loadActiveTournament(); await loadAdmin(); await loadPublic();
+};
+window.restoreTournament = async id => {
+  if (!ready()) return;
+  const t = tournamentsCache.find(x => x.id === id); if (!t || !t.is_archived) return;
+  if (!confirm('Restore this tournament? It will remain inactive until activated.')) return;
+  const { data, error } = await db.from('tournaments').update({ is_archived: false, is_active: false }).eq('id', id).select('id').maybeSingle();
+  if (error || !data) { alert('Restore failed: ' + (error?.message || 'No row updated.')); return; }
+  selectedTournamentId = id; await loadAdmin(); await loadActiveTournament(); await loadPublic();
+};
+window.deleteTournament = async id => {
+  if (!ready()) return;
+  const t = tournamentsCache.find(x => x.id === id); if (!t) return;
+  const [teamCheck, resultCheck] = await Promise.all([db.from('teams').select('id').eq('tournament_id', id).limit(1), db.from('match_results').select('id').eq('tournament_id', id).limit(1)]);
+  if (teamCheck.error || resultCheck.error) { alert('Could not check tournament history. Nothing was deleted.'); return; }
+  if ((teamCheck.data || []).length || (resultCheck.data || []).length) { alert('This tournament has registrations or match results. Archive it instead to preserve its history.'); return; }
+  if (!confirm('Permanently delete this empty tournament? This cannot be undone.')) return;
+  const { data, error } = await db.from('tournaments').delete().eq('id', id).select('id').maybeSingle();
+  if (error || !data) { alert('Delete failed: ' + (error?.message || 'No row deleted.')); return; }
+  if (selectedTournamentId === id) selectedTournamentId = null; await loadAdmin(); await loadActiveTournament(); await loadPublic();
+};
+
 /* SELECT TOURNAMENT */
 
 window.viewTournament = async id => {
