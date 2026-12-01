@@ -1033,7 +1033,7 @@ async function loadAdmin() {
           </small>
         </div>
         <div class="admin-actions">
-          <button class="btn mini" onclick="verifyPayment('${t.id}', 'verified')">Verify Payment</button>
+          <button class="btn mini" onclick="verifyPayment('${t.id}', 'approved')">Verify Payment</button>
           <button class="btn btn-outline mini danger" onclick="verifyPayment('${t.id}', 'rejected')">Reject Payment</button>
           <button class="btn btn-outline mini" onclick="approveTeam('${t.id}')">Approve Team</button>
           <button class="btn btn-outline mini danger" onclick="rejectTeam('${t.id}')">Reject Team</button>
@@ -1112,13 +1112,15 @@ async function loadAdmin() {
 window.verifyPayment = async (id, status) => {
   if (!ready()) return;
 
-  const label = status === "verified" ? "Verify" : "Reject";
+  const label = status === "approved" || status === "verified" ? "Verify" : "Reject";
 
   if (!confirm(`${label} this payment?`)) return;
 
+  const dbStatus = status === "verified" ? "approved" : status;
+
   const { error } = await db
     .from("teams")
-    .update({ payment_status: status })
+    .update({ payment_status: dbStatus })
     .eq("id", id);
 
   if (error) {
@@ -1126,7 +1128,7 @@ window.verifyPayment = async (id, status) => {
     return;
   }
 
-  alert("Payment status updated.");
+  alert(dbStatus === "approved" ? "Payment verified successfully." : "Payment status updated.");
   await loadAdmin();
 };
 
@@ -1420,7 +1422,7 @@ async function openTeamEditor(id = null) {
             Payment Status
             <select name="paymentStatus">
               <option value="pending">Pending</option>
-              <option value="verified">Verified</option>
+              <option value="approved">Approved / Verified</option>
               <option value="rejected">Rejected</option>
             </select>
           </label>
