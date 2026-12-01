@@ -1038,10 +1038,6 @@ async function loadAdmin() {
           <button class="btn btn-outline mini" onclick="approveTeam('${t.id}')">Approve Team</button>
           <button class="btn btn-outline mini danger" onclick="rejectTeam('${t.id}')">Reject Team</button>
           <button class="btn btn-outline mini" onclick="editTeam('${t.id}')">Edit</button>
-          <div class="admin-actions">
-            <button class="btn mini" onclick="approveTeam('${t.id}')">Approve Team</button>
-            <button class="btn btn-outline mini" onclick="showTeam('${t.id}')">Details</button>
-          </div>
         </div>
       </div>
     `).join("") : "<p>No pending/approved registrations.</p>"}
@@ -1057,7 +1053,10 @@ async function loadAdmin() {
             <b>${esc(t.team_name)}</b>
             <small>WhatsApp: ${esc(t.whatsapp)} • Payment: ${esc(t.payment_status || "pending")} • Registration: rejected</small>
           </div>
-          <button class="btn btn-outline mini" onclick="showTeam('${t.id}')">Details</button>
+          <div class="admin-actions">
+            <button class="btn mini" onclick="approveTeam('${t.id}')">Approve Team</button>
+            <button class="btn btn-outline mini" onclick="showTeam('${t.id}')">Details</button>
+          </div>
         </div>
       `).join("") : "<p>No rejected teams for this tournament.</p>"}
     </div>
