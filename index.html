@@ -378,6 +378,8 @@
 
       <div class="admin-tabs">
         <button data-tab="teamsTab" class="active">Teams & payments</button>
+        <button data-tab="rejectedTab">Rejected Teams</button>
+        <button data-tab="tournamentsTab">Tournaments</button>
         <button data-tab="matchTab">Add match result</button>
         <button data-tab="settingsTab">Settings</button>
       </div>
@@ -387,6 +389,15 @@
       <div id="teamsTab" class="admin-tab">
         <h3>Registration requests</h3>
         <div id="adminTeams" class="admin-list">Loading…</div>
+      </div>
+
+      <div id="rejectedTab" class="admin-tab hidden">
+        <h3>Rejected Teams</h3>
+        <div id="rejectedTeams" class="admin-list">Loading…</div>
+      </div>
+
+      <div id="tournamentsTab" class="admin-tab hidden">
+        <div id="tournamentManagement">Loading tournaments…</div>
       </div>
 
       <!-- MATCH RESULT TAB -->
@@ -496,7 +507,7 @@
 <!-- SCRIPTS -->
 
 <script src="config.js"></script>
-<script src="app.js?v=9"></script>
+<script src="app.js?v=10"></script>
 
 </body>
 </html>
