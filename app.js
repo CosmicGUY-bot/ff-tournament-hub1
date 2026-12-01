@@ -1038,7 +1038,10 @@ async function loadAdmin() {
           <button class="btn btn-outline mini" onclick="approveTeam('${t.id}')">Approve Team</button>
           <button class="btn btn-outline mini danger" onclick="rejectTeam('${t.id}')">Reject Team</button>
           <button class="btn btn-outline mini" onclick="editTeam('${t.id}')">Edit</button>
-          <button class="btn btn-outline mini" onclick="showTeam('${t.id}')">Details</button>
+          <div class="admin-actions">
+            <button class="btn mini" onclick="approveTeam('${t.id}')">Approve Team</button>
+            <button class="btn btn-outline mini" onclick="showTeam('${t.id}')">Details</button>
+          </div>
         </div>
       </div>
     `).join("") : "<p>No pending/approved registrations.</p>"}
