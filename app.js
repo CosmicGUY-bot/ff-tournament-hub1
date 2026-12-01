@@ -272,23 +272,178 @@ async function loadPublic() {
 
 function aggregate(rows) {
   const a = {
-    matches: 0,
+    matches: rows.length,
     kills: 0,
     points: 0,
-    booyah: 0
+    booyah: 0,
+    placementTotal: 0,
+    avgPlacement: 0,
+    winRate: 0
   };
 
   rows.forEach(r => {
-    a.matches++;
     a.kills += Number(r.team_kills || 0);
-    a.points += Number(r.placement_points || 0)
-      + Number(r.team_kills || 0);
-
+    a.points += Number(r.placement_points || 0) + Number(r.team_kills || 0);
+    a.placementTotal += Number(r.placement || 0);
     if (Number(r.placement) === 1) a.booyah++;
   });
 
+  a.avgPlacement = a.matches
+    ? a.placementTotal / a.matches
+    : 0;
+  a.winRate = a.matches
+    ? (a.booyah / a.matches) * 100
+    : 0;
+
   return a;
 }
+
+function buildPlayerStats() {
+  const map = new Map();
+
+  teamsCache.forEach(team => {
+    (team.players || []).filter(p => p?.name).forEach(p => {
+      const key = team.id + "|" + String(p.name).trim().toLowerCase();
+      map.set(key, {
+        key,
+        name: p.name,
+        photo_url: p.photo_url || null,
+        role: p.role || "Main",
+        teamId: team.id,
+        teamName: team.team_name,
+        matches: 0,
+        kills: 0,
+        wins: 0,
+        placementTotal: 0,
+        matchHistory: []
+      });
+    });
+  });
+
+  resultsCache.forEach(result => {
+    (result.player_kills || []).forEach(p => {
+      const key = result.team_id + "|" + String(p.player_name || "").trim().toLowerCase();
+      const stat = map.get(key);
+      if (!stat) return;
+
+      stat.matches++;
+      stat.kills += Number(p.kills || 0);
+      stat.placementTotal += Number(result.placement || 0);
+      if (Number(result.placement) === 1) stat.wins++;
+
+      stat.matchHistory.push({
+        matchNo: result.match_no,
+        map: result.map_name,
+        placement: result.placement,
+        kills: Number(p.kills || 0)
+      });
+    });
+  });
+
+  return [...map.values()].sort((a, b) =>
+    b.kills - a.kills || b.wins - a.wins || a.name.localeCompare(b.name)
+  );
+}
+
+function openProfileModal(title, subtitle, imageUrl, content) {
+  document.querySelector("#publicProfileModal")?.remove();
+
+  const modal = document.createElement("div");
+  modal.id = "publicProfileModal";
+  modal.className = "profile-modal";
+  modal.innerHTML = `
+    <div class="profile-overlay">
+      <section class="profile-dialog" role="dialog" aria-modal="true">
+        <button class="profile-close" type="button" aria-label="Close">&times;</button>
+        <header class="profile-header">
+          <img src="${esc(imageUrl || placeholder())}" alt="">
+          <div><p class="eyebrow">FF TOURNAMENT HUB</p><h2>${esc(title)}</h2><p>${esc(subtitle)}</p></div>
+        </header>
+        <div class="profile-content">${content}</div>
+      </section>
+    </div>
+  `;
+
+  document.body.appendChild(modal);
+  const close = () => modal.remove();
+  modal.querySelector(".profile-close").onclick = close;
+  modal.querySelector(".profile-overlay").onclick = e => {
+    if (e.target.classList.contains("profile-overlay")) close();
+  };
+  modal.querySelector("img").onerror = e => {
+    e.currentTarget.src = placeholder();
+  };
+}
+
+window.showTeamProfile = id => {
+  const team = teamsCache.find(t => t.id === id);
+  if (!team) return;
+
+  const rows = resultsCache.filter(r => r.team_id === id);
+  const s = aggregate(rows);
+  const roster = (team.players || []).filter(p => p?.name);
+  const history = rows.map(r => `
+    <div class="profile-history-row">
+      <b>Match ${esc(r.match_no)}</b>
+      <span>${esc(r.map_name || "—")}</span>
+      <span>Position #${esc(r.placement ?? "—")}</span>
+      <strong>${Number(r.team_kills || 0)} kills</strong>
+    </div>
+  `).join("");
+
+  const rosterHtml = roster.map(p => `
+    <div class="profile-roster-item">
+      <img src="${esc(p.photo_url || placeholder())}" alt="">
+      <div><b>${esc(p.name)}</b><small>${esc(p.role || "Main")}</small></div>
+    </div>
+  `).join("");
+
+  openProfileModal(team.team_name, "Team performance profile", team.logo_url, `
+    <div class="profile-stat-grid">
+      <div><small>Matches</small><b>${s.matches}</b></div>
+      <div><small>Wins / Booyah</small><b>${s.booyah}</b></div>
+      <div><small>Losses</small><b>${Math.max(0, s.matches - s.booyah)}</b></div>
+      <div><small>Total kills</small><b>${s.kills}</b></div>
+      <div><small>Win rate</small><b>${s.winRate.toFixed(1)}%</b></div>
+      <div><small>Average position</small><b>${s.matches ? s.avgPlacement.toFixed(2) : "—"}</b></div>
+      <div><small>Total points</small><b>${s.points}</b></div>
+      <div><small>Players</small><b>${roster.length}</b></div>
+    </div>
+    <h3>Team Roster</h3>
+    <div class="profile-roster">${rosterHtml || "<p>No roster details.</p>"}</div>
+    <h3>Match History</h3>
+    <div class="profile-history">${history || "<p>No match results recorded yet.</p>"}</div>
+  `);
+};
+
+window.showPlayerProfile = key => {
+  const player = buildPlayerStats().find(p => p.key === key);
+  if (!player) return;
+
+  const avgKills = player.matches ? player.kills / player.matches : 0;
+  const avgPosition = player.matches ? player.placementTotal / player.matches : 0;
+  const history = player.matchHistory.map(m => `
+    <div class="profile-history-row">
+      <b>Match ${esc(m.matchNo)}</b>
+      <span>${esc(m.map || "—")}</span>
+      <span>Position #${esc(m.placement ?? "—")}</span>
+      <strong>${m.kills} kills</strong>
+    </div>
+  `).join("");
+
+  openProfileModal(player.name, `${player.teamName} • ${player.role}`, player.photo_url, `
+    <div class="profile-stat-grid">
+      <div><small>Matches played</small><b>${player.matches}</b></div>
+      <div><small>Total kills</small><b>${player.kills}</b></div>
+      <div><small>Average kills / match</small><b>${avgKills.toFixed(2)}</b></div>
+      <div><small>Wins / Booyah</small><b>${player.wins}</b></div>
+      <div><small>Average team position</small><b>${player.matches ? avgPosition.toFixed(2) : "—"}</b></div>
+      <div><small>Team</small><b>${esc(player.teamName)}</b></div>
+    </div>
+    <h3>Match History</h3>
+    <div class="profile-history">${history || "<p>No player match stats recorded yet.</p>"}</div>
+  `);
+};
 
 function renderAll() {
   const stats = teamsCache.map(t => ({
@@ -300,7 +455,7 @@ function renderAll() {
     ? stats.map((s, i) => `
       <tr>
         <td>${i + 1}</td>
-        <td><b>${esc(s.team.team_name)}</b></td>
+        <td><button class="table-profile-link" onclick="showTeamProfile('${s.team.id}')">${esc(s.team.team_name)}</button></td>
         <td>${s.matches}</td>
         <td>${s.kills}</td>
         <td>${s.booyah}</td>
@@ -309,34 +464,15 @@ function renderAll() {
     `).join("")
     : '<tr><td colspan="6" class="empty">No match results published yet.</td></tr>';
 
-  const playerMap = new Map();
-
-  resultsCache.forEach(r => {
-    (r.player_kills || []).forEach(p => {
-      const key = p.player_name + "|" + r.team_id;
-
-      const x = playerMap.get(key) || {
-        name: p.player_name,
-        team: r.teams?.team_name || "Team",
-        kills: 0,
-        matches: 0
-      };
-
-      x.kills += Number(p.kills || 0);
-      x.matches++;
-      playerMap.set(key, x);
-    });
-  });
-
-  const mvp = [...playerMap.values()]
-    .sort((a, b) => b.kills - a.kills);
+  const players = buildPlayerStats();
+  const mvp = players.filter(p => p.matches > 0);
 
   $("#mvpBody").innerHTML = mvp.length
     ? mvp.map((p, i) => `
       <tr>
         <td>${i + 1}</td>
-        <td><b>${esc(p.name)}</b></td>
-        <td>${esc(p.team)}</td>
+        <td><button class="table-profile-link" onclick="showPlayerProfile('${esc(p.key)}')">${esc(p.name)}</button></td>
+        <td>${esc(p.teamName)}</td>
         <td>${p.matches}</td>
         <td>${p.kills}</td>
         <td>${(p.kills / Math.max(1, p.matches)).toFixed(2)}</td>
@@ -345,18 +481,38 @@ function renderAll() {
     : '<tr><td colspan="6" class="empty">No player stats yet.</td></tr>';
 
   $("#teamCards").innerHTML = teamsCache.length
-    ? teamsCache.map(t => `
-      <article class="team-card">
-        <img src="${esc(t.logo_url || placeholder())}" alt="">
-        <div>
-          <h3>${esc(t.team_name)}</h3>
-          <p>${(t.players || [])
-            .filter(p => p.name)
-            .map(p => esc(p.name)).join(" • ")}</p>
-        </div>
-      </article>
-    `).join("")
+    ? teamsCache.map(t => {
+      const s = aggregate(resultsCache.filter(r => r.team_id === t.id));
+      return `
+        <button type="button" class="team-card profile-card" onclick="showTeamProfile('${t.id}')">
+          <img src="${esc(t.logo_url || placeholder())}" alt="">
+          <div class="profile-card-main">
+            <h3>${esc(t.team_name)}</h3>
+            <p>${(t.players || []).filter(p => p.name).map(p => esc(p.name)).join(" • ")}</p>
+            <div class="profile-card-stats"><span>${s.matches} Matches</span><span>${s.kills} Kills</span><span>${s.booyah} Wins</span></div>
+            <small>Average position: ${s.matches ? s.avgPlacement.toFixed(2) : "—"} • Win rate: ${s.winRate.toFixed(1)}%</small>
+          </div>
+        </button>
+      `;
+    }).join("")
     : '<div class="card empty">Approved teams will appear here.</div>';
+
+  const playerCards = $("#playerCards");
+  if (playerCards) {
+    playerCards.innerHTML = players.length
+      ? players.map(p => `
+        <button type="button" class="player-profile-card" onclick="showPlayerProfile('${esc(p.key)}')">
+          <img src="${esc(p.photo_url || placeholder())}" alt="">
+          <div class="player-profile-info">
+            <b>${esc(p.name)}</b>
+            <small>${esc(p.teamName)} • ${esc(p.role)}</small>
+            <div class="profile-card-stats"><span>${p.matches} Matches</span><span>${p.kills} Kills</span><span>${p.wins} Wins</span></div>
+            <small>Avg. kills: ${(p.kills / Math.max(1, p.matches)).toFixed(2)}</small>
+          </div>
+        </button>
+      `).join("")
+      : '<div class="card empty">Players will appear here after teams are approved.</div>';
+  }
 
   renderMap();
 }
@@ -670,13 +826,16 @@ window.activateTournament = async id => {
   if (!confirm(`Make "${tournament.tournament_name}" active?`)) return;
 
   // Activate only this tournament; other active tournaments stay active.
-  const { error: onError } = await db
+  const { data: activated, error: onError } = await db
     .from("tournaments")
     .update({ is_active: true })
-    .eq("id", id);
+    .eq("id", id)
+    .select("id,is_active")
+    .maybeSingle();
 
-  if (onError) {
-    alert("Could not activate tournament.\\n" + onError.message);
+  if (onError || !activated?.is_active) {
+    const reason = onError?.message || "No row was updated. Check the tournaments UPDATE policy in Supabase (RLS).";
+    alert("Could not activate tournament.\\n" + reason);
     await loadAdmin();
     return;
   }
