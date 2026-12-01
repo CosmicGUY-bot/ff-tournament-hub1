@@ -325,11 +325,21 @@ function buildTeamGroups() {
   const groups=[];
   profileTeamsCache.forEach(team=>{
     const name=normalizeIdentity(team.team_name),logo=normalizeIdentity(team.logo_url);
-    let group=groups.find(g=>(name&&g.names.has(name))||(logo&&g.logos.has(logo)));
+    const matches=groups.filter(g=>(name&&g.names.has(name))||(logo&&g.logos.has(logo)));
+    let group=matches.shift();
     if(!group){group={key:"team-group-"+groups.length,primary:team,teams:[],ids:new Set(),names:new Set(),logos:new Set(),roster:[]};groups.push(group);}
+    matches.forEach(other=>{
+      group.teams.push(...other.teams);
+      other.ids.forEach(v=>group.ids.add(v));
+      other.names.forEach(v=>group.names.add(v));
+      other.logos.forEach(v=>group.logos.add(v));
+      other.roster.forEach(p=>{if(!group.roster.some(x=>samePlayer(x,p)))group.roster.push(p);});
+      groups.splice(groups.indexOf(other),1);
+    });
     group.teams.push(team);group.ids.add(team.id);if(name)group.names.add(name);if(logo)group.logos.add(logo);
     (team.players||[]).filter(p=>p?.name).forEach(p=>{if(!group.roster.some(x=>samePlayer(x,p)))group.roster.push(p);});
   });
+  groups.forEach((g,i)=>g.key="team-group-"+i);
   return groups;
 }
 function getTeamGroupRows(group){return profileResultsCache.filter(r=>group.ids.has(r.team_id));}
@@ -366,7 +376,7 @@ function openProfileModal(title, subtitle, imageUrl, content) {
 }
 
 window.showTeamProfile = key => {
-  const group=buildTeamGroups().find(g=>g.key===key);if(!group)return;
+  const group=buildTeamGroups().find(g=>g.key===key || g.ids.has(key));if(!group)return;
   const team=group.primary,rows=getTeamGroupRows(group),stats=aggregate(rows);
   const history=rows.map(r=>`<div class="profile-history-row"><b>${esc(r.teams?.team_name||team.team_name)} · Match ${esc(r.match_no)}</b><span>${esc(r.map_name||"—")}</span><span>Position #${esc(r.placement??"—")}</span><strong>${Number(r.team_kills||0)} kills</strong></div>`).join("");
   const roster=group.roster.map(p=>`<div class="profile-roster-item"><img src="${esc(p.photo_url||placeholder())}" alt=""><div><b>${esc(p.name)}</b><small>${p.uid?"UID: "+esc(p.uid)+" · ":""}${esc(p.role||"Main")}</small></div></div>`).join("");
@@ -395,7 +405,7 @@ window.showPlayerProfile = key => {
     </div>
   `).join("");
 
-  openProfileModal(player.name, `${player.teamName} • ${player.role}`, player.photo_url, `
+  openProfileModal(player.name, `${[...player.teamNames].join(" / ")} • ${player.role}${player.uid ? " • UID " + player.uid : ""}`, player.photo_url, `
     <div class="profile-stat-grid">
       <div><small>Matches played</small><b>${player.matches}</b></div>
       <div><small>Total kills</small><b>${player.kills}</b></div>
