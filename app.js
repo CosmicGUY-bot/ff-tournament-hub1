@@ -108,18 +108,49 @@ function playerInputs() {
       </label>
       <label>
         Battle Role (Optional)
-        <select name="role${i + 1}">
+        <select name="role${i + 1}" class="player-role-select" data-player-index="${i + 1}">
           <option value="">Select role (optional)</option>
           <option value="Sniper">Sniper</option>
           <option value="Rusher">Rusher</option>
           <option value="2nd Rusher">2nd Rusher</option>
           <option value="Supporter">Supporter</option>
+          <option value="Assaulter">Assaulter</option>
+          <option value="Bomber">Bomber</option>
           <option value="IGL">IGL</option>
-          <option value="Flex">Flex</option>
+        </select>
+      </label>
+      <label class="secondary-role-wrap" id="secondaryRoleWrap${i + 1}" hidden>
+        IGL Secondary Role
+        <select name="secondaryRole${i + 1}">
+          <option value="">Select second role</option>
+          <option value="Sniper">Sniper</option>
+          <option value="Rusher">Rusher</option>
+          <option value="2nd Rusher">2nd Rusher</option>
+          <option value="Supporter">Supporter</option>
+          <option value="Assaulter">Assaulter</option>
+          <option value="Bomber">Bomber</option>
         </select>
       </label>
     </div>
   `).join("");
+
+  $("#players").querySelectorAll(".player-role-select").forEach(select => {
+    select.addEventListener("change", () => {
+      if (select.value === "IGL") {
+        const anotherIGL = [...$("#players").querySelectorAll(".player-role-select")]
+          .some(other => other !== select && other.value === "IGL");
+        if (anotherIGL) {
+          select.value = "";
+          alert("Only one player in the squad can be IGL.");
+        }
+      }
+      const wrap = $("#secondaryRoleWrap" + select.dataset.playerIndex);
+      const secondary = wrap.querySelector("select");
+      wrap.hidden = select.value !== "IGL";
+      secondary.required = select.value === "IGL";
+      if (select.value !== "IGL") secondary.value = "";
+    });
+  });
 }
 
 /* TOURNAMENT SYSTEM */
@@ -551,6 +582,12 @@ $("#registrationForm").addEventListener("submit", async e => {
       throw new Error("No active tournament is available.");
     }
 
+    const selectedIGLs = Array.from({ length: 5 }, (_, i) => String(fd.get("role" + (i + 1)) || "")).filter(role => role === "IGL");
+    if (selectedIGLs.length > 1) throw new Error("Only one player in the squad can be IGL.");
+    for (let i = 1; i <= 5; i++) {
+      if (String(fd.get("role" + i) || "") === "IGL" && !String(fd.get("secondaryRole" + i) || "")) throw new Error("Please select a secondary role for the IGL.");
+    }
+
     const players = [];
 
     for (let i = 1; i <= 5; i++) {
@@ -567,7 +604,9 @@ $("#registrationForm").addEventListener("submit", async e => {
           name,
           uid: String(fd.get("uid" + i) || "").trim(),
           photo_url: photo,
-          role: String(fd.get("role" + i) || "Unassigned")
+          role: String(fd.get("role" + i) || "Unassigned") === "IGL"
+            ? "IGL + " + String(fd.get("secondaryRole" + i) || "")
+            : String(fd.get("role" + i) || "Unassigned")
         });
       }
     }
