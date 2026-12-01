@@ -20,6 +20,8 @@ const $$ = s => [...document.querySelectorAll(s)];
 let teamsCache = [];
 let adminTeamsCache = [];
 let resultsCache = [];
+let profileTeamsCache = [];
+let profileResultsCache = [];
 
 let activeTournament = null;
 let selectedTournamentId = null;
@@ -90,15 +92,12 @@ function playerInputs() {
   $("#players").innerHTML = Array.from({ length: 5 }, (_, i) => `
     <div class="player-input">
       <label>
-        ${i === 4 ? "Substitute" : "Player " + (i + 1)} name
-        <input
-          name="player${i + 1}"
-          ${i < 4 ? "required" : ""}
-          maxlength="35"
-          placeholder="In-game name"
-        >
+        ${i === 4 ? "Substitute" : "Player " + (i + 1)} IGN
+        <input name="player${i + 1}" ${i < 4 ? "required" : ""} maxlength="35" placeholder="In-game name">
       </label>
-
+      <label>Player UID
+        <input name="uid${i + 1}" maxlength="30" placeholder="Free Fire UID">
+      </label>
       <label>
         Picture (Optional)
         <input
@@ -245,24 +244,23 @@ async function loadPublic() {
 
   const tournamentId = activeTournament.id;
 
-  const [t, r] = await Promise.all([
-    db.from("teams")
-      .select("id,team_name,logo_url,players,status,tournament_id,created_at")
-      .eq("tournament_id", tournamentId)
-      .eq("status", "approved")
-      .order("created_at"),
-
-    db.from("match_results")
-      .select("*,teams(team_name)")
-      .eq("tournament_id", tournamentId)
-      .order("created_at", { ascending: false })
+  const [t, r, allT, allR] = await Promise.all([
+    db.from("teams").select("id,team_name,logo_url,players,status,tournament_id,created_at")
+      .eq("tournament_id", tournamentId).eq("status", "approved").order("created_at"),
+    db.from("match_results").select("*,teams(team_name)")
+      .eq("tournament_id", tournamentId).order("created_at", { ascending: false }),
+    db.from("teams").select("id,team_name,logo_url,players,status,tournament_id,created_at")
+      .eq("status", "approved").order("created_at"),
+    db.from("match_results").select("*,teams(team_name)").order("created_at", { ascending: false })
   ]);
-
   if (t.error) console.error(t.error.message);
   if (r.error) console.error(r.error.message);
-
+  if (allT.error) console.error(allT.error.message);
+  if (allR.error) console.error(allR.error.message);
   teamsCache = t.data || [];
   resultsCache = r.data || [];
+  profileTeamsCache = allT.data || teamsCache;
+  profileResultsCache = allR.data || resultsCache;
 
   await loadSettings();
   renderAll();
@@ -298,52 +296,44 @@ function aggregate(rows) {
   return a;
 }
 
-function buildPlayerStats() {
-  const map = new Map();
-
-  teamsCache.forEach(team => {
-    (team.players || []).filter(p => p?.name).forEach(p => {
-      const key = team.id + "|" + String(p.name).trim().toLowerCase();
-      map.set(key, {
-        key,
-        name: p.name,
-        photo_url: p.photo_url || null,
-        role: p.role || "Main",
-        teamId: team.id,
-        teamName: team.team_name,
-        matches: 0,
-        kills: 0,
-        wins: 0,
-        placementTotal: 0,
-        matchHistory: []
-      });
-    });
-  });
-
-  resultsCache.forEach(result => {
-    (result.player_kills || []).forEach(p => {
-      const key = result.team_id + "|" + String(p.player_name || "").trim().toLowerCase();
-      const stat = map.get(key);
-      if (!stat) return;
-
-      stat.matches++;
-      stat.kills += Number(p.kills || 0);
-      stat.placementTotal += Number(result.placement || 0);
-      if (Number(result.placement) === 1) stat.wins++;
-
-      stat.matchHistory.push({
-        matchNo: result.match_no,
-        map: result.map_name,
-        placement: result.placement,
-        kills: Number(p.kills || 0)
-      });
-    });
-  });
-
-  return [...map.values()].sort((a, b) =>
-    b.kills - a.kills || b.wins - a.wins || a.name.localeCompare(b.name)
-  );
+function normalizeIdentity(value) {
+  return String(value || "").trim().toLocaleLowerCase();
 }
+function samePlayer(a,b) {
+  const auid=normalizeIdentity(a.uid||a.player_uid), buid=normalizeIdentity(b.uid||b.player_uid);
+  const aname=normalizeIdentity(a.name||a.player_name), bname=normalizeIdentity(b.name||b.player_name);
+  return (!!auid&&!!buid&&auid===buid)|| (!!aname&&!!bname&&aname===bname);
+}
+function buildPlayerStats() {
+  const players=[];
+  profileTeamsCache.forEach(team=>(team.players||[]).filter(p=>p?.name).forEach(p=>{
+    let stat=players.find(x=>samePlayer(x.identity,p));
+    if(!stat){stat={key:"player-"+players.length,identity:{uid:p.uid||"",name:p.name},name:p.name,uid:p.uid||"",photo_url:p.photo_url||null,role:p.role||"Main",teamId:team.id,teamName:team.team_name,teamNames:new Set(),matches:0,kills:0,wins:0,placementTotal:0,matchHistory:[]};players.push(stat);}
+    if(team.team_name)stat.teamNames.add(team.team_name);
+    if(!stat.uid&&p.uid){stat.uid=p.uid;stat.identity.uid=p.uid;}
+    if(!stat.photo_url&&p.photo_url)stat.photo_url=p.photo_url;
+  }));
+  profileResultsCache.forEach(result=>(result.player_kills||[]).forEach(p=>{
+    const stat=players.find(x=>samePlayer(x.identity,p)); if(!stat)return;
+    stat.matches++;stat.kills+=Number(p.kills||0);stat.placementTotal+=Number(result.placement||0);
+    if(Number(result.placement)===1)stat.wins++;
+    stat.matchHistory.push({matchNo:result.match_no,map:result.map_name,placement:result.placement,kills:Number(p.kills||0),teamName:result.teams?.team_name||"",tournamentId:result.tournament_id});
+  }));
+  return players.sort((a,b)=>b.kills-a.kills||b.wins-a.wins||a.name.localeCompare(b.name));
+}
+function buildTeamGroups() {
+  const groups=[];
+  profileTeamsCache.forEach(team=>{
+    const name=normalizeIdentity(team.team_name),logo=normalizeIdentity(team.logo_url);
+    let group=groups.find(g=>(name&&g.names.has(name))||(logo&&g.logos.has(logo)));
+    if(!group){group={key:"team-group-"+groups.length,primary:team,teams:[],ids:new Set(),names:new Set(),logos:new Set(),roster:[]};groups.push(group);}
+    group.teams.push(team);group.ids.add(team.id);if(name)group.names.add(name);if(logo)group.logos.add(logo);
+    (team.players||[]).filter(p=>p?.name).forEach(p=>{if(!group.roster.some(x=>samePlayer(x,p)))group.roster.push(p);});
+  });
+  return groups;
+}
+function getTeamGroupRows(group){return profileResultsCache.filter(r=>group.ids.has(r.team_id));}
+
 
 function openProfileModal(title, subtitle, imageUrl, content) {
   document.querySelector("#publicProfileModal")?.remove();
@@ -375,45 +365,19 @@ function openProfileModal(title, subtitle, imageUrl, content) {
   };
 }
 
-window.showTeamProfile = id => {
-  const team = teamsCache.find(t => t.id === id);
-  if (!team) return;
-
-  const rows = resultsCache.filter(r => r.team_id === id);
-  const s = aggregate(rows);
-  const roster = (team.players || []).filter(p => p?.name);
-  const history = rows.map(r => `
-    <div class="profile-history-row">
-      <b>Match ${esc(r.match_no)}</b>
-      <span>${esc(r.map_name || "—")}</span>
-      <span>Position #${esc(r.placement ?? "—")}</span>
-      <strong>${Number(r.team_kills || 0)} kills</strong>
-    </div>
-  `).join("");
-
-  const rosterHtml = roster.map(p => `
-    <div class="profile-roster-item">
-      <img src="${esc(p.photo_url || placeholder())}" alt="">
-      <div><b>${esc(p.name)}</b><small>${esc(p.role || "Main")}</small></div>
-    </div>
-  `).join("");
-
-  openProfileModal(team.team_name, "Team performance profile", team.logo_url, `
+window.showTeamProfile = key => {
+  const group=buildTeamGroups().find(g=>g.key===key);if(!group)return;
+  const team=group.primary,rows=getTeamGroupRows(group),stats=aggregate(rows);
+  const history=rows.map(r=>`<div class="profile-history-row"><b>${esc(r.teams?.team_name||team.team_name)} · Match ${esc(r.match_no)}</b><span>${esc(r.map_name||"—")}</span><span>Position #${esc(r.placement??"—")}</span><strong>${Number(r.team_kills||0)} kills</strong></div>`).join("");
+  const roster=group.roster.map(p=>`<div class="profile-roster-item"><img src="${esc(p.photo_url||placeholder())}" alt=""><div><b>${esc(p.name)}</b><small>${p.uid?"UID: "+esc(p.uid)+" · ":""}${esc(p.role||"Main")}</small></div></div>`).join("");
+  openProfileModal(team.team_name,"Combined team profile · all tournaments",team.logo_url,`
     <div class="profile-stat-grid">
-      <div><small>Matches</small><b>${s.matches}</b></div>
-      <div><small>Wins / Booyah</small><b>${s.booyah}</b></div>
-      <div><small>Losses</small><b>${Math.max(0, s.matches - s.booyah)}</b></div>
-      <div><small>Total kills</small><b>${s.kills}</b></div>
-      <div><small>Win rate</small><b>${s.winRate.toFixed(1)}%</b></div>
-      <div><small>Average position</small><b>${s.matches ? s.avgPlacement.toFixed(2) : "—"}</b></div>
-      <div><small>Total points</small><b>${s.points}</b></div>
-      <div><small>Players</small><b>${roster.length}</b></div>
-    </div>
-    <h3>Team Roster</h3>
-    <div class="profile-roster">${rosterHtml || "<p>No roster details.</p>"}</div>
-    <h3>Match History</h3>
-    <div class="profile-history">${history || "<p>No match results recorded yet.</p>"}</div>
-  `);
+      <div><small>Matches</small><b>${stats.matches}</b></div><div><small>Wins / Booyah</small><b>${stats.booyah}</b></div>
+      <div><small>Other placements</small><b>${Math.max(0,stats.matches-stats.booyah)}</b></div><div><small>Total kills</small><b>${stats.kills}</b></div>
+      <div><small>Win rate</small><b>${stats.winRate.toFixed(1)}%</b></div><div><small>Average position</small><b>${stats.matches?stats.avgPlacement.toFixed(2):"—"}</b></div>
+      <div><small>Total points</small><b>${stats.points}</b></div><div><small>Unique players</small><b>${group.roster.length}</b></div>
+    </div><h3>Team Roster</h3><div class="profile-roster">${roster||"<p>No roster details.</p>"}</div>
+    <h3>All Tournament Match History</h3><div class="profile-history">${history||"<p>No match results recorded yet.</p>"}</div>`);
 };
 
 window.showPlayerProfile = key => {
@@ -480,22 +444,20 @@ function renderAll() {
     `).join("")
     : '<tr><td colspan="6" class="empty">No player stats yet.</td></tr>';
 
-  $("#teamCards").innerHTML = teamsCache.length
-    ? teamsCache.map(t => {
-      const s = aggregate(resultsCache.filter(r => r.team_id === t.id));
-      return `
-        <button type="button" class="team-card profile-card" onclick="showTeamProfile('${t.id}')">
-          <img src="${esc(t.logo_url || placeholder())}" alt="">
-          <div class="profile-card-main">
-            <h3>${esc(t.team_name)}</h3>
-            <p>${(t.players || []).filter(p => p.name).map(p => esc(p.name)).join(" • ")}</p>
-            <div class="profile-card-stats"><span>${s.matches} Matches</span><span>${s.kills} Kills</span><span>${s.booyah} Wins</span></div>
-            <small>Average position: ${s.matches ? s.avgPlacement.toFixed(2) : "—"} • Win rate: ${s.winRate.toFixed(1)}%</small>
-          </div>
-        </button>
-      `;
-    }).join("")
-    : '<div class="card empty">Approved teams will appear here.</div>';
+  const teamProfileCards=$("#teamCards");
+  if(teamProfileCards){
+    const groups=buildTeamGroups();
+    teamProfileCards.innerHTML=groups.length?groups.map(group=>{
+      const stats=aggregate(getTeamGroupRows(group)),team=group.primary;
+      return `<button type="button" class="team-profile-card" onclick="showTeamProfile('${group.key}')">
+        <img src="${esc(team.logo_url||placeholder())}" alt="">
+        <div class="team-profile-info"><b>${esc(team.team_name)}</b>
+          <small>${group.teams.length} registrations merged · ${group.roster.length} players</small>
+          <div class="profile-card-stats"><span>${stats.matches} Matches</span><span>${stats.kills} Kills</span><span>${stats.booyah} Wins</span></div>
+          <small>Avg. position: ${stats.matches?stats.avgPlacement.toFixed(2):"—"} · Win rate: ${stats.winRate.toFixed(1)}%</small>
+        </div></button>`;
+    }).join(""):'<div class="card empty">Team profiles will appear after teams are approved.</div>';
+  }
 
   const playerCards = $("#playerCards");
   if (playerCards) {
@@ -580,6 +542,7 @@ $("#registrationForm").addEventListener("submit", async e => {
 
         players.push({
           name,
+          uid: String(fd.get("uid" + i) || "").trim(),
           photo_url: photo,
           role: i === 5 ? "Substitute" : "Main"
         });
@@ -1360,14 +1323,11 @@ async function openTeamEditor(id = null) {
             <div class="player-input full">
               <label>
                 ${i === 4 ? "Substitute" : "Player " + (i + 1)}
-                <input
-                  name="player${i + 1}"
-                  ${i < 4 ? "required" : ""}
-                  maxlength="35"
-                  value="${esc(p.name || "")}"
-                >
+                <input name="player${i + 1}" ${i < 4 ? "required" : ""} maxlength="35" value="${esc(p.name || "")}">
               </label>
-
+              <label>Player UID
+                <input name="uid${i + 1}" maxlength="30" value="${esc(p.uid || "")}">
+              </label>
               <label>
                 Player Photo
                 <input
@@ -1485,6 +1445,7 @@ async function openTeamEditor(id = null) {
 
           updatedPlayers.push({
             name,
+            uid: String(fd.get("uid" + i) || "").trim(),
             photo_url: photoUrl,
             role: i === 5 ? "Substitute" : "Main"
           });
@@ -1587,6 +1548,7 @@ $("#resultTeamSelect").addEventListener("change", () => {
           min="0"
           value="0"
           data-player="${esc(p.name)}"
+          data-uid="${esc(p.uid || "")}"
         >
       </label>
     `).join("");
@@ -1619,6 +1581,7 @@ $("#matchForm").addEventListener("submit", async e => {
     ...$("#playerKillsInputs").querySelectorAll("input")
   ].map(x => ({
     player_name: x.dataset.player,
+    player_uid: x.dataset.uid || "",
     kills: Number(x.value || 0)
   }));
 
