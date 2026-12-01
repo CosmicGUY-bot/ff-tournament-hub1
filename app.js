@@ -122,6 +122,7 @@ async function loadActiveTournament() {
     .from("tournaments")
     .select("*")
     .eq("is_active", true)
+    .eq("is_archived", false)
     .order("created_at", { ascending: false });
 
   if (error) {
@@ -886,16 +887,18 @@ window.viewTournament = async id => {
 async function loadAdmin() {
   const tournaments = await loadTournaments();
 
-  const active = tournaments.find(t => t.is_active);
+  const visibleTournaments = tournaments.filter(t => !t.is_archived);
+  const archivedTournaments = tournaments.filter(t => t.is_archived);
+  const active = visibleTournaments.find(t => t.is_active);
 
   if (
     !selectedTournamentId ||
-    !tournaments.some(t => t.id === selectedTournamentId)
+    !visibleTournaments.some(t => t.id === selectedTournamentId)
   ) {
     selectedTournamentId = active?.id || null;
   }
 
-  const currentTournament = tournaments.find(
+  const currentTournament = visibleTournaments.find(
     t => t.id === selectedTournamentId
   );
 
@@ -934,7 +937,7 @@ async function loadAdmin() {
           onchange="viewTournament(this.value)"
           style="width:100%;padding:10px;margin-top:5px"
         >
-          ${tournaments.map(t => `
+          ${visibleTournaments.map(t => `
             <option
               value="${t.id}"
               ${t.id === selectedTournamentId ? "selected" : ""}
@@ -962,6 +965,8 @@ async function loadAdmin() {
             <button class="btn btn-outline mini danger"
               onclick="deactivateTournament('${currentTournament.id}')">Make Inactive</button>
           `}
+          <button class="btn btn-outline mini" onclick="archiveTournament('${currentTournament.id}')">Archive</button>
+          <button class="btn btn-outline mini danger" onclick="deleteTournament('${currentTournament.id}')">Delete</button>
         </div>
 
         <p style="margin-top:10px">
@@ -969,6 +974,20 @@ async function loadAdmin() {
           • Mode: ${esc(currentTournament.game_mode || "Squad")}
           • Slots: ${esc(currentTournament.total_slots || "Not set")}
         </p>
+      ` : ""}
+      ${archivedTournaments.length ? `
+        <div class="card" style="padding:12px;margin-top:15px">
+          <h3>Archived Tournaments (${archivedTournaments.length})</h3>
+          ${archivedTournaments.map(t => `
+            <div class="admin-row">
+              <div><b>${esc(t.tournament_name)}</b><small>Archived</small></div>
+              <div class="admin-actions">
+                <button class="btn mini" onclick="restoreTournament(this.dataset.id)" data-id="${t.id}">Restore</button>
+                <button class="btn btn-outline mini danger" onclick="deleteTournament(this.dataset.id)" data-id="${t.id}">Delete</button>
+              </div>
+            </div>
+          `).join("")}
+        </div>
       ` : ""}
     </div>
   `;
@@ -1006,7 +1025,7 @@ async function loadAdmin() {
       </button>
     </div>
 
-    ${adminTeamsCache.length ? adminTeamsCache.map(t => `
+    ${adminTeamsCache.some(t => t.status !== "rejected") ? adminTeamsCache.filter(t => t.status !== "rejected").map(t => `
       <div class="admin-row">
         <div>
           <b>${esc(t.team_name)}</b>
@@ -1051,7 +1070,16 @@ async function loadAdmin() {
           </button>
         </div>
       </div>
-    `).join("") : "No registrations yet."}
+    `).join("") : "No pending/approved registrations."}
+    <div class="card" style="padding:12px;margin-top:16px">
+      <h3>Rejected Teams (${adminTeamsCache.filter(t => t.status === "rejected").length})</h3>
+      ${adminTeamsCache.some(t => t.status === "rejected") ? adminTeamsCache.filter(t => t.status === "rejected").map(t => `
+        <div class="admin-row">
+          <div><b>${esc(t.team_name)}</b><small>WhatsApp: ${esc(t.whatsapp)} • Payment: ${esc(t.payment_status || "pending")} • Registration: rejected</small></div>
+          <button class="btn btn-outline mini" onclick="showTeam(this.dataset.id)" data-id="${t.id}">Details</button>
+        </div>
+      `).join("") : "<p>No rejected teams.</p>"}
+    </div>
   `;
 
   const teamOpts = adminTeamsCache
