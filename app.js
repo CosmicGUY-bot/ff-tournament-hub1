@@ -992,12 +992,13 @@ async function loadAdmin() {
     </div>
   `;
 
+  const managerHost = $("#tournamentManagement");
+  if (managerHost) managerHost.innerHTML = tournamentBox;
+
   if (!selectedTournamentId) {
-    $("#adminTeams").innerHTML =
-      tournamentBox + "<p>Create a tournament first.</p>";
-
+    $("#adminTeams").innerHTML = "<p>Select or create a tournament to manage registrations.</p>";
+    $("#rejectedTeams").innerHTML = '<div class="card">No rejected teams for this tournament.</div>';
     $("#adminResults").innerHTML = "No tournament selected.";
-
     adminTeamsCache = [];
     return;
   }
@@ -1009,27 +1010,21 @@ async function loadAdmin() {
     .order("created_at", { ascending: false });
 
   if (error) {
-    $("#adminTeams").innerHTML =
-      tournamentBox + `<p>${esc(error.message)}</p>`;
+    $("#adminTeams").innerHTML = `<p>${esc(error.message)}</p>`;
+    $("#rejectedTeams").innerHTML = `<p>${esc(error.message)}</p>`;
     return;
   }
 
   adminTeamsCache = data || [];
 
   $("#adminTeams").innerHTML = `
-    ${tournamentBox}
-
     <div style="margin-bottom:15px">
-      <button class="btn" onclick="addTeam()">
-        + Add New Team
-      </button>
+      <button class="btn" onclick="addTeam()">+ Add New Team</button>
     </div>
-
     ${adminTeamsCache.some(t => t.status !== "rejected") ? adminTeamsCache.filter(t => t.status !== "rejected").map(t => `
       <div class="admin-row">
         <div>
           <b>${esc(t.team_name)}</b>
-
           <small>
             WhatsApp: ${esc(t.whatsapp)}
             • Payment: ${esc(t.payment_status || "pending")}
@@ -1037,48 +1032,31 @@ async function loadAdmin() {
             • Registration: ${esc(t.status)}
           </small>
         </div>
-
         <div class="admin-actions">
-          <button class="btn mini"
-            onclick="verifyPayment('${t.id}', 'verified')">
-            Verify Payment
-          </button>
-
-          <button class="btn btn-outline mini danger"
-            onclick="verifyPayment('${t.id}', 'rejected')">
-            Reject Payment
-          </button>
-
-          <button class="btn btn-outline mini"
-            onclick="approveTeam('${t.id}')">
-            Approve Team
-          </button>
-
-          <button class="btn btn-outline mini danger"
-            onclick="rejectTeam('${t.id}')">
-            Reject Team
-          </button>
-
-          <button class="btn btn-outline mini"
-            onclick="editTeam('${t.id}')">
-            Edit
-          </button>
-
-          <button class="btn btn-outline mini"
-            onclick="showTeam('${t.id}')">
-            Details
-          </button>
+          <button class="btn mini" onclick="verifyPayment('${t.id}', 'verified')">Verify Payment</button>
+          <button class="btn btn-outline mini danger" onclick="verifyPayment('${t.id}', 'rejected')">Reject Payment</button>
+          <button class="btn btn-outline mini" onclick="approveTeam('${t.id}')">Approve Team</button>
+          <button class="btn btn-outline mini danger" onclick="rejectTeam('${t.id}')">Reject Team</button>
+          <button class="btn btn-outline mini" onclick="editTeam('${t.id}')">Edit</button>
+          <button class="btn btn-outline mini" onclick="showTeam('${t.id}')">Details</button>
         </div>
       </div>
-    `).join("") : "No pending/approved registrations."}
-    <div class="card" style="padding:12px;margin-top:16px">
-      <h3>Rejected Teams (${adminTeamsCache.filter(t => t.status === "rejected").length})</h3>
-      ${adminTeamsCache.some(t => t.status === "rejected") ? adminTeamsCache.filter(t => t.status === "rejected").map(t => `
+    `).join("") : "<p>No pending/approved registrations.</p>"}
+  `;
+
+  const rejected = adminTeamsCache.filter(t => t.status === "rejected");
+  $("#rejectedTeams").innerHTML = `
+    <div class="card" style="padding:12px">
+      <h3>Rejected Teams (${rejected.length})</h3>
+      ${rejected.length ? rejected.map(t => `
         <div class="admin-row">
-          <div><b>${esc(t.team_name)}</b><small>WhatsApp: ${esc(t.whatsapp)} • Payment: ${esc(t.payment_status || "pending")} • Registration: rejected</small></div>
-          <button class="btn btn-outline mini" onclick="showTeam(this.dataset.id)" data-id="${t.id}">Details</button>
+          <div>
+            <b>${esc(t.team_name)}</b>
+            <small>WhatsApp: ${esc(t.whatsapp)} • Payment: ${esc(t.payment_status || "pending")} • Registration: rejected</small>
+          </div>
+          <button class="btn btn-outline mini" onclick="showTeam('${t.id}')">Details</button>
         </div>
-      `).join("") : "<p>No rejected teams.</p>"}
+      `).join("") : "<p>No rejected teams for this tournament.</p>"}
     </div>
   `;
 
