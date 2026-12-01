@@ -106,6 +106,18 @@ function playerInputs() {
           accept="image/*"
         >
       </label>
+      <label>
+        Battle Role (Optional)
+        <select name="role${i + 1}">
+          <option value="">Select role (optional)</option>
+          <option value="Sniper">Sniper</option>
+          <option value="Rusher">Rusher</option>
+          <option value="2nd Rusher">2nd Rusher</option>
+          <option value="Supporter">Supporter</option>
+          <option value="IGL">IGL</option>
+          <option value="Flex">Flex</option>
+        </select>
+      </label>
     </div>
   `).join("");
 }
@@ -309,7 +321,7 @@ function buildPlayerStats() {
   const players=[];
   profileTeamsCache.forEach(team=>(team.players||[]).filter(p=>p?.name).forEach(p=>{
     let stat=players.find(x=>samePlayer(x.identity,p));
-    if(!stat){stat={key:"player-"+players.length,identity:{uid:p.uid||"",name:p.name},name:p.name,uid:p.uid||"",photo_url:p.photo_url||null,role:p.role||"Main",teamId:team.id,teamName:team.team_name,teamNames:new Set(),matches:0,kills:0,wins:0,placementTotal:0,matchHistory:[]};players.push(stat);}
+    if(!stat){stat={key:"player-"+players.length,identity:{uid:p.uid||"",name:p.name},name:p.name,uid:p.uid||"",photo_url:p.photo_url||null,role:p.role||"Unassigned",teamId:team.id,teamName:team.team_name,teamNames:new Set(),matches:0,kills:0,wins:0,placementTotal:0,matchHistory:[]};players.push(stat);}
     if(team.team_name)stat.teamNames.add(team.team_name);
     if(!stat.uid&&p.uid){stat.uid=p.uid;stat.identity.uid=p.uid;}
     if(!stat.photo_url&&p.photo_url)stat.photo_url=p.photo_url;
@@ -380,7 +392,7 @@ window.showTeamProfile = key => {
   const group=buildTeamGroups().find(g=>g.key===key || g.ids.has(key));if(!group)return;
   const team=group.primary,rows=getTeamGroupRows(group),stats=aggregate(rows);
   const history=rows.map(r=>`<div class="profile-history-row"><b>${esc(r.teams?.team_name||team.team_name)} · Match ${esc(r.match_no)}</b><span>${esc(r.map_name||"—")}</span><span>Position #${esc(r.placement??"—")}</span><strong>${Number(r.team_kills||0)} kills</strong></div>`).join("");
-  const roster=group.roster.map(p=>`<div class="profile-roster-item"><img src="${esc(p.photo_url||placeholder())}" alt=""><div><b>${esc(p.name)}</b><small>${p.uid?"UID: "+esc(p.uid)+" · ":""}${esc(p.role||"Main")}</small></div></div>`).join("");
+  const roster=group.roster.map(p=>`<div class="profile-roster-item"><img src="${esc(p.photo_url||placeholder())}" alt=""><div><b>${esc(p.name)}</b><small>${p.uid?"UID: "+esc(p.uid)+" · ":""}${esc(p.role||"Unassigned")}</small></div></div>`).join("");
   openProfileModal(team.team_name,"Combined team profile · all tournaments",team.logo_url,`
     <div class="profile-stat-grid">
       <div><small>Matches</small><b>${stats.matches}</b></div><div><small>Wins / Booyah</small><b>${stats.booyah}</b></div>
@@ -555,7 +567,7 @@ $("#registrationForm").addEventListener("submit", async e => {
           name,
           uid: String(fd.get("uid" + i) || "").trim(),
           photo_url: photo,
-          role: i === 5 ? "Substitute" : "Main"
+          role: String(fd.get("role" + i) || "Unassigned")
         });
       }
     }
