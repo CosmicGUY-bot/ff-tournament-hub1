@@ -1351,7 +1351,7 @@ $('#scheduleForm')?.addEventListener('submit', async e => {
  if(new Set(mapNames).size!==mapNames.length){msg($('#scheduleMsg'),'A map can only be selected once.',true);return;}
  const existing=scheduleCache.filter(x=>Number(x.match_no)===matchNo).map(x=>x.map_name);
  const duplicates=mapNames.filter(x=>existing.includes(x));
- if(duplicates.length){msg($('#scheduleMsg'),'Already scheduled for Match '+matchNo: ' + duplicates.join(', '),true);return;}
+ if(duplicates.length){msg($('#scheduleMsg'),'Already scheduled for Match '+matchNo+': '+duplicates.join(', '),true);return;}
  const payload=mapNames.map(map_name=>({tournament_id:selectedTournamentId,match_no:matchNo,map_name,scheduled_at:stamp,notes:String(fd.get('notes')||'').trim()||null,status:'published'}));
  const {error}=await db.from('tournament_match_schedule').insert(payload);
  if(error){msg($('#scheduleMsg'),error.message,true);return;}
