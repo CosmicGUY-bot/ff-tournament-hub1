@@ -951,7 +951,7 @@ window.startTournamentLive = async id => {
   if (!ready()) return;
   const t = tournamentsCache.find(x => x.id === id);
   if (!t) return;
-  const rawUrl = String($("#tournamentLiveUrl")?.value || "").trim();
+  const rawUrl = String($("#tournamentLiveUrl")?.value || $("#liveTournamentBroadcastUrl")?.value || "").trim();
   const stream = rawUrl ? safeHttpUrl(rawUrl) : null;
   if (rawUrl && !stream) { alert("Enter a valid http/https live URL."); return; }
   if (!confirm('Start the public LIVE banner for "' + t.tournament_name + '"?')) return;
@@ -2571,7 +2571,7 @@ async function loadLiveAdmin(){
 async function loadTournamentLiveAdmin(){
  const host=$("#tournamentLiveAdminStatus");if(!host)return;
  const t=tournamentsCache.find(x=>x.id===selectedTournamentId);
- host.innerHTML=t?'<div class="admin-row"><div><b>'+esc(t.tournament_name)+'</b><small>'+(t.is_live?'● Tournament LIVE':'Tournament not live')+' · '+(t.live_stream_url?'Broadcast link saved':'No tournament-wide link')+'</small></div></div>':'<p class="muted">Select a tournament in the Tournaments tab first.</p>';
+ host.innerHTML=t?'<div class="admin-row"><div style="width:100%"><b>'+esc(t.tournament_name)+'</b><small>'+(t.is_live?'● Tournament LIVE':'Tournament not live')+' · '+(t.live_stream_url?'Broadcast link saved':'No tournament-wide link')+'</small><input id="liveTournamentBroadcastUrl" type="url" value="'+esc(t.live_stream_url||'')+'" placeholder="Tournament-wide YouTube / Facebook link (optional)" style="width:100%;max-width:520px;margin:10px 0;padding:10px;background:#0e1420;color:#fff;border:1px solid #344057;border-radius:5px">'+(t.is_live?'<button class="btn btn-outline mini danger" type="button" onclick="endTournamentLive(\''+t.id+'\')">End Tournament Live</button>':'<button class="btn mini" type="button" onclick="startTournamentLive(\''+t.id+'\')">Start Tournament Live</button>')+'</div></div>':'<p class="muted">Select a tournament in the Tournaments tab first.</p>';
 }
 window.editLiveSession=async id=>{
  const r=await db.from("match_live_sessions").select("*").eq("id",id).single();if(r.error){alert(r.error.message);return;}
