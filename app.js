@@ -2017,7 +2017,8 @@ async function validateUniqueMatchResult(payload, excludeId = null) {
     .from("match_results")
     .select("id, team_id, placement")
     .eq("tournament_id", payload.tournament_id)
-    .eq("match_no", payload.match_no);
+    .eq("match_no", payload.match_no)
+    .eq("map_name", payload.map_name);
 
   if (excludeId) query = query.neq("id", excludeId);
 
@@ -2025,11 +2026,11 @@ async function validateUniqueMatchResult(payload, excludeId = null) {
   if (error) return error.message;
 
   if ((data || []).some(row => row.team_id === payload.team_id)) {
-    return "This team already has a result for this match.";
+    return "This team already has a result for this match and map.";
   }
 
   if ((data || []).some(row => Number(row.placement) === Number(payload.placement))) {
-    return "This placement is already assigned in this match.";
+    return "This placement is already assigned in this match and map.";
   }
 
   return null;
