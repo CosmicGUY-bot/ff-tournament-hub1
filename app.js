@@ -200,6 +200,7 @@ function playerInputs() {
 /* TOURNAMENT SYSTEM */
 
 let activeTournamentsCache = [];
+let publicSchedulesByTournament = {};
 let selectedPublicTournamentId = null;
 
 async function loadActiveTournament() {
@@ -220,6 +221,12 @@ async function loadActiveTournament() {
   }
 
   activeTournamentsCache = data || [];
+  const scheduleEntries = await Promise.all(activeTournamentsCache.map(async t => {
+    const result = await db.from("tournament_match_schedule").select("id,match_no,map_name,scheduled_at,notes,status").eq("tournament_id",t.id).neq("status","cancelled").order("scheduled_at");
+    if (result.error) { console.error(result.error.message); return [t.id, []]; }
+    return [t.id, result.data || []];
+  }));
+  publicSchedulesByTournament = Object.fromEntries(scheduleEntries);
   if (!activeTournamentsCache.some(t => t.id === selectedPublicTournamentId)) {
     selectedPublicTournamentId = activeTournamentsCache[0]?.id || null;
   }
@@ -254,9 +261,9 @@ function renderTournamentCards() {
           <b>${esc(t.tournament_name || "Untitled Tournament")}</b>
           <small>${esc(t.game_mode || "Squad")} • ${esc(t.map_name || "Map not set")} • ${esc(t.total_slots || "—")} slots</small>
           <span class="tournament-prize-details"><span><small>ENTRY FEE</small><b>${Number(t.entry_fee || 0) > 0 ? "৳" + esc(t.entry_fee) : "FREE"}</b></span><span><small>PRIZE POOL</small><b>${t.prize_pool ? "৳" + esc(t.prize_pool) : "Not announced"}</b></span></span>
+          <span class="tournament-inline-schedule"><small>MATCH SCHEDULE · BANGLADESH TIME</small>${(publicSchedulesByTournament[t.id] || []).length ? (publicSchedulesByTournament[t.id] || []).map(x => '<span class="tournament-inline-match"><b>Match ' + Number(x.match_no) + ' · ' + esc(x.map_name) + '</b><span>' + esc(formatScheduleDate(x.scheduled_at)) + '</span>' + (x.notes ? '<small>' + esc(x.notes) + '</small>' : '') + '</span>').join('') : '<span class="tournament-no-schedule">No schedule added yet</span>'}</span>
           <span class="tournament-open">${t.id === selectedPublicTournamentId ? "Selected tournament" : "View tournament →"}</span>
         </button>
-        ${t.id === selectedPublicTournamentId ? '<section class="active-tournament-schedule"><div class="active-schedule-heading"><div><p class="eyebrow">UPCOMING BATTLES</p><h3>Match Schedule</h3></div><span class="section-note">Bangladesh time (UTC+6)</span></div><div id="publicMatchSchedule" class="admin-list"><p class="empty">Loading schedule…</p></div></section>' : ""}
       </div>
     `).join("")
     : '<p class="empty">There are no active tournaments right now.</p>';
@@ -1526,10 +1533,7 @@ window.viewMatchLockHistory = async (matchNo, mapName) => {
 /* TOURNAMENT MATCH SCHEDULE */
 function formatScheduleDate(value) { return new Date(value).toLocaleString('en-BD', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Dhaka' }) + ' (BDT)'; }
 async function loadPublicSchedule(tournamentId) {
- const host = $('#publicMatchSchedule'); if (!host) return;
- const { data, error } = await db.from('tournament_match_schedule').select('id,match_no,map_name,scheduled_at,notes,status').eq('tournament_id', tournamentId).neq('status','cancelled').order('scheduled_at');
- if (error) { host.textContent = 'Schedule could not be loaded.'; console.error(error.message); return; }
- host.innerHTML = (data || []).length ? data.map(x => '<div class="admin-row"><div><b>Match ' + Number(x.match_no) + ' • ' + esc(x.map_name) + '</b><small>' + esc(formatScheduleDate(x.scheduled_at)) + (x.notes ? ' • ' + esc(x.notes) : '') + '</small></div><span class="muted">' + (x.status === 'completed' ? 'Completed' : 'Scheduled') + '</span></div>').join('') : '<p class="empty">No upcoming matches scheduled yet.</p>';
+  return publicSchedulesByTournament[tournamentId] || [];
 }
 window.loadAdminSchedule = async () => {
  if (!selectedTournamentId) { scheduleCache=[]; return; }
