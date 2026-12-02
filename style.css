@@ -550,3 +550,34 @@ footer>span:first-child{color:var(--accent)}
 .tournament-broadcast-control input{width:100%;max-width:560px;background:#0e1420;border:1px solid #344057;border-radius:5px;color:#fff;padding:11px;font:12px Inter}
 .tournament-broadcast-control .live-status{width:max-content}
 @media(max-width:620px){.tournament-live-banner{grid-template-columns:1fr}.tournament-live-banner .btn{width:max-content}}
+
+
+/* ADMIN CONFIRMATION MODAL + TOASTS */
+.admin-toast-host{position:fixed;z-index:120000;top:18px;right:18px;display:grid;gap:10px;width:min(390px,calc(100vw - 28px));pointer-events:none}
+.admin-toast{display:flex;align-items:center;gap:11px;padding:13px 14px;border:1px solid #3a4b66;border-radius:13px;background:linear-gradient(145deg,#17243a,#0d1728);color:#f4f7ff;box-shadow:0 18px 50px #0009;opacity:0;transform:translateY(-9px);transition:opacity .2s,transform .2s;pointer-events:auto}
+.admin-toast.is-visible{opacity:1;transform:translateY(0)}
+.admin-toast-icon{display:grid;place-items:center;flex:0 0 27px;width:27px;height:27px;border-radius:50%;background:#c7ff3d20;color:#c7ff3d;font-weight:900}
+.admin-toast.is-error .admin-toast-icon{background:#ff668520;color:#ff8298}
+.admin-toast.is-success .admin-toast-icon{background:#c7ff3d20;color:#c7ff3d}
+.admin-toast-message{flex:1;min-width:0;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.admin-toast>button{border:0;background:transparent;color:#aebbd0;font-size:21px;cursor:pointer}
+.admin-confirm-overlay{position:fixed;inset:0;z-index:119999;display:grid;place-items:center;padding:18px;background:#030711c9;backdrop-filter:blur(9px);animation:adminFadeIn .16s ease}
+.admin-confirm-dialog{width:min(100%,430px);padding:27px;border:1px solid #354765;border-radius:19px;background:linear-gradient(145deg,#17243a,#0b1424);box-shadow:0 28px 90px #000b;color:#f4f7ff;animation:adminPopIn .2s ease}
+.admin-confirm-mark{display:grid;place-items:center;width:43px;height:43px;margin-bottom:16px;border:1px solid #c7ff3d55;border-radius:13px;background:#c7ff3d12;color:#c7ff3d;font-size:22px;font-weight:900}
+.admin-confirm-kicker{margin:0 0 8px;color:#c7ff3d;font-size:9px;font-weight:900;letter-spacing:2px}
+.admin-confirm-dialog h3{margin:0 0 9px;font:800 27px 'Barlow Condensed';letter-spacing:.2px}
+.admin-confirm-copy{margin:0;color:#aebbd0;font-size:13px;line-height:1.65;white-space:pre-line;overflow-wrap:anywhere}
+.admin-confirm-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:24px}
+.admin-confirm-actions button{min-width:104px}
+.admin-confirm-accept.danger{background:linear-gradient(110deg,#ff6685,#ff9b9b);color:#240914}
+.live-admin-selected{display:grid;gap:5px;margin:0 0 12px;padding:13px 15px;border:1px solid #c7ff3d44;border-radius:11px;background:linear-gradient(120deg,#1b2a24,#121c2c)}
+.live-admin-selected-label{color:#c7ff3d;font-size:9px;font-weight:900;letter-spacing:1.6px}
+.live-admin-selected b{font-size:15px}
+.live-admin-selected small{color:#9eabc0;font-size:10px}
+.live-admin-status{font-size:10px;font-weight:900;letter-spacing:.7px;color:#9eabc0}
+.live-admin-status.upcoming{color:#80c9ff}
+.live-admin-status.live{color:#ff8298}
+.live-admin-status.completed{color:#c7ff3d}
+@keyframes adminFadeIn{from{opacity:0}to{opacity:1}}
+@keyframes adminPopIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:520px){.admin-confirm-dialog{padding:21px}.admin-confirm-actions{flex-direction:column-reverse}.admin-confirm-actions button{width:100%}.admin-toast-host{top:10px;right:10px}}
