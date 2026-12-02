@@ -870,7 +870,7 @@ function openTournamentEditor(tournament = null) {
     }
     let scheduleStamp = null;
     if (addSchedule) {
-      const parts = scheduleAt.match(/^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2})$/);
+      const parts = scheduleAt.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/);
       if (!parts) { msg(msgBox, "Choose a valid schedule date and time.", true); return; }
       scheduleStamp = new Date(Date.UTC(+parts[1], +parts[2]-1, +parts[3], +parts[4]-6, +parts[5])).toISOString();
     }
