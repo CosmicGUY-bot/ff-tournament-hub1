@@ -614,3 +614,6 @@ footer>span:first-child{color:var(--accent)}
 
 
 .tournament-type-tag{display:inline-flex;align-self:flex-start;width:max-content;padding:5px 9px;border:1px solid #526078;border-radius:999px;color:#b9c5d8;font-size:9px;font-weight:900;letter-spacing:1px}.tournament-type-tag.is-live-type{border-color:#ff526b88;background:#ff526b14;color:#ff7185}
+
+/* Keep schedule visually nested under its tournament */
+.tournament-schedule-heading{margin-top:28px;margin-bottom:14px}.tournament-schedule-heading h3{font:800 25px 'Barlow Condensed';margin:0}.tournament-inline-schedule{margin-top:20px;padding:16px;border:1px solid #354765;border-radius:12px;background:#0d1726}.tournament-inline-schedule>h3{margin-top:0}
