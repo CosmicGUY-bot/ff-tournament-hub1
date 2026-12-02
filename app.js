@@ -801,7 +801,12 @@ function openTournamentEditor(tournament = null) {
         <label>Entry Fee (BDT)<input name="fee" type="number" min="0" step="0.01" required value="${value("entry_fee",0)}"></label>
         <label>Prize Pool<input name="prize" value="${value("prize_pool")}" placeholder="e.g. ৳5,000"></label>
         <label>Game Mode<select name="mode"><option value="Solo" ${tournament?.game_mode==="Solo"?"selected":""}>Solo</option><option value="Duo" ${tournament?.game_mode==="Duo"?"selected":""}>Duo</option><option value="Squad" ${(!tournament || tournament.game_mode==="Squad")?"selected":""}>Squad</option></select></label>
-        <label>Map Name<input name="map" value="${value("map_name","Bermuda")}" placeholder="Bermuda"></label>
+        <label>Map Name
+          <select name="map" required>
+            ${["Bermuda","Purgatory","Kalahari","Alpine","NexTerra","Solara"].map(mapName => `<option value="${mapName}" ${(tournament?.map_name || "Bermuda") === mapName ? "selected" : ""}>${mapName}</option>`).join("")}
+            ${tournament?.map_name && !["Bermuda","Purgatory","Kalahari","Alpine","NexTerra","Solara"].includes(tournament.map_name) ? `<option value="${esc(tournament.map_name)}" selected>${esc(tournament.map_name)}</option>` : ""}
+          </select>
+        </label>
         <label>Total Slots<input name="slots" type="number" min="1" step="1" required value="${value("total_slots",48)}"></label>
         <label>bKash Number<input name="bkash" value="${value("bkash_number")}" placeholder="01XXXXXXXXX"></label>
         <label class="full">Tournament Type
