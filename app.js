@@ -903,7 +903,7 @@ window.deactivateTournament = async id => {
   if (!confirm(`Make "${tournament.tournament_name}" inactive?`)) return;
 
   const { error } = await db.from("tournaments")
-    .update({ is_active: false }).eq("id", id);
+    .update({ is_active: false, is_live: false }).eq("id", id);
 
   if (error) {
     alert("Could not deactivate tournament: " + error.message);
@@ -921,7 +921,7 @@ window.archiveTournament = async id => {
   const t = tournamentsCache.find(x => x.id === id);
   if (!t || t.is_archived) return;
   if (!confirm('Archive this tournament? It will be hidden publicly; registrations and results remain saved.')) return;
-  const { data, error } = await db.from('tournaments').update({ is_archived: true, is_active: false }).eq('id', id).select('id').maybeSingle();
+  const { data, error } = await db.from('tournaments').update({ is_archived: true, is_active: false, is_live: false }).eq('id', id).select('id').maybeSingle();
   if (error || !data) { alert('Archive failed: ' + (error?.message || 'No row updated.')); return; }
   if (selectedTournamentId === id) selectedTournamentId = null;
   if (selectedPublicTournamentId === id) selectedPublicTournamentId = null;
@@ -931,7 +931,7 @@ window.restoreTournament = async id => {
   if (!ready()) return;
   const t = tournamentsCache.find(x => x.id === id); if (!t || !t.is_archived) return;
   if (!confirm('Restore this tournament? It will remain inactive until activated.')) return;
-  const { data, error } = await db.from('tournaments').update({ is_archived: false, is_active: false }).eq('id', id).select('id').maybeSingle();
+  const { data, error } = await db.from('tournaments').update({ is_archived: false, is_active: false, is_live: false }).eq('id', id).select('id').maybeSingle();
   if (error || !data) { alert('Restore failed: ' + (error?.message || 'No row updated.')); return; }
   selectedTournamentId = id; await loadAdmin(); await loadActiveTournament(); await loadPublic();
 };
