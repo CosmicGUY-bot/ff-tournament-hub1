@@ -820,12 +820,10 @@ function openTournamentEditor(tournament = null) {
           </div>
         </div>
         <div class="full tournament-optional-schedule">
-          <h3>Match Schedule <small class="muted">(Optional)</small></h3>
-          <p class="muted small">সময় না দিলেও Tournament তৈরি হবে। সময় দিলে নির্বাচিত প্রতিটি map-এর জন্য schedule তৈরি হবে।</p>
-          <label class="full">YouTube Live URL (optional)<input name="liveStreamUrl" type="url" value="${value("live_stream_url")}" placeholder="Paste YouTube Live URL here"><small class="muted">URL দিলে Tournament তৈরি/Update হওয়ার সঙ্গে Public page-এ LIVE banner ও video দেখাবে। URL খালি করলে LIVE বন্ধ হবে।</small></label>
-          <label>First Match Number<input name="scheduleMatchNo" type="number" min="1" step="1" placeholder="e.g. 1"></label>
-          <label>Date & time (Bangladesh time)<input name="scheduleAt" type="datetime-local"></label>
-          <label class="full">Schedule Notes (optional)<input name="scheduleNotes" maxlength="250" placeholder="Match details / announcement"></label>
+          <h3>Match Schedule <small class="muted">(Optional · Per Map)</small></h3>
+          <p class="muted small">প্রতিটি Map-এর জন্য আলাদা Match Number ও Date/Time দিতে পারবে। কোনো Map-এর সময় না দিলেও Tournament তৈরি হবে।</p>
+          <div class="full" id="mapScheduleFields"></div>
+          <label class="full">YouTube Live URL (optional)<input name="liveStreamUrl" type="url" value="${value("live_stream_url")}" placeholder="Paste YouTube Live URL here"><small class="muted">URL দিলে Public page-এ LIVE banner ও video দেখাবে। URL খালি করলে LIVE বন্ধ হবে।</small></label>
         </div>
         <label>Total Slots<input name="slots" type="number" min="1" step="1" required value="${value("total_slots",48)}"></label>
         <label>bKash Number<input name="bkash" value="${value("bkash_number")}" placeholder="01XXXXXXXXX"></label>
@@ -846,6 +844,21 @@ function openTournamentEditor(tournament = null) {
     </section>`;
   document.body.appendChild(overlay);
   const close = () => overlay.remove();
+  const mapScheduleHost = overlay.querySelector("#mapScheduleFields");
+  const renderMapScheduleFields = () => {
+    const maps = [...overlay.querySelectorAll('input[name="tournamentMaps"]:checked')].map(x => x.value);
+    mapScheduleHost.innerHTML = maps.length ? maps.map(mapName =>
+      '<div class="map-schedule-row" data-map-name="' + esc(mapName) + '">' +
+        '<strong>' + esc(mapName) + '</strong>' +
+        '<div class="map-schedule-inputs">' +
+          '<label>Match Number<input type="number" min="1" step="1" class="map-schedule-match" placeholder="e.g. 1"></label>' +
+          '<label>Date & time<input type="datetime-local" class="map-schedule-time"></label>' +
+          '<label class="map-schedule-note">Notes (optional)<input maxlength="250" class="map-schedule-notes" placeholder="Optional details"></label>' +
+        '</div></div>'
+    ).join("") : '<p class="muted small">প্রথমে অন্তত একটি Map select করো।</p>';
+  };
+  overlay.querySelectorAll('input[name="tournamentMaps"]').forEach(input => input.addEventListener("change", renderMapScheduleFields));
+  renderMapScheduleFields();
   overlay.querySelector(".tournament-editor-close").addEventListener("click", close);
   overlay.querySelector(".tournament-editor-cancel").addEventListener("click", close);
   overlay.addEventListener("click", e => { if (e.target === overlay) close(); });
@@ -856,23 +869,29 @@ function openTournamentEditor(tournament = null) {
     const fee = Number(fd.get("fee")), slots = Number(fd.get("slots"));
     const name = String(fd.get("name") || "").trim();
     const selectedMaps = [...form.querySelectorAll('input[name="tournamentMaps"]:checked')].map(x => x.value);
-    const scheduleAt = String(fd.get("scheduleAt") || "");
-    const scheduleMatchNo = Number(fd.get("scheduleMatchNo"));
-    const addSchedule = !editing && Boolean(scheduleAt || fd.get("scheduleMatchNo"));
+    const mapScheduleRows = [...form.querySelectorAll(".map-schedule-row")].map(row => ({
+      map_name: row.dataset.mapName,
+      match_no: Number(row.querySelector(".map-schedule-match").value),
+      date_time: String(row.querySelector(".map-schedule-time").value || ""),
+      notes: String(row.querySelector(".map-schedule-notes").value || "").trim() || null
+    }));
+    const schedulesToAdd = mapScheduleRows.filter(row => row.date_time || row.match_no);
+    const addSchedule = schedulesToAdd.length > 0;
     const msgBox = form.querySelector("#tournamentEditorMsg");
     if (!name || !Number.isFinite(fee) || fee < 0 || !Number.isInteger(slots) || slots < 1 || !selectedMaps.length) {
       msg(msgBox, "Check the tournament name, entry fee, slots and select at least one map.", true);
       return;
     }
-    if (addSchedule && ((!Number.isInteger(scheduleMatchNo) || scheduleMatchNo < 1) || !scheduleAt)) {
-      msg(msgBox, "Schedule দিতে চাইলে Match Number এবং Date/Time দুটোই পূরণ করো; না চাইলে দুটোই খালি রাখো।", true);
-      return;
-    }
-    let scheduleStamp = null;
-    if (addSchedule) {
-      const parts = scheduleAt.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/);
-      if (!parts) { msg(msgBox, "Choose a valid schedule date and time.", true); return; }
-      scheduleStamp = new Date(Date.UTC(+parts[1], +parts[2]-1, +parts[3], +parts[4]-6, +parts[5])).toISOString();
+    const scheduleRows = [];
+    for (const row of schedulesToAdd) {
+      if (!Number.isInteger(row.match_no) || row.match_no < 1 || !row.date_time) {
+        msg(msgBox, row.map_name + ": Match Number এবং Date/Time দুটোই পূরণ করো, অথবা দুটোই খালি রাখো।", true);
+        return;
+      }
+      const parts = row.date_time.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/);
+      if (!parts) { msg(msgBox, row.map_name + ": valid Date & Time দাও।", true); return; }
+      const stamp = new Date(Date.UTC(+parts[1], +parts[2]-1, +parts[3], +parts[4]-6, +parts[5])).toISOString();
+      scheduleRows.push({ map_name: row.map_name, match_no: row.match_no, scheduled_at: stamp, notes: row.notes, status: "published" });
     }
     const payload = {
       tournament_name: name,
@@ -910,15 +929,8 @@ function openTournamentEditor(tournament = null) {
         if (result.error) throw result.error;
         selectedTournamentId = result.data.id;
         if (addSchedule) {
-          const scheduleRows = selectedMaps.map(map_name => ({
-            tournament_id: selectedTournamentId,
-            match_no: scheduleMatchNo,
-            map_name,
-            scheduled_at: scheduleStamp,
-            notes: String(fd.get("scheduleNotes") || "").trim() || null,
-            status: "published"
-          }));
-          const scheduleResult = await db.from("tournament_match_schedule").insert(scheduleRows);
+          const rowsToInsert = scheduleRows.map(row => ({ ...row, tournament_id: selectedTournamentId }));
+          const scheduleResult = await db.from("tournament_match_schedule").insert(rowsToInsert);
           if (scheduleResult.error) {
             console.error("Tournament created, optional schedule failed:", scheduleResult.error.message);
             close();
@@ -930,7 +942,7 @@ function openTournamentEditor(tournament = null) {
         }
       }
       close();
-      alert(editing ? "Tournament updated successfully!" : (addSchedule ? "Tournament and match schedule created successfully!" : "Tournament created successfully!"));
+      alert(editing ? (addSchedule ? "Tournament updated and per-map schedules added!" : "Tournament updated successfully!") : (addSchedule ? "Tournament and per-map schedules created successfully!" : "Tournament created successfully!"));
       await loadAdmin();
       await loadAdminSchedule();
       if (activeTournament?.id === (editing ? tournament.id : selectedTournamentId)) {
