@@ -1151,20 +1151,40 @@ async function loadAdmin() {
       controls.innerHTML = groups.map((group, index) => {
         const draftCount = group.rows.filter(r => !r.is_published).length;
         const publishedCount = group.rows.length - draftCount;
+        const lockedCount = group.rows.filter(r => r.is_locked).length;
         const publish = draftCount > 0;
+        const lock = lockedCount === 0;
         return `<div class="admin-row">
           <div><b>Match ${group.matchNo} • ${esc(group.mapName)}</b>
-            <small>${publishedCount} Published • ${draftCount} Draft</small>
+            <small>${publishedCount} Published • ${draftCount} Draft • ${lockedCount}/${group.rows.length} Locked</small>
           </div>
-          <button class="btn btn-outline mini result-publish-toggle" type="button"
-            data-group-index="${index}" data-publish="${publish ? "true" : "false"}"
-            ${group.rows.length ? "" : "disabled"}>${publish ? "Publish match" : "Unpublish match"}</button>
+          <div class="admin-actions">
+            <button class="btn btn-outline mini result-publish-toggle" type="button"
+              data-group-index="${index}" data-publish="${publish ? "true" : "false"}"
+              ${group.rows.length ? "" : "disabled"}>${publish ? "Publish match" : "Unpublish match"}</button>
+            <button class="btn btn-outline mini result-lock-toggle" type="button"
+              data-group-index="${index}" data-lock="${lock ? "true" : "false"}">${lock ? "Lock match" : "Unlock match"}</button>
+            <button class="btn btn-outline mini result-lock-history" type="button"
+              data-group-index="${index}">Lock history</button>
+          </div>
         </div>`;
       }).join("") || '<p class="empty">No match results to publish yet.</p>';
       controls.querySelectorAll(".result-publish-toggle").forEach(button => {
         button.addEventListener("click", () => {
           const group = groups[Number(button.dataset.groupIndex)];
           if (group) window.setMatchResultsPublished(group.matchNo, group.mapName, button.dataset.publish === "true");
+        });
+      });
+      controls.querySelectorAll(".result-lock-toggle").forEach(button => {
+        button.addEventListener("click", () => {
+          const group = groups[Number(button.dataset.groupIndex)];
+          if (group) window.setMatchResultsLocked(group.matchNo, group.mapName, button.dataset.lock === "true");
+        });
+      });
+      controls.querySelectorAll(".result-lock-history").forEach(button => {
+        button.addEventListener("click", () => {
+          const group = groups[Number(button.dataset.groupIndex)];
+          if (group) window.viewMatchLockHistory(group.matchNo, group.mapName);
         });
       });
     }
@@ -1177,7 +1197,7 @@ async function loadAdmin() {
             • ${esc(r.teams?.team_name || "")}
           </b>
           <small>
-            ${r.is_published ? "Published" : "Draft"}
+            ${r.is_published ? "Published" : "Draft"} • ${r.is_locked ? "Locked" : "Unlocked"}
             • Placement ${r.placement}
             • ${r.team_kills} kills
             • ${Number(r.placement_points) + Number(r.team_kills)} points
@@ -1215,6 +1235,58 @@ window.setMatchResultsPublished = async (matchNo, mapName, publish) => {
   await loadAdmin();
   await loadPublic();
   alert("Match " + matchNo + " results " + (publish ? "published" : "unpublished") + ".");
+};
+
+/* RESULT LOCK CONTROL */
+window.setMatchResultsLocked = async (matchNo, mapName, lock) => {
+  if (!ready() || !selectedTournamentId) return;
+  const action = lock ? "lock" : "unlock";
+  if (!confirm((lock ? "Lock" : "Unlock") + " all results for Match " + matchNo + " • " + mapName + "?")) return;
+  const { data, error } = await db.from("match_results")
+    .update({ is_locked: lock })
+    .eq("tournament_id", selectedTournamentId)
+    .eq("match_no", Number(matchNo))
+    .eq("map_name", mapName)
+    .select("id");
+  if (error) {
+    alert("Could not " + action + " match results: " + error.message);
+    return;
+  }
+  if (!data || !data.length) {
+    alert("No results were updated. Check admin permissions and try again.");
+    return;
+  }
+  await loadAdmin();
+  alert("Match " + matchNo + " results " + (lock ? "locked" : "unlocked") + ".");
+};
+
+window.viewMatchLockHistory = async (matchNo, mapName) => {
+  if (!ready() || !selectedTournamentId) return;
+  const { data, error } = await db.from("match_result_lock_history")
+    .select("action,changed_by_email,changed_at")
+    .eq("tournament_id", selectedTournamentId)
+    .eq("match_no", Number(matchNo))
+    .eq("map_name", mapName)
+    .order("changed_at", { ascending: false })
+    .limit(50);
+  if (error) {
+    alert("Could not load lock history: " + error.message);
+    return;
+  }
+  const modal = document.createElement("div");
+  modal.className = "modal";
+  modal.innerHTML = `<div class="modal-card" style="max-width:620px;max-height:80vh;overflow:auto">
+    <button class="modal-close" type="button">&times;</button>
+    <h2>Match ${Number(matchNo)} • Lock History</h2>
+    <div class="admin-list">${(data || []).map(item => `
+      <div class="admin-row"><div><b>${item.action === "LOCK" ? "Locked" : "Unlocked"}</b>
+        <small>${esc(item.changed_by_email || "Admin account")} • ${esc(new Date(item.changed_at).toLocaleString())}</small>
+      </div></div>`).join("") || '<p class="empty">No lock history yet.</p>'}</div>
+  </div>`;
+  document.body.appendChild(modal);
+  const close = () => modal.remove();
+  modal.querySelector(".modal-close").onclick = close;
+  modal.addEventListener("click", event => { if (event.target === modal) close(); });
 };
 
 /* TOURNAMENT MATCH SCHEDULE */
@@ -1858,6 +1930,10 @@ window.editResult = async id => {
 
   if (error) {
     alert(error.message);
+    return;
+  }
+  if (result.is_locked) {
+    alert("This match result is locked. Unlock the match before editing it.");
     return;
   }
 
