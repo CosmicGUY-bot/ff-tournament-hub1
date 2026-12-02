@@ -818,11 +818,13 @@ function openTournamentEditor(tournament = null) {
             ${["Bermuda","Purgatory","Kalahari","Alpine","NexTerra","Solara"].map(mapName => `<label class="check map-choice"><input type="checkbox" name="tournamentMaps" value="${mapName}" ${String(tournament?.map_name || "Bermuda").split(",").map(x=>x.trim()).includes(mapName) ? "checked" : ""}> ${mapName}</label>`).join("")}
             ${tournament?.map_name && String(tournament.map_name).split(",").map(x=>x.trim()).filter(x=>x && !["Bermuda","Purgatory","Kalahari","Alpine","NexTerra","Solara"].includes(x)).map(mapName=>`<label class="check map-choice"><input type="checkbox" name="tournamentMaps" value="${esc(mapName)}" checked> ${esc(mapName)}</label>`).join("")}
           </div>
+          <div class="map-schedule-inline">
+            <p class="map-picker-title">Map-wise Match Time & Notes <span class="muted">(Optional)</span></p>
+            <p class="muted small">Map select করলে তার পাশেই Match Number, Date/Time ও Notes দিতে পারবে।</p>
+            <div id="mapScheduleFields"></div>
+          </div>
         </div>
         <div class="full tournament-optional-schedule">
-          <h3>Match Schedule <small class="muted">(Optional · Per Map)</small></h3>
-          <p class="muted small">প্রতিটি Map-এর জন্য আলাদা Match Number ও Date/Time দিতে পারবে। কোনো Map-এর সময় না দিলেও Tournament তৈরি হবে।</p>
-          <div class="full" id="mapScheduleFields"></div>
           <label class="full">YouTube Live URL (optional)<input name="liveStreamUrl" type="url" value="${value("live_stream_url")}" placeholder="Paste YouTube Live URL here"><small class="muted">URL দিলে Public page-এ LIVE banner ও video দেখাবে। URL খালি করলে LIVE বন্ধ হবে।</small></label>
         </div>
         <label>Total Slots<input name="slots" type="number" min="1" step="1" required value="${value("total_slots",48)}"></label>
@@ -845,17 +847,26 @@ function openTournamentEditor(tournament = null) {
   document.body.appendChild(overlay);
   const close = () => overlay.remove();
   const mapScheduleHost = overlay.querySelector("#mapScheduleFields");
+  const mapScheduleDraft = {};
   const renderMapScheduleFields = () => {
+    mapScheduleHost.querySelectorAll(".map-schedule-row").forEach(row => {
+      mapScheduleDraft[row.dataset.mapName] = {
+        match: row.querySelector(".map-schedule-match")?.value || "",
+        time: row.querySelector(".map-schedule-time")?.value || "",
+        notes: row.querySelector(".map-schedule-notes")?.value || ""
+      };
+    });
     const maps = [...overlay.querySelectorAll('input[name="tournamentMaps"]:checked')].map(x => x.value);
-    mapScheduleHost.innerHTML = maps.length ? maps.map(mapName =>
-      '<div class="map-schedule-row" data-map-name="' + esc(mapName) + '">' +
+    mapScheduleHost.innerHTML = maps.length ? maps.map(mapName => {
+      const draft = mapScheduleDraft[mapName] || {};
+      return '<div class="map-schedule-row" data-map-name="' + esc(mapName) + '">' +
         '<strong>' + esc(mapName) + '</strong>' +
         '<div class="map-schedule-inputs">' +
-          '<label>Match Number<input type="number" min="1" step="1" class="map-schedule-match" placeholder="e.g. 1"></label>' +
-          '<label>Date & time<input type="datetime-local" class="map-schedule-time"></label>' +
-          '<label class="map-schedule-note">Notes (optional)<input maxlength="250" class="map-schedule-notes" placeholder="Optional details"></label>' +
-        '</div></div>'
-    ).join("") : '<p class="muted small">প্রথমে অন্তত একটি Map select করো।</p>';
+          '<label>Match Number<input type="number" min="1" step="1" class="map-schedule-match" placeholder="e.g. 1" value="' + esc(draft.match || "") + '"></label>' +
+          '<label>Date & time<input type="datetime-local" class="map-schedule-time" value="' + esc(draft.time || "") + '"></label>' +
+          '<label class="map-schedule-note">Schedule Notes (optional)<input maxlength="250" class="map-schedule-notes" placeholder="এই Map-এর জন্য note" value="' + esc(draft.notes || "") + '"></label>' +
+        '</div></div>';
+    }).join("") : '<p class="muted small">প্রথমে অন্তত একটি Map select করো।</p>';
   };
   overlay.querySelectorAll('input[name="tournamentMaps"]').forEach(input => input.addEventListener("change", renderMapScheduleFields));
   renderMapScheduleFields();
