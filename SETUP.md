@@ -1,66 +1,88 @@
-# FF Tournament Hub — setup guide
+# NEXT GEN ESPORTS — Tournament Hub Setup
 
-This is a free-tier starter project for a Free Fire tournament. It includes:
-- Public team registration with team logo and 4 main players + 1 substitute photo uploads
-- bKash Send Money instructions and TrxID collection
-- Admin login, registration/payment review, approve/reject
-- Match result entry with per-player kill allocation
-- Overall team points, team stats, map-wise stats and MVP leaderboard
-- GitHub Pages hosting
+This repository runs a **multi-tournament** Free Fire registration and results website.
 
-## Important before publishing
-This is a starter app, not a payment gateway. bKash payments are **manual**: the captain sends money to your displayed number, submits the sender number and TrxID, and an admin verifies it in the bKash account before approving. Never approve based only on a screenshot or a form submission.
+## Features currently in the app
 
-The public registration form accepts image uploads. For a public tournament, consider adding CAPTCHA/rate-limiting and stricter upload moderation before sharing widely. Do not store sensitive identity documents.
+- Multiple tournaments with create, edit, activate/deactivate, archive, restore and safe-delete controls
+- Team registration with team logo, four main players and one substitute, optional player photos and battle roles
+- Manual bKash payment instructions and TrxID collection
+- Admin review of registrations and payments
+- Admin team editing and manual team creation
+- Match result entry with per-player kill allocation, plus result edit/delete
+- Team leaderboard, MVP/player statistics, team/player profiles and map-wise statistics
+- Tournament-specific registration, results and settings, with historical team/player profile statistics
 
-## 1) Create Supabase project
-1. Create a project at https://supabase.com (Free plan).
-2. In Project Settings → API, copy the Project URL and anon/public key.
-3. Open `config.js` and replace the two placeholder values:
-   - `YOUR_SUPABASE_PROJECT_URL`
-   - `YOUR_SUPABASE_ANON_PUBLIC_KEY`
-   The anon key is intended for browser use. **Never paste a service_role key into frontend code.**
-4. In Supabase → SQL Editor, run all of `supabase_schema.sql`.
+## Important safety notes
 
-## 2) Create your admin account
-1. In Supabase → Authentication → Users, add an admin user with an email and password (or enable email/password sign-up and create one).
-2. Copy that user's UUID.
-3. In SQL Editor run (replace the UUID):
-   ```sql
-   insert into public.admin_users(user_id)
-   values ('YOUR-AUTH-USER-UUID');
-   ```
-4. Only this user can access the admin dashboard. Do not share the admin password.
+- This is **not** a payment gateway. bKash payments are manual; verify each TrxID in the official bKash account before approving.
+- Never put a Supabase `service_role` key in `config.js` or browser code. The browser key must be the publishable/anon key only.
+- Public image uploads use the `tournament-media` bucket. Review uploads and avoid collecting sensitive identity documents.
+- The schema file is designed to be re-runnable and adds the multi-tournament table/columns without dropping existing rows. For an existing live project, still take a Supabase backup before applying schema changes.
+- Existing legacy team/result rows with no `tournament_id` are not automatically assigned to a tournament. Do not delete them; assign them deliberately after reviewing the data.
 
-## 3) Set entry fee and bKash number
-1. Open the website and click Admin.
-2. Sign in using your admin account.
-3. Open Settings.
-4. Enter the entry fee, your bKash number, and payment instructions, then save.
-5. The public form displays these details automatically.
+## 1. Supabase configuration
 
-Suggested instruction text:
-`Send Money (not Cash Out) to this bKash number. Enter the sender number and TrxID in the registration form. Registration is confirmed only after admin verification.`
+1. Create/open your Supabase project.
+2. In Project Settings → API, copy the Project URL and publishable (or legacy anon) key.
+3. Put those values in `config.js` as `SUPABASE_URL` and `SUPABASE_ANON_KEY`.
+4. Never use a `service_role` key in frontend code.
+5. Open Supabase → SQL Editor and run `supabase_schema.sql`. For an existing project, take a backup first and review the migration before running it.
 
-## 4) Publish free with GitHub Pages
-1. Create a GitHub repository, e.g. `ff-tournament-hub`.
-2. Upload `index.html`, `style.css`, `app.js`, `config.js`, and `supabase_schema.sql` (plus this guide).
-3. In repository Settings → Pages, choose Deploy from a branch → `main` → `/ (root)` → Save.
-4. Wait for the Pages URL, then open it and test registration and admin login.
+## 2. Create an admin account
 
-## 5) How match scoring works
+1. In Supabase → Authentication → Users, create the admin user.
+2. Copy the user's UUID.
+3. Run this in SQL Editor, replacing the placeholder with that UUID:
+
+```sql
+insert into public.admin_users(user_id)
+values ('YOUR-AUTH-USER-UUID')
+on conflict (user_id) do nothing;
+```
+
+Only users listed in `admin_users` can manage tournaments, teams and results.
+
+## 3. Create and activate a tournament
+
+1. Open the website and choose Admin.
+2. Sign in with the admin account.
+3. In Tournament Management, choose **Create New Tournament**.
+4. Enter the tournament name, entry fee, prize pool, game mode, map, slots and payment details.
+5. Select the tournament and choose **Make Active** when it is ready for public registration.
+6. The public page displays active, non-archived tournaments. Registration is associated with the selected active tournament.
+
+## 4. Team registration and payment review
+
+- Captains submit team details, player names and optional photos, sender number and TrxID.
+- Admins verify the payment independently, then approve or reject the registration.
+- The website does not verify payments automatically.
+
+## 5. Match scoring
+
 - Total team points = placement points + team kills.
-- Booyah = placement 1.
-- Admin enters each team's result for each match/map.
-- Sum of player kills for a team in a match must equal the team's kills.
-- MVP ranking is based on total player kills; average kills per entered match is shown.
-- Map stats are filtered by selected map.
+- Booyah is counted when placement is 1.
+- Admins enter each team's placement, kills, placement points and individual player kills.
+- The sum of individual player kills must equal the team's kill total.
+- Placement points are entered manually because organizers may use different scoring systems.
+- Admins can edit or delete a saved result if an entry was incorrect.
 
-**Placement points are entered manually** because tournament organizers may use different scoring rules. Set the correct placement points for each result.
+## 6. Tournament history and deletion
 
-## 6) Important notes / current limitations
-- The dashboard currently has one tournament's data space. For a new tournament, export/backup the tables and clear old match results/teams before reusing, or extend the schema with tournament IDs.
-- Team details in the public directory show approved team names and roster names. Private WhatsApp/payment fields are not displayed publicly.
-- The "Details" admin button is a basic JSON popup; a later version can replace it with a detailed editable team profile.
-- Payment proof image upload is not included yet; TrxID + sender number are collected.
-- This is not an official Garena product and is not affiliated with Garena or bKash.
+- Archive hides a tournament from the public page while preserving its registrations and results.
+- Restore returns an archived tournament as inactive.
+- Permanent delete is allowed only when no team registrations or match results are linked to that tournament.
+- Back up data before making administrative changes.
+
+## 7. GitHub Pages deployment
+
+1. Keep `index.html`, `style.css`, `app.js`, `config.js`, `supabase_schema.sql` and this guide in the repository root.
+2. In GitHub → repository Settings → Pages, select Deploy from a branch, branch `main`, folder `/ (root)`.
+3. Save and wait for the published URL.
+4. Test public registration, admin login, tournament activation, result entry and result editing.
+
+## Current limitations / future improvements
+
+- Announcement/notice publishing, match schedule with countdown, YouTube live-link management, certificate generation and admin analytics are not currently documented as existing features.
+- Live leaderboard updates across visitors, CAPTCHA/rate limiting and result screenshot uploads may be added separately.
+- This is an independent community tournament site, not an official Garena or bKash product.
