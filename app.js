@@ -671,6 +671,7 @@ $$(".admin-tabs button").forEach(b => {
     $("#" + b.dataset.tab).classList.remove("hidden");
     if (b.dataset.tab === "deletedResultsTab") loadDeletedResults();
     if (b.dataset.tab === "scheduleTab") loadAdminSchedule();
+    if (b.dataset.tab === "activityTab") loadTournamentActivity();
   };
 });
 
@@ -1212,6 +1213,34 @@ async function loadAdmin() {
     `).join("") || "No results yet.";
   }
 }
+
+/* TOURNAMENT ACTIVITY LOG */
+window.loadTournamentActivity = async () => {
+  const host = $("#tournamentActivityList");
+  if (!host) return;
+  if (!selectedTournamentId) {
+    host.textContent = "Select a tournament to view its activity.";
+    return;
+  }
+  host.textContent = "Loading activity…";
+  const { data, error } = await db.from("tournament_activity_log")
+    .select("id,action,summary,actor_email,created_at")
+    .eq("tournament_id", selectedTournamentId)
+    .order("created_at", { ascending: false })
+    .limit(200);
+  if (error) {
+    host.textContent = "Could not load activity: " + error.message;
+    return;
+  }
+  host.innerHTML = (data || []).map(item => {
+    const when = new Date(item.created_at).toLocaleString("en-BD", { timeZone: "Asia/Dhaka" });
+    return `<div class="admin-row">
+      <div><b>${esc(item.summary)}</b>
+        <small>${esc(item.action.replaceAll("_", " "))} • ${esc(item.actor_email || "System / unknown admin")} • ${esc(when)}</small>
+      </div>
+    </div>`;
+  }).join("") || '<p class="empty">No activity recorded for this tournament yet. New result changes will appear here.</p>';
+};
 
 /* RESULT PUBLISH CONTROL */
 window.setMatchResultsPublished = async (matchNo, mapName, publish) => {
