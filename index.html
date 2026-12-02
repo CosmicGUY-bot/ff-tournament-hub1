@@ -383,7 +383,7 @@
       <div class="admin-tabs">
         <button data-tab="teamsTab" class="active">Teams & payments</button>
         <button data-tab="rejectedTab">Rejected Teams</button>
-        <button data-tab="eventManagerTab" class="event-manager-tab-btn">Event Manager · Tournament / Schedule / Live</button>
+        <button data-tab="eventManagerTab" class="event-manager-tab-btn">Event Manager · Tournament / Live</button>
         <button data-tab="matchTab">Add match result</button>
         <button data-tab="deletedResultsTab">Deleted Results</button>
         <button data-tab="activityTab">Activity Log</button>
@@ -404,30 +404,9 @@
       </div>
 
       <div id="eventManagerTab" class="admin-tab hidden">
-        <div class="event-manager-intro"><p class="eyebrow">EVENT WORKFLOW</p><h3>Manage Tournament & Live</h3><p class="muted">Tournament তৈরি ও edit করো; Schedule একই Tournament section-এ এবং Live controls পাশেই থাকবে।</p><div class="event-manager-steps"><span><b>01</b> Tournament</span><i>→</i><span><b>02</b> Schedule (Optional)</span><i>→</i><span><b>03</b> Live (Optional)</span></div></div>
+        <div class="event-manager-intro"><p class="eyebrow">EVENT WORKFLOW</p><h3>Manage Tournament & Live</h3><p class="muted">Tournament তৈরি, match date/time এবং Live controls এক জায়গায় manage করো।</p><div class="event-manager-steps"><span><b>01</b> Tournament</span><i>→</i><span><b>02</b> Schedule (Optional)</span><i>→</i><span><b>03</b> Live (Optional)</span></div></div>
         <section id="tournamentsTab" class="event-manager-section">
         <div id="tournamentManagement">Loading tournaments…</div>
-        <div id="scheduleTab" class="event-manager-section tournament-inline-schedule">
-        <h3>Tournament Schedule</h3><p class="muted">এই Tournament-এর match time এখানেই যোগ ও manage করো। Time is Bangladesh time (UTC+6).</p>
-        <form id="scheduleForm" class="form-grid compact">
-          <label>Match number<input name="matchNo" type="number" min="1" required></label>
-          <div class="full map-picker">
-            <p class="map-picker-title">Choose Maps <span class="muted">(select all maps played in this match)</span></p>
-            <div class="map-checkbox-grid">
-              <label class="check map-choice"><input type="checkbox" name="mapNames" value="Bermuda"> Bermuda</label>
-              <label class="check map-choice"><input type="checkbox" name="mapNames" value="Purgatory"> Purgatory</label>
-              <label class="check map-choice"><input type="checkbox" name="mapNames" value="Kalahari"> Kalahari</label>
-              <label class="check map-choice"><input type="checkbox" name="mapNames" value="Alpine"> Alpine</label>
-              <label class="check map-choice"><input type="checkbox" name="mapNames" value="NexTerra"> NexTerra</label>
-              <label class="check map-choice"><input type="checkbox" name="mapNames" value="Solara"> Solara</label>
-            </div>
-          </div>
-          <label class="full">Date & time (Bangladesh time)<input name="scheduledAt" type="datetime-local" required></label>
-          <label class="full">Notes (optional)<input name="notes" maxlength="250" placeholder="Lobby details or announcement"></label>
-          <div class="full"><button class="btn" type="submit">Publish Schedule</button><p id="scheduleMsg" class="form-msg"></p></div>
-        </form>
-        <h3 class="subhead">Scheduled Matches</h3><div id="adminScheduleList" class="admin-list">Open this tab to load schedule.</div>
-        </section>
         </section>
       <section id="liveControlTab" class="event-manager-section">
         <h3>Live Match Control</h3><p class="muted">Select multiple maps for the same match and save them together. The public Live Match Center will list every selected map.</p><div id="tournamentLiveAdminStatus" class="admin-list"></div>
@@ -586,7 +565,7 @@
 <!-- SCRIPTS -->
 
 <script src="config.js"></script>
-<script src="app.js?v=38"></script>
+<script src="app.js?v=39"></script>
 
 </body>
 </html>
