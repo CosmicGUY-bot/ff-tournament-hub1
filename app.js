@@ -1198,7 +1198,7 @@ window.setMatchResultsPublished = async (matchNo, mapName, publish) => {
   if (!ready() || !selectedTournamentId) return;
   const action = publish ? "publish" : "unpublish";
   if (!confirm((publish ? "Publish" : "Unpublish") + " all results for Match " + matchNo + " • " + mapName + "?")) return;
-  const { error } = await db.from("match_results")
+  const { data, error } = await db.from("match_results")
     .update({ is_published: publish })
     .eq("tournament_id", selectedTournamentId)
     .eq("match_no", Number(matchNo))
