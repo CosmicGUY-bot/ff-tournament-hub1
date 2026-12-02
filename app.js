@@ -728,8 +728,7 @@ $$(".admin-tabs button").forEach(b => {
     $$(".admin-tab").forEach(x => x.classList.add("hidden"));
     $("#" + b.dataset.tab).classList.remove("hidden");
     if (b.dataset.tab === "deletedResultsTab") loadDeletedResults();
-    if (b.dataset.tab === "scheduleTab") loadAdminSchedule();
-    if (b.dataset.tab === "liveControlTab") { loadLiveAdmin(); loadTournamentLiveAdmin(); }
+    if (b.dataset.tab === "eventManagerTab") { loadAdminSchedule(); loadLiveAdmin(); loadTournamentLiveAdmin(); }
     if (b.dataset.tab === "activityTab") loadTournamentActivity();
   };
 });
@@ -838,6 +837,9 @@ window.createTournament = async () => {
   alert("Tournament created successfully!");
 
   await loadAdmin();
+  await loadAdminSchedule();
+  await loadLiveAdmin();
+  await loadTournamentLiveAdmin();
 };
 
 /* EDIT TOURNAMENT */
@@ -897,6 +899,9 @@ window.editTournament = async id => {
   alert("Tournament updated successfully!");
 
   await loadAdmin();
+  await loadAdminSchedule();
+  await loadLiveAdmin();
+  await loadTournamentLiveAdmin();
 
   if (activeTournament?.id === id) {
     await loadActiveTournament();
@@ -1016,6 +1021,7 @@ window.endTournamentLive = async id => {
 window.viewTournament = async id => {
   selectedTournamentId = id;
   await loadAdmin();
+  await loadAdminSchedule();
   await loadLiveAdmin();
   await loadTournamentLiveAdmin();
 };
