@@ -443,24 +443,6 @@
           <div class="full"><button id="liveSessionSaveBtn" class="btn" type="submit">Create Live Session</button> <button class="btn btn-outline" type="button" onclick="resetLiveSessionForm()">Clear</button><p id="liveSessionMsg" class="form-msg"></p></div>
         </form>
         <h3 class="subhead">Sessions</h3><div id="liveAdminSessions" class="admin-list">Open this tab to load sessions.</div>
-        <h3 class="subhead">Observer Panel</h3>
-        <label>Select session<select id="observerSessionSelect"><option value="">No sessions yet</option></select></label>
-        <div id="observerMapHost" class="observer-map-host"></div>
-        <form id="observerEventForm" class="form-grid compact">
-          <input type="hidden" name="sessionId" id="observerSessionHidden">
-          <label>Event<select name="eventType"><option value="kill">Kill</option><option value="revive">Revive</option><option value="zone">Zone phase</option><option value="rotation">Rotation point</option><option value="position">Team position</option><option value="note">Match note</option></select></label>
-          <label>Team<select name="teamId" id="observerTeamSelect"><option value="">No team</option></select></label>
-          <label>Player IGN<input name="playerName" maxlength="60"></label><label>Other IGN<input name="targetPlayerName" maxlength="60"></label>
-          <label>Zone phase<input name="zonePhase" type="number" min="1" max="20"></label><label>Zone / area<input name="zoneLabel" maxlength="80" placeholder="e.g. Peak"></label>
-          <label>Game time<input name="gameTime" maxlength="20" placeholder="e.g. 08:32"></label>
-          <label>Map X<input id="observerX" name="positionX" type="number" min="0" max="100" step="0.01"></label>
-          <label>Map Y<input id="observerY" name="positionY" type="number" min="0" max="100" step="0.01"></label>
-          <p id="observerPositionPreview" class="muted full">No position selected. Tap the map above.</p>
-          <label class="full">Details<input name="details" maxlength="300"></label>
-          <label class="check full"><input name="publishEvent" type="checkbox" checked> Publish update</label>
-          <div class="full"><button class="btn" type="submit">Add Match Update</button><p id="observerEventMsg" class="form-msg"></p></div>
-        </form>
-        <h3 class="subhead">Event history</h3><div id="observerEventsList" class="admin-list">Select a session.</div>
       </div>
       <!-- MATCH RESULT TAB -->
       <div id="matchTab" class="admin-tab hidden">
