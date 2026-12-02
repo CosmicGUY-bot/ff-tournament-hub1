@@ -1620,9 +1620,9 @@ window.editResult = async id => {
     return;
   }
 
-  const teams = adminTeamsCache.filter(t => t.status === "approved");
+  const teams = adminTeamsCache.filter(t => t.status !== "rejected");
   if (!teams.length) {
-    alert("No approved teams available.");
+    alert("No teams available for this tournament.");
     return;
   }
 
