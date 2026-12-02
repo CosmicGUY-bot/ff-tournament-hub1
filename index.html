@@ -386,6 +386,7 @@
         <button data-tab="scheduleTab">Match Schedule</button>
         <button data-tab="matchTab">Add match result</button>
         <button data-tab="deletedResultsTab">Deleted Results</button>
+        <button data-tab="activityTab">Activity Log</button>
         <button data-tab="settingsTab">Settings</button>
       </div>
 
@@ -487,6 +488,13 @@
         <div id="adminResults" class="admin-list"></div>
       </div>
 
+      <!-- TOURNAMENT ACTIVITY LOG -->
+      <div id="activityTab" class="admin-tab hidden">
+        <h3>Tournament Activity Log</h3>
+        <p class="muted">Recent result additions, edits, deletions, publishing and lock changes.</p>
+        <div id="tournamentActivityList" class="admin-list">Open this tab to load activity.</div>
+      </div>
+
       <!-- DELETED RESULTS TAB -->
       <div id="deletedResultsTab" class="admin-tab hidden">
         <h3>Deleted Match Results</h3>
@@ -539,7 +547,7 @@
 <!-- SCRIPTS -->
 
 <script src="config.js"></script>
-<script src="app.js?v=20"></script>
+<script src="app.js?v=21"></script>
 
 </body>
 </html>
