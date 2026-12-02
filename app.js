@@ -1168,14 +1168,20 @@ async function loadAdmin() {
 function formatScheduleDate(value) { return new Date(value).toLocaleString('en-BD', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Dhaka' }) + ' (BDT)'; }
 async function loadPublicSchedule(tournamentId) {
  const host = $('#publicMatchSchedule'); if (!host) return;
- const { data, error } = await db.from('tournament_match_schedule').select('id,match_no,map_name,scheduled_at,notes,status').eq('tournament_id', tournamentId).eq('status','published').order('scheduled_at');
+ const { data, error } = await db.from('tournament_match_schedule').select('id,match_no,map_name,scheduled_at,notes,status').eq('tournament_id', tournamentId).neq('status','cancelled').order('scheduled_at');
  if (error) { host.textContent = 'Schedule could not be loaded.'; console.error(error.message); return; }
- host.innerHTML = (data || []).length ? data.map(x => '<div class="admin-row"><div><b>Match ' + Number(x.match_no) + ' • ' + esc(x.map_name) + '</b><small>' + esc(formatScheduleDate(x.scheduled_at)) + (x.notes ? ' • ' + esc(x.notes) : '') + '</small></div><span class="muted">Scheduled</span></div>').join('') : '<p class="empty">No upcoming matches scheduled yet.</p>';
+ host.innerHTML = (data || []).length ? data.map(x => '<div class="admin-row"><div><b>Match ' + Number(x.match_no) + ' • ' + esc(x.map_name) + '</b><small>' + esc(formatScheduleDate(x.scheduled_at)) + (x.notes ? ' • ' + esc(x.notes) : '') + '</small></div><span class="muted">' + (x.status === 'completed' ? 'Completed' : 'Scheduled') + '</span></div>').join('') : '<p class="empty">No upcoming matches scheduled yet.</p>';
 }
 window.loadAdminSchedule = async () => {
  const host = $('#adminScheduleList'); if (!host) return; if (!selectedTournamentId) { host.textContent = 'Select a tournament first.'; return; }
  const { data, error } = await db.from('tournament_match_schedule').select('*').eq('tournament_id', selectedTournamentId).order('scheduled_at');
  if (error) { host.textContent = error.message; return; } scheduleCache = data || [];
+ const fixtureSelect = $('#resultFixtureSelect');
+ if (fixtureSelect) {
+  const previous = fixtureSelect.value;
+  fixtureSelect.innerHTML = '<option value="">Manual entry (no fixture)</option>' + scheduleCache.filter(x => x.status === 'published').map(x => '<option value="' + x.id + '">Match ' + Number(x.match_no) + ' • ' + esc(x.map_name) + ' • ' + esc(formatScheduleDate(x.scheduled_at)) + '</option>').join('');
+  if (scheduleCache.some(x => x.id === previous && x.status === 'published')) fixtureSelect.value = previous;
+ }
  host.innerHTML = scheduleCache.length ? scheduleCache.map(x => '<div class="admin-row"><div><b>Match ' + Number(x.match_no) + ' • ' + esc(x.map_name) + '</b><small>' + esc(formatScheduleDate(x.scheduled_at)) + ' • ' + x.status + (x.notes ? ' • ' + esc(x.notes) : '') + '</small></div><div class="admin-actions"><button class="btn btn-outline mini" onclick="editScheduledMatch(\'' + x.id + '\')">Edit</button><button class="btn btn-outline mini danger" onclick="deleteScheduledMatch(\'' + x.id + '\')">Delete</button></div></div>').join('') : '<p class="empty">No matches scheduled for this tournament.</p>';
 };
 $('#scheduleForm')?.addEventListener('submit', async e => {
@@ -1987,6 +1993,14 @@ window.loadDeletedResults = async () => {
         button.textContent = "Restore";
         return;
       }
+      const { data: archived } = await db.from("deleted_match_results")
+        .select("result_snapshot").eq("id", Number(button.dataset.id)).maybeSingle();
+      const restoredFixtureId = archived?.result_snapshot?.fixture_id;
+      if (restoredFixtureId) {
+        const { error: fixtureError } = await db.from("tournament_match_schedule")
+          .update({ status: "completed" }).eq("id", restoredFixtureId);
+        if (fixtureError) console.error("Result restored, fixture status update failed:", fixtureError.message);
+      }
       await loadAdmin();
       await loadPublic();
       await loadDeletedResults();
@@ -2000,6 +2014,9 @@ window.loadDeletedResults = async () => {
 window.deleteResult = async id => {
   if (!confirm("Delete this result?")) return;
 
+  const { data: resultToDelete } = await db.from("match_results")
+    .select("fixture_id").eq("id", id).maybeSingle();
+
   const { error } = await db
     .from("match_results")
     .delete()
@@ -2008,6 +2025,12 @@ window.deleteResult = async id => {
   if (error) {
     alert(error.message);
     return;
+  }
+
+  if (resultToDelete?.fixture_id) {
+    const { count } = await db.from("match_results").select("id", { count: "exact", head: true })
+      .eq("fixture_id", resultToDelete.fixture_id);
+    if (!count) await db.from("tournament_match_schedule").update({ status: "published" }).eq("id", resultToDelete.fixture_id);
   }
 
   await loadAdmin();
@@ -2048,6 +2071,13 @@ $("#resultTeamSelect").addEventListener("change", () => {
 });
 
 /* MATCH RESULT */
+$('#resultFixtureSelect')?.addEventListener('change', e => {
+ const fixture = scheduleCache.find(x => x.id === e.target.value);
+ if (!fixture) return;
+ $('#resultMatchNo').value = fixture.match_no;
+ $('#resultMapSelect').value = fixture.map_name;
+});
+
 
 $("#matchForm").addEventListener("submit", async e => {
   e.preventDefault();
@@ -2094,12 +2124,21 @@ $("#matchForm").addEventListener("submit", async e => {
     tournament_id: selectedTournamentId,
     match_no: Number(fd.get("matchNo")),
     map_name: fd.get("map"),
+    fixture_id: fd.get("fixtureId") || null,
     team_id: team.id,
     placement: Number(fd.get("placement")),
     team_kills: teamKills,
     placement_points: Number(fd.get("placementPoints")),
     player_kills
   };
+
+  if (payload.fixture_id) {
+    const fixture = scheduleCache.find(x => x.id === payload.fixture_id && x.status === "published");
+    if (!fixture || fixture.tournament_id !== selectedTournamentId || fixture.match_no !== payload.match_no || fixture.map_name !== payload.map_name) {
+      msg($("#matchMsg"), "Selected fixture does not match the Match Number and Map.", true);
+      return;
+    }
+  }
 
   const duplicateError = await validateUniqueMatchResult(payload);
   if (duplicateError) {
@@ -2116,10 +2155,16 @@ $("#matchForm").addEventListener("submit", async e => {
     return;
   }
 
+  if (payload.fixture_id) {
+    const { error: fixtureError } = await db.from("tournament_match_schedule")
+      .update({ status: "completed" }).eq("id", payload.fixture_id);
+    if (fixtureError) console.error("Result saved, but fixture status update failed:", fixtureError.message);
+  }
+
   f.reset();
   $("#playerKillsInputs").innerHTML = "";
 
-  msg($("#matchMsg"), "Match result saved.");
+  msg($("#matchMsg"), payload.fixture_id ? "Match result saved. Fixture marked Completed." : "Match result saved.");
 
   await loadAdmin();
   await loadPublic();
