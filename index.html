@@ -423,15 +423,22 @@
 
         <form id="matchForm" class="form-grid compact">
 
+          <label class="full">
+            Scheduled fixture (optional)
+            <select name="fixtureId" id="resultFixtureSelect">
+              <option value="">Manual entry (no fixture)</option>
+            </select>
+            <small class="muted">Selecting a fixture fills Match Number and Map automatically.</small>
+          </label>
           <label>
             Match number
-            <input name="matchNo" type="number" min="1" required>
+            <input id="resultMatchNo" name="matchNo" type="number" min="1" required>
           </label>
 
           <label>
             Map
 
-            <select name="map" required>
+            <select id="resultMapSelect" name="map" required>
               <option value="Bermuda">Bermuda</option>
               <option value="Purgatory">Purgatory</option>
               <option value="Kalahari">Kalahari</option>
@@ -529,7 +536,7 @@
 <!-- SCRIPTS -->
 
 <script src="config.js"></script>
-<script src="app.js?v=15"></script>
+<script src="app.js?v=16"></script>
 
 </body>
 </html>
