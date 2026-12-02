@@ -729,7 +729,7 @@ $$(".admin-tabs button").forEach(b => {
     $$(".admin-tab").forEach(x => x.classList.add("hidden"));
     $("#" + b.dataset.tab).classList.remove("hidden");
     if (b.dataset.tab === "deletedResultsTab") loadDeletedResults();
-    if (b.dataset.tab === "eventManagerTab") { loadAdminSchedule(); loadLiveAdmin(); loadTournamentLiveAdmin(); }
+    if (b.dataset.tab === "eventManagerTab") { loadAdminSchedule(); }
     if (b.dataset.tab === "activityTab") loadTournamentActivity();
   };
 });
@@ -811,6 +811,7 @@ function openTournamentEditor(tournament = null) {
         <div class="full tournament-optional-schedule">
           <h3>Match Schedule <small class="muted">(Optional)</small></h3>
           <p class="muted small">সময় না দিলেও Tournament তৈরি হবে। সময় দিলে নির্বাচিত প্রতিটি map-এর জন্য schedule তৈরি হবে।</p>
+          <label class="full">YouTube Live URL (optional)<input name="liveStreamUrl" type="url" value="${value("live_stream_url")}" placeholder="Paste YouTube Live URL here"><small class="muted">URL দিলে Tournament তৈরি/Update হওয়ার সঙ্গে Public page-এ LIVE banner ও video দেখাবে। URL খালি করলে LIVE বন্ধ হবে।</small></label>
           <label>First Match Number<input name="scheduleMatchNo" type="number" min="1" step="1" placeholder="e.g. 1"></label>
           <label>Date & time (Bangladesh time)<input name="scheduleAt" type="datetime-local"></label>
           <label class="full">Schedule Notes (optional)<input name="scheduleNotes" maxlength="250" placeholder="Match details / announcement"></label>
@@ -873,6 +874,17 @@ function openTournamentEditor(tournament = null) {
       payment_instructions: String(fd.get("instructions") || "").trim(),
       event_type: fd.get("eventType") === "live" ? "live" : "regular"
     };
+    const rawLiveUrl = String(fd.get("liveStreamUrl") || "").trim();
+    const liveStreamUrl = rawLiveUrl ? safeHttpUrl(rawLiveUrl) : null;
+    if (rawLiveUrl && !liveStreamUrl) {
+      msg(msgBox, "একটি valid http/https YouTube Live URL দাও।", true);
+      return;
+    }
+    payload.live_stream_url = liveStreamUrl;
+    payload.is_live = Boolean(liveStreamUrl);
+    payload.live_started_at = liveStreamUrl
+      ? (tournament?.is_live && tournament?.live_started_at ? tournament.live_started_at : new Date().toISOString())
+      : null;
     const submit = form.querySelector('button[type="submit"]');
     submit.disabled = true;
     submit.textContent = editing ? "Saving…" : "Creating…";
@@ -901,8 +913,6 @@ function openTournamentEditor(tournament = null) {
             close();
             await loadAdmin();
             await loadAdminSchedule();
-            await loadLiveAdmin();
-            await loadTournamentLiveAdmin();
             alert("Tournament created successfully, but the optional schedule could not be saved: " + scheduleResult.error.message + ". You can add it later from Schedule.");
             return;
           }
@@ -912,8 +922,6 @@ function openTournamentEditor(tournament = null) {
       alert(editing ? "Tournament updated successfully!" : (addSchedule ? "Tournament and match schedule created successfully!" : "Tournament created successfully!"));
       await loadAdmin();
       await loadAdminSchedule();
-      await loadLiveAdmin();
-      await loadTournamentLiveAdmin();
       if (activeTournament?.id === (editing ? tournament.id : selectedTournamentId)) {
         await loadActiveTournament();
         await loadSettings();
@@ -1052,8 +1060,6 @@ window.viewTournament = async id => {
   selectedTournamentId = id;
   await loadAdmin();
   await loadAdminSchedule();
-  await loadLiveAdmin();
-  await loadTournamentLiveAdmin();
 };
 
 /* ADMIN DASHBOARD */
@@ -1144,14 +1150,6 @@ async function loadAdmin() {
           <button class="btn btn-outline mini danger" onclick="deleteTournament('${currentTournament.id}')">Delete</button>
         </div>
 
-        <div class="tournament-broadcast-control">
-        <b>Tournament broadcast</b>
-        <p class="muted small">Start this when the tournament actually begins. The public website will immediately show a clear LIVE banner.</p>
-        <input id="tournamentLiveUrl" type="url" value="${esc(currentTournament.live_stream_url || "")}" placeholder="YouTube / Facebook live URL (optional)">
-        ${currentTournament.is_live
-          ? '<button class="btn btn-outline mini danger" onclick="endTournamentLive(\'' + currentTournament.id + '\')">End Tournament Live</button><span class="live-status is-live">● LIVE NOW</span>'
-          : '<button class="btn mini" onclick="startTournamentLive(\'' + currentTournament.id + '\')">Start Tournament Live</button>'}
-      </div>
       <p style="margin-top:10px">
           Type: ${currentTournament.event_type === "live" ? "Live Match" : "Regular Match"}
           • Entry Fee: ৳${Number(currentTournament.entry_fee || 0)}
