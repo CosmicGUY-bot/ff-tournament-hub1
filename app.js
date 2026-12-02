@@ -1214,6 +1214,81 @@ async function loadAdmin() {
   }
 }
 
+
+/* ADMIN DATA BACKUP */
+window.downloadFullBackup = async () => {
+  if (!ready()) return;
+  const button = $("#downloadBackupBtn");
+  const status = $("#backupMsg");
+  if (button) button.disabled = true;
+  msg(status, "Preparing a complete backup…");
+
+  try {
+    if (!await isAdmin()) throw new Error("Only an authorized admin can download backups.");
+
+    const tableNames = [
+      "tournaments",
+      "teams",
+      "tournament_settings",
+      "tournament_match_schedule",
+      "match_results",
+      "match_result_edit_history",
+      "deleted_match_results",
+      "match_result_lock_history",
+      "tournament_activity_log"
+    ];
+    const backup = {
+      app: "NEXT GEN Tournament Hub",
+      format_version: 1,
+      exported_at: new Date().toISOString(),
+      note: "Private admin backup. Contains registration and payment-related information.",
+      tables: {}
+    };
+
+    for (const tableName of tableNames) {
+      const rows = [];
+      let offset = 0;
+      const pageSize = 1000;
+
+      while (true) {
+        const { data, error } = await db
+          .from(tableName)
+          .select("*")
+          .order("id", { ascending: true })
+          .range(offset, offset + pageSize - 1);
+
+        if (error) throw new Error("Could not back up " + tableName + ": " + error.message);
+        rows.push(...(data || []));
+        if (!data || data.length < pageSize) break;
+        offset += pageSize;
+      }
+
+      backup.tables[tableName] = rows;
+    }
+
+    const blob = new Blob([JSON.stringify(backup, null, 2)], {
+      type: "application/json;charset=utf-8"
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+    link.href = url;
+    link.download = "next-gen-tournament-backup-" + stamp + ".json";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+
+    const totalRows = Object.values(backup.tables).reduce((sum, rows) => sum + rows.length, 0);
+    msg(status, "Backup downloaded. " + totalRows + " records across " + tableNames.length + " tables.");
+  } catch (error) {
+    console.error(error);
+    msg(status, error.message || "Backup failed. No data was changed.", true);
+  } finally {
+    if (button) button.disabled = false;
+  }
+};
+
 /* TOURNAMENT ACTIVITY LOG */
 window.loadTournamentActivity = async () => {
   const host = $("#tournamentActivityList");
