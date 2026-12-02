@@ -283,6 +283,9 @@ async function loadPublic() {
     teamsCache = [];
     resultsCache = [];
     renderAll();
+    liveSessionsCache = [];
+    liveEventsCache = [];
+    renderLiveCenter();
     await loadSettings();
     return;
   }
@@ -290,7 +293,6 @@ async function loadPublic() {
   const tournamentId = activeTournament.id;
 
   await loadPublicSchedule(tournamentId);
-  await loadLiveCenter(tournamentId);
 
   const [t, r, allT, allR] = await Promise.all([
     db.from("teams").select("id,team_name,logo_url,players,status,tournament_id,created_at")
@@ -312,6 +314,7 @@ async function loadPublic() {
 
   await loadSettings();
   renderAll();
+  await loadLiveCenter(tournamentId);
 }
 
 /* STATISTICS */
@@ -2485,6 +2488,7 @@ const FF_MAP_IMAGES = {
 let liveSessionsCache=[];
 let liveEventsCache=[];
 let liveRealtimeChannel=null;
+let liveRealtimeTournamentId=null;
 function safeHttpUrl(value){try{const u=new URL(String(value||""));return ["http:","https:"].includes(u.protocol)?u.href:"";}catch{return "";}}
 function youtubeEmbedUrl(value){
  const raw=safeHttpUrl(value);if(!raw)return "";
@@ -2516,7 +2520,7 @@ function renderLiveCenter(){
  const feed=events.slice(0,20).map(e=>{
   const t=teamsCache.find(x=>x.id===e.team_id);
   const names={kill:"KILL",revive:"REVIVE",zone:"ZONE",rotation:"ROTATION",position:"POSITION",note:"UPDATE"};
-  return '<div class="live-feed-item"><b>'+esc(names[e.event_type]||e.event_type)+' · '+esc(t?.team_name||e.player_name||"Match")+'</b><small>'+esc(e.details||e.zone_label||[e.player_name,e.target_player_name].filter(Boolean).join(" → ")||"Observer update")+(e.game_time?" · "+esc(e.game_time):"")+'</small></div>';
+  return '<div class="live-feed-item"><b>'+esc(names[e.event_type]||e.event_type)+' · '+esc(t?.team_name||e.player_name||"Match")+'</b><small>'+esc(e.details||((e.zone_phase?"Zone "+e.zone_phase+" · ":"")+(e.zone_label||""))||[e.player_name,e.target_player_name].filter(Boolean).join(" → ")||"Observer update")+(e.game_time?" · "+esc(e.game_time):"")+'</small></div>';
  }).join("");
  const stream=safeHttpUrl(s.stream_url),embed=youtubeEmbedUrl(stream),highlight=safeHttpUrl(s.highlight_url);
  host.innerHTML='<div class="live-match-card"><div class="live-match-heading"><div><span class="live-status '+(s.live_status==="live"?"is-live":"")+'">'+(s.live_status==="live"?"● LIVE NOW":s.live_status.toUpperCase())+'</span><h3>Match '+Number(s.match_no)+' · '+esc(s.map_name)+'</h3></div></div>'+
@@ -2534,8 +2538,9 @@ async function loadLiveCenter(tournamentId){
  renderLiveCenter();subscribeLiveRealtime(tournamentId);
 }
 function subscribeLiveRealtime(tournamentId){
- if(!db||!db.channel)return;
+ if(!db||!db.channel||liveRealtimeTournamentId===tournamentId)return;
  if(liveRealtimeChannel)db.removeChannel(liveRealtimeChannel);
+ liveRealtimeTournamentId=tournamentId;
  liveRealtimeChannel=db.channel("ng-live-"+tournamentId)
  .on("postgres_changes",{event:"*",schema:"public",table:"match_live_sessions",filter:"tournament_id=eq."+tournamentId},()=>loadLiveCenter(tournamentId))
  .on("postgres_changes",{event:"*",schema:"public",table:"match_live_events"},()=>loadLiveCenter(tournamentId)).subscribe();
@@ -2584,7 +2589,7 @@ $("#liveSessionForm")?.addEventListener("submit",async e=>{
  if((fd.get("streamUrl")&&!stream)||(fd.get("highlightUrl")&&!highlight)){msg($("#liveSessionMsg"),"Use a valid http/https URL.",true);return;}
  const user=(await db.auth.getUser()).data.user;
  const status=String(fd.get("liveStatus")||"upcoming");
- const p={tournament_id:selectedTournamentId,match_no:n,map_name:map,live_status:status,stream_url:stream||null,highlight_url:highlight||null,is_public:fd.get("isPublic")==="on",updated_by:user?.id||null,started_at:status==="live"?new Date().toISOString():null,completed_at:status==="completed"?new Date().toISOString():null};
+ const p={tournament_id:selectedTournamentId,match_no:n,map_name:map,live_status:status,stream_url:stream||null,highlight_url:highlight||null,is_public:fd.get("isPublic")==="on",updated_by:user?.id||null,updated_at:new Date().toISOString(),started_at:status==="live"?new Date().toISOString():null,completed_at:status==="completed"?new Date().toISOString():null};
  let r;if(f.dataset.editId)r=await db.from("match_live_sessions").update(p).eq("id",f.dataset.editId);else{p.created_by=user?.id||null;r=await db.from("match_live_sessions").upsert(p,{onConflict:"tournament_id,match_no,map_name"});}
  if(r.error){msg($("#liveSessionMsg"),r.error.message,true);return;}msg($("#liveSessionMsg"),"Session saved.");resetLiveSessionForm();await loadLiveAdmin();await loadLiveCenter(activeTournament?.id);
 });
