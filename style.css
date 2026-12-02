@@ -637,3 +637,15 @@ footer>span:first-child{color:var(--accent)}
 .map-schedule-inputs .map-schedule-note{grid-column:1/-1}
 .map-schedule-inputs input{min-width:0}
 @media(max-width:560px){.map-schedule-inputs{grid-template-columns:1fr}.map-schedule-inputs .map-schedule-note{grid-column:auto}}
+
+/* Inline map-wise schedule controls beside selected maps */
+.map-schedule-inline{margin-top:14px;padding:13px;border:1px solid #34445f;border-radius:12px;background:rgba(10,19,33,.55)}
+.map-schedule-inline>.map-picker-title{margin:0 0 5px}
+.map-schedule-row{display:grid;grid-template-columns:112px minmax(0,1fr);align-items:start;gap:12px;padding:13px;margin:9px 0;border:1px solid #354765;border-radius:11px;background:#0d1726}
+.map-schedule-row>strong{color:#c7ff3d;font-size:13px;letter-spacing:.4px;padding-top:9px}
+.map-schedule-inputs{display:grid;grid-template-columns:minmax(100px,.7fr) minmax(180px,1.2fr) minmax(160px,1fr);gap:10px}
+.map-schedule-inputs label{display:grid;gap:6px;min-width:0}
+.map-schedule-inputs input{width:100%;min-width:0;box-sizing:border-box}
+.map-schedule-inputs .map-schedule-note{grid-column:auto}
+@media(max-width:700px){.map-schedule-row{grid-template-columns:1fr;gap:7px}.map-schedule-row>strong{padding-top:0}.map-schedule-inputs{grid-template-columns:1fr 1fr}.map-schedule-inputs .map-schedule-note{grid-column:1/-1}}
+@media(max-width:430px){.map-schedule-inputs{grid-template-columns:1fr}}
