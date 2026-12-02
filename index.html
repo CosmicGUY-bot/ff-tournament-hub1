@@ -385,9 +385,7 @@
       <div class="admin-tabs">
         <button data-tab="teamsTab" class="active">Teams & payments</button>
         <button data-tab="rejectedTab">Rejected Teams</button>
-        <button data-tab="tournamentsTab">Tournaments</button>
-        <button data-tab="scheduleTab">Match Schedule</button>
-        <button data-tab="liveControlTab">Live Match Control</button>
+        <button data-tab="eventManagerTab" class="event-manager-tab-btn">Event Manager · Tournament / Schedule / Live</button>
         <button data-tab="matchTab">Add match result</button>
         <button data-tab="deletedResultsTab">Deleted Results</button>
         <button data-tab="activityTab">Activity Log</button>
@@ -407,11 +405,13 @@
         <div id="rejectedTeams" class="admin-list">Loading…</div>
       </div>
 
-      <div id="tournamentsTab" class="admin-tab hidden">
+      <div id="eventManagerTab" class="admin-tab hidden">
+        <div class="event-manager-intro"><p class="eyebrow">EVENT WORKFLOW</p><h3>Manage Tournament · Schedule · Live</h3><p class="muted">এক জায়গা থেকেই Tournament তৈরি, Schedule যোগ, Live setup, status update, edit ও delete করো।</p><div class="event-manager-steps"><span><b>01</b> Tournament</span><i>→</i><span><b>02</b> Schedule (Optional)</span><i>→</i><span><b>03</b> Live (Optional)</span></div></div>
+        <section id="tournamentsTab" class="event-manager-section">
         <div id="tournamentManagement">Loading tournaments…</div>
       </div>
 
-      <div id="scheduleTab" class="admin-tab hidden">
+      <section id="scheduleTab" class="event-manager-section">
         <h3>Create Match Schedule</h3><p class="muted">For the currently selected tournament. Time is Bangladesh time.</p>
         <form id="scheduleForm" class="form-grid compact">
           <label>Match number<input name="matchNo" type="number" min="1" required></label>
@@ -431,8 +431,8 @@
           <div class="full"><button class="btn" type="submit">Publish Schedule</button><p id="scheduleMsg" class="form-msg"></p></div>
         </form>
         <h3 class="subhead">Scheduled Matches</h3><div id="adminScheduleList" class="admin-list">Open this tab to load schedule.</div>
-      </div>
-      <div id="liveControlTab" class="admin-tab hidden">
+      </section>
+      <section id="liveControlTab" class="event-manager-section">
         <h3>Live Match Control</h3><p class="muted">Select multiple maps for the same match and save them together. The public Live Match Center will list every selected map.</p><div id="tournamentLiveAdminStatus" class="admin-list"></div>
         <form id="liveSessionForm" class="form-grid compact">
           <label>Match number<input name="matchNo" type="number" min="1" required></label>
@@ -444,7 +444,7 @@
           <div class="full"><button id="liveSessionSaveBtn" class="btn" type="submit">Create Live Sessions</button> <button class="btn btn-outline" type="button" onclick="resetLiveSessionForm()">Clear</button><p id="liveSessionMsg" class="form-msg"></p></div>
         </form>
         <h3 class="subhead">Sessions</h3><div id="liveAdminSessions" class="admin-list">Open this tab to load sessions.</div>
-      </div>
+      </section>
       <!-- MATCH RESULT TAB -->
       <div id="matchTab" class="admin-tab hidden">
 
