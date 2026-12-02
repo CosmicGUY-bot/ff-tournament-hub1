@@ -245,15 +245,18 @@ function renderTournamentCards() {
 
   host.innerHTML = activeTournamentsCache.length
     ? activeTournamentsCache.map(t => `
-      <button type="button"
-        class="tournament-card ${t.id === selectedPublicTournamentId ? "selected" : ""}"
-        onclick="selectPublicTournament('${t.id}')">
-        <span class="tournament-status">ACTIVE</span>
-        <span class="tournament-type-tag ${t.event_type === "live" ? "is-live-type" : ""}">${t.event_type === "live" ? "LIVE MATCH" : "REGULAR MATCH"}</span>
-        <b>${esc(t.tournament_name || "Untitled Tournament")}</b>
-        <small>${esc(t.game_mode || "Squad")} • ${esc(t.map_name || "Map not set")} • ${esc(t.total_slots || "—")} slots</small>
-        <span class="tournament-open">View tournament →</span>
-      </button>
+      <div class="active-tournament-item">
+        <button type="button"
+          class="tournament-card ${t.id === selectedPublicTournamentId ? "selected" : ""}"
+          onclick="selectPublicTournament('${t.id}')">
+          <span class="tournament-status">ACTIVE</span>
+          <span class="tournament-type-tag ${t.event_type === "live" ? "is-live-type" : ""}">${t.event_type === "live" ? "LIVE MATCH" : "REGULAR MATCH"}</span>
+          <b>${esc(t.tournament_name || "Untitled Tournament")}</b>
+          <small>${esc(t.game_mode || "Squad")} • ${esc(t.map_name || "Map not set")} • ${esc(t.total_slots || "—")} slots</small>
+          <span class="tournament-open">${t.id === selectedPublicTournamentId ? "Selected tournament" : "View tournament →"}</span>
+        </button>
+        ${t.id === selectedPublicTournamentId ? '<section class="active-tournament-schedule"><div class="active-schedule-heading"><div><p class="eyebrow">UPCOMING BATTLES</p><h3>Match Schedule</h3></div><span class="section-note">Bangladesh time (UTC+6)</span></div><div id="publicMatchSchedule" class="admin-list"><p class="empty">Loading schedule…</p></div></section>' : ""}
+      </div>
     `).join("")
     : '<p class="empty">There are no active tournaments right now.</p>';
 }
