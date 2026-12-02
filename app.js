@@ -1652,6 +1652,7 @@ window.viewResultHistory = async id => {
               <small style="display:block;margin:5px 0 10px;color:var(--muted)">
                 Edited by: ${esc(entry.changed_by_email || "Admin account")}
               </small>
+              <button class="btn btn-outline mini restore-history-version" type="button" data-entry-index="${entries.indexOf(entry)}">Restore version from this edit</button>
               ${keys.map(key => `
                 <div style="padding:9px 0;border-top:1px solid var(--line)">
                   <b>${esc(key.replace(/_/g, " "))}</b>
@@ -1677,6 +1678,57 @@ window.viewResultHistory = async id => {
   document.body.appendChild(modal);
   const close = () => modal.remove();
   modal.querySelector(".modal-close").onclick = close;
+
+  modal.querySelectorAll(".restore-history-version").forEach(button => {
+    button.addEventListener("click", async () => {
+      const entry = entries[Number(button.dataset.entryIndex)];
+      const snapshot = entry?.old_data;
+
+      if (!snapshot || !snapshot.team_id || !snapshot.match_no ||
+          !snapshot.map_name || snapshot.placement == null ||
+          snapshot.team_kills == null || snapshot.placement_points == null ||
+          !Array.isArray(snapshot.player_kills)) {
+        alert("This history version is incomplete and cannot be restored safely.");
+        return;
+      }
+
+      const when = new Date(entry.changed_at).toLocaleString();
+      if (!confirm("Restore the result to the version saved before the edit on " + when +
+        "? The current result will also be saved in History.")) return;
+
+      button.disabled = true;
+      button.textContent = "Restoring…";
+
+      const restorePayload = {
+        team_id: snapshot.team_id,
+        match_no: Number(snapshot.match_no),
+        map_name: snapshot.map_name,
+        placement: Number(snapshot.placement),
+        team_kills: Number(snapshot.team_kills),
+        placement_points: Number(snapshot.placement_points),
+        player_kills: snapshot.player_kills
+      };
+
+      const { error: restoreError } = await db
+        .from("match_results")
+        .update(restorePayload)
+        .eq("id", id);
+
+      if (restoreError) {
+        alert("Restore failed: " + restoreError.message);
+        button.disabled = false;
+        button.textContent = "Restore version from this edit";
+        return;
+      }
+
+      close();
+      await loadAdmin();
+      await loadPublic();
+      alert("Previous result restored. The version replaced by this restore is saved in History.");
+      await window.viewResultHistory(id);
+    });
+  });
+
   modal.addEventListener("click", event => {
     if (event.target === modal) close();
   });
