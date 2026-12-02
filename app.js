@@ -1149,10 +1149,10 @@ async function loadAdmin() {
           </small>
         </div>
 
-        <button class="btn btn-outline mini danger"
-          onclick="deleteResult('${r.id}')">
-          Delete
-        </button>
+        <div class="admin-actions">
+          <button class="btn btn-outline mini" onclick="editResult('${r.id}')">Edit</button>
+          <button class="btn btn-outline mini danger" onclick="deleteResult('${r.id}')">Delete</button>
+        </div>
       </div>
     `).join("") || "No results yet.";
   }
@@ -1604,6 +1604,150 @@ async function openTeamEditor(id = null) {
     }
   });
 }
+
+/* EDIT MATCH RESULT */
+window.editResult = async id => {
+  if (!ready()) return;
+
+  const { data: result, error } = await db
+    .from("match_results")
+    .select("*")
+    .eq("id", id)
+    .single();
+
+  if (error) {
+    alert(error.message);
+    return;
+  }
+
+  const teams = adminTeamsCache.filter(t => t.status === "approved");
+  if (!teams.length) {
+    alert("No approved teams available.");
+    return;
+  }
+
+  const modal = document.createElement("div");
+  modal.id = "editResultModal";
+  modal.className = "modal";
+
+  const teamOptions = teams.map(t =>
+    `<option value="${esc(t.id)}" ${t.id === result.team_id ? "selected" : ""}>${esc(t.team_name)}</option>`
+  ).join("");
+
+  modal.innerHTML = `
+    <div class="modal-card">
+      <button class="modal-close" type="button">&times;</button>
+      <h2>Edit Match Result</h2>
+      <form id="editResultForm" class="form-grid">
+        <label>Team
+          <select name="teamId" required>${teamOptions}</select>
+        </label>
+        <label>Match Number
+          <input name="matchNo" type="number" min="1" required value="${Number(result.match_no)}">
+        </label>
+        <label>Map
+          <input name="map" required maxlength="50" value="${esc(result.map_name || "")}">
+        </label>
+        <label>Placement
+          <input name="placement" type="number" min="1" required value="${Number(result.placement)}">
+        </label>
+        <label>Team Kills
+          <input name="kills" type="number" min="0" required value="${Number(result.team_kills)}">
+        </label>
+        <label>Placement Points
+          <input name="placementPoints" type="number" min="0" required value="${Number(result.placement_points)}">
+        </label>
+        <div class="full">
+          <h3>Player Kills</h3>
+          <div id="editPlayerKillsInputs"></div>
+        </div>
+        <div class="full form-msg" id="editResultMsg"></div>
+        <div class="full hero-actions">
+          <button class="btn" type="submit">Save Changes</button>
+          <button class="btn btn-outline close-editor" type="button">Cancel</button>
+        </div>
+      </form>
+    </div>
+  `;
+
+  document.body.appendChild(modal);
+  const close = () => modal.remove();
+  modal.querySelector(".modal-close").onclick = close;
+  modal.querySelector(".close-editor").onclick = close;
+  modal.addEventListener("click", e => {
+    if (e.target === modal) close();
+  });
+
+  const form = modal.querySelector("#editResultForm");
+  const renderPlayerKills = (teamId, previous = []) => {
+    const team = teams.find(t => t.id === teamId);
+    const players = team?.players || [];
+    $("#editPlayerKillsInputs").innerHTML = players.map((p, i) => {
+      const old = previous.find(x =>
+        (p.uid && (x.player_uid || x.uid) === p.uid) ||
+        (p.name && (x.player_name || x.name) === p.name)
+      );
+      return `
+        <label style="display:block;margin:8px 0">
+          ${esc(p.name || "Player " + (i + 1))} kills
+          <input name="playerKill${i}" type="number" min="0" value="${Number(old?.kills || 0)}"
+            data-player="${esc(p.name || "")}" data-uid="${esc(p.uid || "")}">
+        </label>
+      `;
+    }).join("") || "<p>No player roster found for this team.</p>";
+  };
+
+  renderPlayerKills(result.team_id, result.player_kills || []);
+  form.elements.teamId.addEventListener("change", () => {
+    renderPlayerKills(form.elements.teamId.value, []);
+  });
+
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    const btn = form.querySelector('button[type="submit"]');
+    const message = $("#editResultMsg");
+    const player_kills = [...$("#editPlayerKillsInputs").querySelectorAll("input")].map(x => ({
+      player_name: x.dataset.player,
+      player_uid: x.dataset.uid || "",
+      kills: Number(x.value || 0)
+    }));
+    const teamKills = Number(form.elements.kills.value);
+    const total = player_kills.reduce((sum, p) => sum + p.kills, 0);
+
+    if (total !== teamKills) {
+      msg(message, `Player kills total (${total}) must equal team kills (${teamKills}).`, true);
+      return;
+    }
+
+    btn.disabled = true;
+    msg(message, "Saving changes...");
+    const payload = {
+      team_id: form.elements.teamId.value,
+      match_no: Number(form.elements.matchNo.value),
+      map_name: form.elements.map.value.trim(),
+      placement: Number(form.elements.placement.value),
+      team_kills: teamKills,
+      placement_points: Number(form.elements.placementPoints.value),
+      player_kills
+    };
+
+    try {
+      const { error: updateError } = await db
+        .from("match_results")
+        .update(payload)
+        .eq("id", id);
+      if (updateError) throw updateError;
+      alert("Match result updated successfully!");
+      close();
+      await loadAdmin();
+      await loadPublic();
+    } catch (err) {
+      msg(message, err.message || "Could not update result.", true);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+};
 
 /* DELETE MATCH RESULT */
 
