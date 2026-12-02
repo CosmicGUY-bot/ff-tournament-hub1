@@ -1735,6 +1735,29 @@ window.viewResultHistory = async id => {
   });
 };
 
+async function validateUniqueMatchResult(payload, excludeId = null) {
+  let query = db
+    .from("match_results")
+    .select("id, team_id, placement")
+    .eq("tournament_id", payload.tournament_id)
+    .eq("match_no", payload.match_no);
+
+  if (excludeId) query = query.neq("id", excludeId);
+
+  const { data, error } = await query;
+  if (error) return error.message;
+
+  if ((data || []).some(row => row.team_id === payload.team_id)) {
+    return "This team already has a result for this match.";
+  }
+
+  if ((data || []).some(row => Number(row.placement) === Number(payload.placement))) {
+    return "This placement is already assigned in this match.";
+  }
+
+  return null;
+}
+
 /* EDIT MATCH RESULT */
 window.editResult = async id => {
   if (!ready()) return;
@@ -1852,6 +1875,7 @@ window.editResult = async id => {
     btn.disabled = true;
     msg(message, "Saving changes...");
     const payload = {
+      tournament_id: result.tournament_id,
       team_id: form.elements.teamId.value,
       match_no: Number(form.elements.matchNo.value),
       map_name: form.elements.map.value.trim(),
@@ -1862,6 +1886,9 @@ window.editResult = async id => {
     };
 
     try {
+      const duplicateError = await validateUniqueMatchResult(payload, id);
+      if (duplicateError) throw new Error(duplicateError);
+
       const { error: updateError } = await db
         .from("match_results")
         .update(payload)
@@ -2045,6 +2072,12 @@ $("#matchForm").addEventListener("submit", async e => {
     placement_points: Number(fd.get("placementPoints")),
     player_kills
   };
+
+  const duplicateError = await validateUniqueMatchResult(payload);
+  if (duplicateError) {
+    msg($("#matchMsg"), duplicateError, true);
+    return;
+  }
 
   const { error } = await db
     .from("match_results")
