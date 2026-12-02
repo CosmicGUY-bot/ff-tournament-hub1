@@ -26,6 +26,7 @@ let profileResultsCache = [];
 let activeTournament = null;
 let selectedTournamentId = null;
 let tournamentsCache = [];
+let scheduleCache = [];
 
 let settings = {
   entry_fee: 0,
@@ -287,6 +288,8 @@ async function loadPublic() {
   }
 
   const tournamentId = activeTournament.id;
+
+  await loadPublicSchedule(tournamentId);
 
   const [t, r, allT, allR] = await Promise.all([
     db.from("teams").select("id,team_name,logo_url,players,status,tournament_id,created_at")
@@ -667,6 +670,7 @@ $$(".admin-tabs button").forEach(b => {
     $$(".admin-tab").forEach(x => x.classList.add("hidden"));
     $("#" + b.dataset.tab).classList.remove("hidden");
     if (b.dataset.tab === "deletedResultsTab") loadDeletedResults();
+    if (b.dataset.tab === "scheduleTab") loadAdminSchedule();
   };
 });
 
@@ -1160,6 +1164,30 @@ async function loadAdmin() {
   }
 }
 
+/* TOURNAMENT MATCH SCHEDULE */
+function formatScheduleDate(value) { return new Date(value).toLocaleString('en-BD', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Dhaka' }) + ' (BDT)'; }
+async function loadPublicSchedule(tournamentId) {
+ const host = $('#publicMatchSchedule'); if (!host) return;
+ const { data, error } = await db.from('tournament_match_schedule').select('id,match_no,map_name,scheduled_at,notes,status').eq('tournament_id', tournamentId).eq('status','published').order('scheduled_at');
+ if (error) { host.textContent = 'Schedule could not be loaded.'; console.error(error.message); return; }
+ host.innerHTML = (data || []).length ? data.map(x => '<div class="admin-row"><div><b>Match ' + Number(x.match_no) + ' • ' + esc(x.map_name) + '</b><small>' + esc(formatScheduleDate(x.scheduled_at)) + (x.notes ? ' • ' + esc(x.notes) : '') + '</small></div><span class="muted">Scheduled</span></div>').join('') : '<p class="empty">No upcoming matches scheduled yet.</p>';
+}
+window.loadAdminSchedule = async () => {
+ const host = $('#adminScheduleList'); if (!host) return; if (!selectedTournamentId) { host.textContent = 'Select a tournament first.'; return; }
+ const { data, error } = await db.from('tournament_match_schedule').select('*').eq('tournament_id', selectedTournamentId).order('scheduled_at');
+ if (error) { host.textContent = error.message; return; } scheduleCache = data || [];
+ host.innerHTML = scheduleCache.length ? scheduleCache.map(x => '<div class="admin-row"><div><b>Match ' + Number(x.match_no) + ' • ' + esc(x.map_name) + '</b><small>' + esc(formatScheduleDate(x.scheduled_at)) + ' • ' + x.status + (x.notes ? ' • ' + esc(x.notes) : '') + '</small></div><div class="admin-actions"><button class="btn btn-outline mini" onclick="editScheduledMatch(\'' + x.id + '\')">Edit</button><button class="btn btn-outline mini danger" onclick="deleteScheduledMatch(\'' + x.id + '\')">Delete</button></div></div>').join('') : '<p class="empty">No matches scheduled for this tournament.</p>';
+};
+$('#scheduleForm')?.addEventListener('submit', async e => {
+ e.preventDefault(); if (!ready() || !selectedTournamentId) return; const f=e.currentTarget, fd=new FormData(f), d=String(fd.get('scheduledAt')||'');
+ const p=d.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/); if(!p){msg($('#scheduleMsg'),'Choose a valid date and time.',true);return;}
+ const stamp=new Date(Date.UTC(+p[1],+p[2]-1,+p[3],+p[4]-6,+p[5])).toISOString();
+ const payload={tournament_id:selectedTournamentId,match_no:Number(fd.get('matchNo')),map_name:String(fd.get('mapName')||'').trim(),scheduled_at:stamp,notes:String(fd.get('notes')||'').trim()||null,status:'published'};
+ if(!Number.isInteger(payload.match_no)||payload.match_no<1||!payload.map_name){msg($('#scheduleMsg'),'Enter a valid match number and map.',true);return;}
+ const {error}=await db.from('tournament_match_schedule').insert(payload); if(error){msg($('#scheduleMsg'),error.message,true);return;} f.reset();msg($('#scheduleMsg'),'Match schedule published.');await loadAdminSchedule();if(activeTournament?.id===selectedTournamentId)await loadPublicSchedule(selectedTournamentId);
+});
+window.editScheduledMatch=async id=>{const x=scheduleCache.find(v=>v.id===id);if(!x)return;const n=prompt('Match number:',String(x.match_no));if(n===null)return;const m=prompt('Map name:',x.map_name);if(m===null)return;const current=new Date(x.scheduled_at).toLocaleString('sv-SE',{timeZone:'Asia/Dhaka'}).replace(' ','T').slice(0,16);const d=prompt('Date & time (YYYY-MM-DDTHH:MM, Bangladesh time):',current);if(d===null)return;const notes=prompt('Notes:',x.notes||'');if(notes===null)return;const p=d.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/);if(!Number.isInteger(+n)||+n<1||!m.trim()||!p){alert('Invalid schedule details.');return;}const stamp=new Date(Date.UTC(+p[1],+p[2]-1,+p[3],+p[4]-6,+p[5])).toISOString();const {error}=await db.from('tournament_match_schedule').update({match_no:+n,map_name:m.trim(),scheduled_at:stamp,notes:notes.trim()||null}).eq('id',id);if(error){alert(error.message);return;}await loadAdminSchedule();if(activeTournament?.id===selectedTournamentId)await loadPublicSchedule(selectedTournamentId);};
+window.deleteScheduledMatch=async id=>{if(!confirm('Delete this scheduled match?'))return;const {error}=await db.from('tournament_match_schedule').delete().eq('id',id);if(error){alert(error.message);return;}await loadAdminSchedule();if(activeTournament?.id===selectedTournamentId)await loadPublicSchedule(selectedTournamentId);};
 /* PAYMENT VERIFICATION */
 
 window.verifyPayment = async (id, status) => {
