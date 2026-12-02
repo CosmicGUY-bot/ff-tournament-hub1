@@ -86,7 +86,10 @@
       <p class="empty">Loading tournaments…</p>
     </div>
   </section>
-
+  <section class="section" id="match-schedule">
+    <div class="section-head"><div><p class="eyebrow">UPCOMING BATTLES</p><h2>Match Schedule</h2></div><span class="section-note">All times are Bangladesh time (UTC+6)</span></div>
+    <div id="publicMatchSchedule" class="card admin-list"><p class="empty">Choose an active tournament to view its schedule.</p></div>
+  </section>
   <!-- TEAM REGISTRATION -->
 
   <section class="section" id="register">
@@ -401,8 +404,18 @@
         <div id="tournamentManagement">Loading tournaments…</div>
       </div>
 
+      <div id="scheduleTab" class="admin-tab hidden">
+        <h3>Create Match Schedule</h3><p class="muted">For the currently selected tournament. Time is Bangladesh time.</p>
+        <form id="scheduleForm" class="form-grid compact">
+          <label>Match number<input name="matchNo" type="number" min="1" required></label>
+          <label>Map<select name="mapName" required><option>Bermuda</option><option>Purgatory</option><option>Kalahari</option><option>Alpine</option><option>NexTerra</option><option>Solara</option></select></label>
+          <label class="full">Date & time (Bangladesh time)<input name="scheduledAt" type="datetime-local" required></label>
+          <label class="full">Notes (optional)<input name="notes" maxlength="250" placeholder="Lobby details or announcement"></label>
+          <div class="full"><button class="btn" type="submit">Publish Schedule</button><p id="scheduleMsg" class="form-msg"></p></div>
+        </form>
+        <h3 class="subhead">Scheduled Matches</h3><div id="adminScheduleList" class="admin-list">Open this tab to load schedule.</div>
+      </div>
       <!-- MATCH RESULT TAB -->
-
       <div id="matchTab" class="admin-tab hidden">
 
         <h3>Enter match result</h3>
