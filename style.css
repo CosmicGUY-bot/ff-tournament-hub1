@@ -581,3 +581,19 @@ footer>span:first-child{color:var(--accent)}
 @keyframes adminFadeIn{from{opacity:0}to{opacity:1}}
 @keyframes adminPopIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:520px){.admin-confirm-dialog{padding:21px}.admin-confirm-actions{flex-direction:column-reverse}.admin-confirm-actions button{width:100%}.admin-toast-host{top:10px;right:10px}}
+
+/* SINGLE EVENT MANAGER WORKFLOW */
+.event-manager-tab-btn{font-weight:900!important;background:linear-gradient(115deg,#c7ff3d,#e4ff9a)!important;color:#101b19!important;border-color:transparent!important}
+.event-manager-intro{padding:18px 18px 15px;margin-bottom:17px;border:1px solid #34465f;border-radius:16px;background:linear-gradient(135deg,#17243a,#101a2a)}
+.event-manager-intro .eyebrow{margin:0 0 6px;color:#c7ff3d;font-size:10px;font-weight:900;letter-spacing:1.8px}
+.event-manager-intro h3{margin:0 0 5px;font-size:22px}
+.event-manager-intro>p.muted{margin:0;font-size:12px;line-height:1.6}
+.event-manager-steps{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:15px}
+.event-manager-steps span{display:flex;align-items:center;gap:7px;padding:8px 11px;border:1px solid #3a4d67;border-radius:10px;background:#0c1727;color:#e9f0fc;font-size:11px;font-weight:750}
+.event-manager-steps b{color:#c7ff3d;font-size:10px}
+.event-manager-steps i{color:#8191a9;font-style:normal}
+.event-manager-section{display:block;margin:0 0 18px;padding:16px;border:1px solid #30425b;border-radius:15px;background:linear-gradient(145deg,#111e30,#0d1726)}
+.event-manager-section>h3:first-child{margin-top:0}
+.event-manager-section .card{background:#17243a}
+.event-manager-section .subhead{margin-top:22px;padding-top:15px;border-top:1px solid #2b3d55}
+@media(max-width:560px){.event-manager-section{padding:12px}.event-manager-steps{gap:6px}.event-manager-steps span{font-size:10px}.event-manager-steps i{display:none}}
