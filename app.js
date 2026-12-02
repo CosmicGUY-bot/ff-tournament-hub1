@@ -1202,9 +1202,14 @@ window.setMatchResultsPublished = async (matchNo, mapName, publish) => {
     .update({ is_published: publish })
     .eq("tournament_id", selectedTournamentId)
     .eq("match_no", Number(matchNo))
-    .eq("map_name", mapName);
+    .eq("map_name", mapName)
+    .select("id");
   if (error) {
     alert("Could not " + action + " match results: " + error.message);
+    return;
+  }
+  if (!data || !data.length) {
+    alert("No results were updated. Check admin permissions and try again.");
     return;
   }
   await loadAdmin();
