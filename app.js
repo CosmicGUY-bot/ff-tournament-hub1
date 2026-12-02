@@ -119,7 +119,7 @@ function askConfirmation(message, options = {}) {
     modal.querySelector(".admin-confirm-copy").textContent = String(message ?? "");
     modal.querySelector(".admin-confirm-accept").textContent = options.confirmText || "Confirm";
     modal.querySelector(".admin-confirm-accept").classList.toggle("danger", danger);
-    const finish = value => { modal.remove(); resolve(value); };
+    const finish = value => { document.removeEventListener("keydown", onKey); modal.remove(); resolve(value); };
     modal.querySelector(".admin-confirm-cancel").onclick = () => finish(false);
     modal.querySelector(".admin-confirm-accept").onclick = () => finish(true);
     modal.addEventListener("click", event => { if (event.target === modal) finish(false); });
