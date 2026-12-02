@@ -539,3 +539,14 @@ footer>span:first-child{color:var(--accent)}
 .live-empty{padding:22px}.live-match-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px}.live-match-heading h3{font:800 27px 'Barlow Condensed';margin:5px 0}.live-status{font-size:10px;font-weight:900;letter-spacing:1.3px;color:var(--muted)}.live-status.is-live{color:#ff6685}
 .live-video{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:12px;background:#05080e;margin:12px 0}.live-video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}.live-link-row{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 5px}
 @media(max-width:760px){.live-match-card{padding:13px}.live-match-heading h3{font-size:23px}.live-link-row .btn{flex:1;text-align:center}}
+
+
+/* Tournament-wide LIVE broadcast and multi-map live controls */
+.tournament-live-banner{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center;padding:22px;margin:0 0 18px;border:1px solid #c7ff3d88;border-radius:10px;background:linear-gradient(120deg,#1a2a1c,#111927)}
+.tournament-live-banner h3{margin:8px 0 4px;font:800 28px 'Barlow Condensed';color:#f4f7fb}
+.tournament-live-banner p{margin:0;color:#b9c4d4;font-size:12px}
+.tournament-live-video{grid-column:1/-1}
+.tournament-broadcast-control{display:grid;gap:9px;margin:16px 0;padding:14px;border:1px solid #3a4a35;border-radius:7px;background:#111a18}
+.tournament-broadcast-control input{width:100%;max-width:560px;background:#0e1420;border:1px solid #344057;border-radius:5px;color:#fff;padding:11px;font:12px Inter}
+.tournament-broadcast-control .live-status{width:max-content}
+@media(max-width:620px){.tournament-live-banner{grid-template-columns:1fr}.tournament-live-banner .btn{width:max-content}}
