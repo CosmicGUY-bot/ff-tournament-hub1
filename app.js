@@ -928,17 +928,17 @@ function openTournamentEditor(tournament = null) {
         result = await db.from("tournaments").insert({...payload, is_active:false}).select("id").single();
         if (result.error) throw result.error;
         selectedTournamentId = result.data.id;
-        if (addSchedule) {
-          const rowsToInsert = scheduleRows.map(row => ({ ...row, tournament_id: selectedTournamentId }));
-          const scheduleResult = await db.from("tournament_match_schedule").insert(rowsToInsert);
-          if (scheduleResult.error) {
-            console.error("Tournament created, optional schedule failed:", scheduleResult.error.message);
-            close();
-            await loadAdmin();
-            await loadAdminSchedule();
-            alert("Tournament created successfully, but the optional schedule could not be saved: " + scheduleResult.error.message + ". You can add it later from Schedule.");
-            return;
-          }
+      }
+      if (addSchedule) {
+        const rowsToInsert = scheduleRows.map(row => ({ ...row, tournament_id: editing ? tournament.id : selectedTournamentId }));
+        const scheduleResult = await db.from("tournament_match_schedule").insert(rowsToInsert);
+        if (scheduleResult.error) {
+          console.error("Tournament saved, optional schedule failed:", scheduleResult.error.message);
+          close();
+          await loadAdmin();
+          await loadAdminSchedule();
+          alert("Tournament saved successfully, but the optional schedule could not be saved: " + scheduleResult.error.message + ". You can add it later from Schedule.");
+          return;
         }
       }
       close();
