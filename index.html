@@ -381,6 +381,7 @@
         <button data-tab="rejectedTab">Rejected Teams</button>
         <button data-tab="tournamentsTab">Tournaments</button>
         <button data-tab="matchTab">Add match result</button>
+        <button data-tab="deletedResultsTab">Deleted Results</button>
         <button data-tab="settingsTab">Settings</button>
       </div>
 
@@ -460,6 +461,13 @@
 
         <h3 class="subhead">Recent results</h3>
         <div id="adminResults" class="admin-list"></div>
+      </div>
+
+      <!-- DELETED RESULTS TAB -->
+      <div id="deletedResultsTab" class="admin-tab hidden">
+        <h3>Deleted Match Results</h3>
+        <p class="muted">Deleted results are kept here so an admin can restore them.</p>
+        <div id="deletedResultsList" class="admin-list">Open this tab to load deleted results.</div>
       </div>
 
       <!-- SETTINGS TAB -->
