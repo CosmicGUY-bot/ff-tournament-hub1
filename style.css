@@ -437,3 +437,98 @@ footer>span:first-child{font-weight:800;letter-spacing:1.5px;color:var(--accent)
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
+
+
+/* NEXT GEN PALETTE POLISH — NAVY + SIGNATURE LIME */
+:root{
+  --bg:#080d18;
+  --panel:#111a2b;
+  --panel2:#19253a;
+  --line:#293954;
+  --text:#f4f6fb;
+  --muted:#9eabc0;
+  --accent:#c7ff3d;
+  --accent2:#8b7cff;
+  --red:#ff6685;
+  color-scheme:dark;
+}
+body{
+  background:
+    radial-gradient(ellipse at 12% 0%,rgba(199,255,61,.045),transparent 34rem),
+    radial-gradient(ellipse at 92% 18%,rgba(139,124,255,.075),transparent 32rem),
+    var(--bg);
+}
+.topbar{background:rgba(7,12,23,.94);border-bottom-color:rgba(139,124,255,.18)}
+.brand-mark{
+  background:linear-gradient(135deg,#c7ff3d,#e2ff91);
+  color:#111827;
+  box-shadow:0 0 22px rgba(199,255,61,.14);
+}
+nav a:hover{color:var(--accent)}
+.hero{
+  background:
+    linear-gradient(90deg,rgba(8,13,24,.97),rgba(8,13,24,.78)),
+    radial-gradient(ellipse at 78% 42%,rgba(199,255,61,.12),transparent 40%),
+    radial-gradient(ellipse at 88% 80%,rgba(139,124,255,.15),transparent 35%),
+    #0b1424;
+  border-bottom-color:rgba(199,255,61,.12);
+}
+.hero:after{opacity:.10}
+.hero h1 span{
+  background:linear-gradient(90deg,#c7ff3d 0%,#e4ff9b 72%,#b4aaff 100%);
+  background-clip:text;
+  -webkit-background-clip:text;
+}
+.eyebrow,.tournament-status,.tournament-open{color:var(--accent)}
+.hero-panel{border-color:rgba(139,124,255,.3)}
+.panel-line{
+  background:linear-gradient(90deg,var(--accent),var(--accent2));
+  box-shadow:0 0 18px rgba(199,255,61,.2);
+}
+.btn{
+  background:linear-gradient(110deg,#c7ff3d,#e2ff91);
+  color:#111827;
+  box-shadow:0 7px 22px rgba(199,255,61,.10);
+}
+.btn:hover{
+  background:linear-gradient(110deg,#d8ff75,#efffc4);
+  box-shadow:0 10px 26px rgba(199,255,61,.16);
+}
+.btn-outline{background:rgba(18,29,47,.45);color:#e8f1ff;border-color:#46536d}
+.btn-outline:hover{background:rgba(199,255,61,.06);border-color:var(--accent);color:var(--accent)}
+.card,.tournament-card,.profile-card,.player-profile-card,.team-profile-card{
+  background:linear-gradient(145deg,rgba(17,27,45,.97),rgba(13,21,37,.99));
+  border-color:var(--line);
+}
+.tournament-card:hover,.tournament-card.selected{
+  border-color:rgba(199,255,61,.7);
+  background:linear-gradient(145deg,#1b2b35,#121e31);
+  box-shadow:0 12px 30px rgba(199,255,61,.055);
+}
+.profile-card:hover,.player-profile-card:hover,.team-profile-card:hover{
+  border-color:rgba(199,255,61,.65);
+  background:#18283a;
+  box-shadow:0 12px 30px rgba(199,255,61,.05);
+}
+.profile-card-stats span{
+  color:var(--accent);
+  background:rgba(199,255,61,.075);
+  border-color:rgba(199,255,61,.2);
+}
+td:first-child,.table-profile-link{color:var(--accent)}
+tbody tr:hover td{background:rgba(199,255,61,.025)}
+input:focus,select:focus,textarea:focus{
+  border-color:var(--accent)!important;
+  box-shadow:0 0 0 3px rgba(199,255,61,.09)!important;
+}
+.admin-tabs button:hover,.admin-tabs button.active{
+  color:var(--accent);
+  border-color:rgba(199,255,61,.48);
+  background:rgba(199,255,61,.065);
+}
+footer>span:first-child{color:var(--accent)}
+::selection{background:rgba(199,255,61,.25);color:#fff}
+:focus-visible{outline-color:var(--accent)}
+@media(prefers-reduced-motion:no-preference){
+  .btn,.tournament-card,.profile-card,.player-profile-card,.team-profile-card{transition:transform .18s ease,border-color .18s ease,background .18s ease,box-shadow .18s ease}
+}
