@@ -611,3 +611,6 @@ footer>span:first-child{color:var(--accent)}
 .tournament-editor-actions{display:flex;gap:10px;flex-wrap:wrap}
 .tournament-editor-dialog .form-msg{grid-column:1/-1}
 @media(max-width:560px){.tournament-editor-dialog{padding:20px 16px}.tournament-editor-dialog .form-grid{grid-template-columns:1fr}.tournament-editor-actions{flex-direction:column}.tournament-editor-actions button{width:100%}}
+
+
+.tournament-type-tag{display:inline-flex;align-self:flex-start;width:max-content;padding:5px 9px;border:1px solid #526078;border-radius:999px;color:#b9c5d8;font-size:9px;font-weight:900;letter-spacing:1px}.tournament-type-tag.is-live-type{border-color:#ff526b88;background:#ff526b14;color:#ff7185}
