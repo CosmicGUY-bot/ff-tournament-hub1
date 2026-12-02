@@ -808,16 +808,13 @@ function openTournamentEditor(tournament = null) {
             ${tournament?.map_name && String(tournament.map_name).split(",").map(x=>x.trim()).filter(x=>x && !["Bermuda","Purgatory","Kalahari","Alpine","NexTerra","Solara"].includes(x)).map(mapName=>`<label class="check map-choice"><input type="checkbox" name="tournamentMaps" value="${esc(mapName)}" checked> ${esc(mapName)}</label>`).join("")}
           </div>
         </div>
-        ${!editing ? `
         <div class="full tournament-optional-schedule">
-          <label class="check"><input type="checkbox" name="addSchedule" id="tournamentAddSchedule"> Add match schedule now (optional)</label>
-          <div id="tournamentScheduleFields" class="form-grid compact full" hidden>
-            <label>First Match Number<input name="scheduleMatchNo" type="number" min="1" step="1" placeholder="e.g. 1"></label>
-            <label>Date & time (Bangladesh time)<input name="scheduleAt" type="datetime-local"></label>
-            <label class="full">Schedule Notes (optional)<input name="scheduleNotes" maxlength="250" placeholder="Match details / announcement"></label>
-            <small class="muted full">Selected tournament maps will each get a schedule entry. You can also add schedules later.</small>
-          </div>
-        </div>` : ""}
+          <h3>Match Schedule <small class="muted">(Optional)</small></h3>
+          <p class="muted small">সময় না দিলেও Tournament তৈরি হবে। সময় দিলে নির্বাচিত প্রতিটি map-এর জন্য schedule তৈরি হবে।</p>
+          <label>First Match Number<input name="scheduleMatchNo" type="number" min="1" step="1" placeholder="e.g. 1"></label>
+          <label>Date & time (Bangladesh time)<input name="scheduleAt" type="datetime-local"></label>
+          <label class="full">Schedule Notes (optional)<input name="scheduleNotes" maxlength="250" placeholder="Match details / announcement"></label>
+        </div>
         <label>Total Slots<input name="slots" type="number" min="1" step="1" required value="${value("total_slots",48)}"></label>
         <label>bKash Number<input name="bkash" value="${value("bkash_number")}" placeholder="01XXXXXXXXX"></label>
         <label class="full">Tournament Type
@@ -838,10 +835,6 @@ function openTournamentEditor(tournament = null) {
   document.body.appendChild(overlay);
   const close = () => overlay.remove();
   overlay.querySelector(".tournament-editor-close").addEventListener("click", close);
-  const scheduleToggle = overlay.querySelector("#tournamentAddSchedule");
-  if (scheduleToggle) scheduleToggle.addEventListener("change", () => {
-    overlay.querySelector("#tournamentScheduleFields").hidden = !scheduleToggle.checked;
-  });
   overlay.querySelector(".tournament-editor-cancel").addEventListener("click", close);
   overlay.addEventListener("click", e => { if (e.target === overlay) close(); });
   overlay.querySelector("#tournamentEditorForm").addEventListener("submit", async e => {
@@ -851,21 +844,21 @@ function openTournamentEditor(tournament = null) {
     const fee = Number(fd.get("fee")), slots = Number(fd.get("slots"));
     const name = String(fd.get("name") || "").trim();
     const selectedMaps = [...form.querySelectorAll('input[name="tournamentMaps"]:checked')].map(x => x.value);
-    const addSchedule = !editing && fd.get("addSchedule") === "on";
-    const scheduleMatchNo = Number(fd.get("scheduleMatchNo"));
     const scheduleAt = String(fd.get("scheduleAt") || "");
+    const scheduleMatchNo = Number(fd.get("scheduleMatchNo"));
+    const addSchedule = !editing && Boolean(scheduleAt || fd.get("scheduleMatchNo"));
     const msgBox = form.querySelector("#tournamentEditorMsg");
     if (!name || !Number.isFinite(fee) || fee < 0 || !Number.isInteger(slots) || slots < 1 || !selectedMaps.length) {
       msg(msgBox, "Check the tournament name, entry fee, slots and select at least one map.", true);
       return;
     }
     if (addSchedule && ((!Number.isInteger(scheduleMatchNo) || scheduleMatchNo < 1) || !scheduleAt)) {
-      msg(msgBox, "For an optional schedule, enter both a valid match number and date/time, or untick the schedule option.", true);
+      msg(msgBox, "Schedule দিতে চাইলে Match Number এবং Date/Time দুটোই পূরণ করো; না চাইলে দুটোই খালি রাখো।", true);
       return;
     }
     let scheduleStamp = null;
     if (addSchedule) {
-      const parts = scheduleAt.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/);
+      const parts = scheduleAt.match(/^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2})$/);
       if (!parts) { msg(msgBox, "Choose a valid schedule date and time.", true); return; }
       scheduleStamp = new Date(Date.UTC(+parts[1], +parts[2]-1, +parts[3], +parts[4]-6, +parts[5])).toISOString();
     }
@@ -1537,40 +1530,17 @@ async function loadPublicSchedule(tournamentId) {
  host.innerHTML = (data || []).length ? data.map(x => '<div class="admin-row"><div><b>Match ' + Number(x.match_no) + ' • ' + esc(x.map_name) + '</b><small>' + esc(formatScheduleDate(x.scheduled_at)) + (x.notes ? ' • ' + esc(x.notes) : '') + '</small></div><span class="muted">' + (x.status === 'completed' ? 'Completed' : 'Scheduled') + '</span></div>').join('') : '<p class="empty">No upcoming matches scheduled yet.</p>';
 }
 window.loadAdminSchedule = async () => {
- const host = $('#adminScheduleList'); if (!host) return; if (!selectedTournamentId) { host.textContent = 'Select a tournament first.'; return; }
- const { data, error } = await db.from('tournament_match_schedule').select('*').eq('tournament_id', selectedTournamentId).order('scheduled_at');
- if (error) { host.textContent = error.message; return; } scheduleCache = data || [];
- const fixtureSelect = $('#resultFixtureSelect');
- if (fixtureSelect) {
-  const previous = fixtureSelect.value;
-  fixtureSelect.innerHTML = '<option value="">Manual entry (no fixture)</option>' + scheduleCache.filter(x => x.status === 'published').map(x => '<option value="' + x.id + '">Match ' + Number(x.match_no) + ' • ' + esc(x.map_name) + ' • ' + esc(formatScheduleDate(x.scheduled_at)) + '</option>').join('');
-  if (scheduleCache.some(x => x.id === previous && x.status === 'published')) fixtureSelect.value = previous;
+ if (!selectedTournamentId) { scheduleCache=[]; return; }
+ const {data,error}=await db.from('tournament_match_schedule').select('*').eq('tournament_id',selectedTournamentId).order('scheduled_at');
+ if(error){console.error(error.message);return;}
+ scheduleCache=data||[];
+ const fixtureSelect=$('#resultFixtureSelect');
+ if(fixtureSelect){
+  const previous=fixtureSelect.value;
+  fixtureSelect.innerHTML='<option value="">Manual entry (no fixture)</option>'+scheduleCache.filter(x=>x.status==='published').map(x=>'<option value="'+x.id+'">Match '+Number(x.match_no)+' • '+esc(x.map_name)+' • '+esc(formatScheduleDate(x.scheduled_at))+'</option>').join('');
+  if(scheduleCache.some(x=>x.id===previous&&x.status==='published'))fixtureSelect.value=previous;
  }
- host.innerHTML = scheduleCache.length ? scheduleCache.map(x => '<div class="admin-row"><div><b>Match ' + Number(x.match_no) + ' • ' + esc(x.map_name) + '</b><small>' + esc(formatScheduleDate(x.scheduled_at)) + ' • ' + x.status + (x.notes ? ' • ' + esc(x.notes) : '') + '</small></div><div class="admin-actions"><button class="btn btn-outline mini" onclick="editScheduledMatch(\'' + x.id + '\')">Edit</button><button class="btn btn-outline mini danger" onclick="deleteScheduledMatch(\'' + x.id + '\')">Delete</button></div></div>').join('') : '<p class="empty">No matches scheduled for this tournament.</p>';
 };
-$('#scheduleForm')?.addEventListener('submit', async e => {
- e.preventDefault();
- if (!ready() || !selectedTournamentId) return;
- const f=e.currentTarget, fd=new FormData(f), d=String(fd.get('scheduledAt')||'');
- const p=d.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/);
- if(!p){msg($('#scheduleMsg'),'Choose a valid date and time.',true);return;}
- const stamp=new Date(Date.UTC(+p[1],+p[2]-1,+p[3],+p[4]-6,+p[5])).toISOString();
- const matchNo=Number(fd.get('matchNo'));
- const mapNames=fd.getAll('mapNames').map(x=>String(x).trim()).filter(Boolean);
- if(!Number.isInteger(matchNo)||matchNo<1||!mapNames.length){msg($('#scheduleMsg'),'Enter a valid match number and select at least one map.',true);return;}
- if(new Set(mapNames).size!==mapNames.length){msg($('#scheduleMsg'),'A map can only be selected once.',true);return;}
- const existing=scheduleCache.filter(x=>Number(x.match_no)===matchNo).map(x=>x.map_name);
- const duplicates=mapNames.filter(x=>existing.includes(x));
- if(duplicates.length){msg($('#scheduleMsg'),'Already scheduled for Match '+matchNo+': '+duplicates.join(', '),true);return;}
- const payload=mapNames.map(map_name=>({tournament_id:selectedTournamentId,match_no:matchNo,map_name,scheduled_at:stamp,notes:String(fd.get('notes')||'').trim()||null,status:'published'}));
- const {error}=await db.from('tournament_match_schedule').insert(payload);
- if(error){msg($('#scheduleMsg'),error.message,true);return;}
- f.reset();msg($('#scheduleMsg'),mapNames.length+' map schedule(s) published for Match '+matchNo+'.');
- await loadAdminSchedule();
- if(activeTournament?.id===selectedTournamentId)await loadPublicSchedule(selectedTournamentId);
-});
-window.editScheduledMatch=async id=>{const x=scheduleCache.find(v=>v.id===id);if(!x)return;if(x.status==="completed"){alert("This fixture already has a saved result. Delete the result before changing fixture details.");return;}const n=prompt('Match number:',String(x.match_no));if(n===null)return;const m=prompt('Map name:',x.map_name);if(m===null)return;const current=new Date(x.scheduled_at).toLocaleString('sv-SE',{timeZone:'Asia/Dhaka'}).replace(' ','T').slice(0,16);const d=prompt('Date & time (YYYY-MM-DDTHH:MM, Bangladesh time):',current);if(d===null)return;const notes=prompt('Notes:',x.notes||'');if(notes===null)return;const p=d.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/);if(!Number.isInteger(+n)||+n<1||!m.trim()||!p){alert('Invalid schedule details.');return;}const stamp=new Date(Date.UTC(+p[1],+p[2]-1,+p[3],+p[4]-6,+p[5])).toISOString();const {error}=await db.from('tournament_match_schedule').update({match_no:+n,map_name:m.trim(),scheduled_at:stamp,notes:notes.trim()||null}).eq('id',id);if(error){alert(error.message);return;}await loadAdminSchedule();if(activeTournament?.id===selectedTournamentId)await loadPublicSchedule(selectedTournamentId);};
-window.deleteScheduledMatch=async id=>{if(!await askConfirmation('Delete this scheduled match?'))return;const {error}=await db.from('tournament_match_schedule').delete().eq('id',id);if(error){alert(error.message);return;}await loadAdminSchedule();if(activeTournament?.id===selectedTournamentId)await loadPublicSchedule(selectedTournamentId);};
 /* PAYMENT VERIFICATION */
 
 window.verifyPayment = async (id, status) => {
