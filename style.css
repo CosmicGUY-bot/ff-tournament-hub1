@@ -627,3 +627,13 @@ footer>span:first-child{color:var(--accent)}
 .tournament-prize-details{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}.tournament-prize-details>span{display:flex;flex-direction:column;gap:3px;min-width:105px;padding:8px 11px;border:1px solid rgba(139,164,197,.2);border-radius:9px;background:rgba(8,17,31,.55)}.tournament-prize-details small{font-size:9px;letter-spacing:1px;color:var(--muted,#9eabc0)}.tournament-prize-details b{font-size:14px;color:var(--text,#f4f6ff)}
 
 .tournament-inline-schedule{display:grid;gap:7px;margin-top:10px;padding:10px 12px;border:1px solid rgba(139,164,197,.2);border-radius:9px;background:rgba(8,17,31,.48);text-align:left}.tournament-inline-schedule>small{font-size:9px;letter-spacing:1px;color:var(--muted,#9eabc0);font-weight:800}.tournament-inline-match{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;padding:9px 0;border-top:1px solid rgba(139,164,197,.13);min-width:0}.tournament-inline-match b{font-size:12px;overflow-wrap:normal;word-break:normal;hyphens:none;white-space:normal;min-width:0}.tournament-inline-match>span{font-size:11px;color:var(--text,#f4f6ff);text-align:left;white-space:normal}.tournament-inline-match>small{grid-column:1/-1;color:var(--muted,#9eabc0);font-size:10px}.tournament-no-schedule{font-size:11px;color:var(--muted,#9eabc0)}
+
+
+/* Per-map schedule editor */
+.map-schedule-row{display:grid;gap:10px;padding:13px;margin:9px 0;border:1px solid #354765;border-radius:11px;background:#0d1726}
+.map-schedule-row>strong{color:#c7ff3d;font-size:13px;letter-spacing:.4px}
+.map-schedule-inputs{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}
+.map-schedule-inputs label{display:grid;gap:6px}
+.map-schedule-inputs .map-schedule-note{grid-column:1/-1}
+.map-schedule-inputs input{min-width:0}
+@media(max-width:560px){.map-schedule-inputs{grid-template-columns:1fr}.map-schedule-inputs .map-schedule-note{grid-column:auto}}
