@@ -847,26 +847,53 @@ function openTournamentEditor(tournament = null) {
   document.body.appendChild(overlay);
   const close = () => overlay.remove();
   const mapScheduleHost = overlay.querySelector("#mapScheduleFields");
-  const mapScheduleDraft = {};
+  const createMapScheduleRow = (mapName) => {
+    const row = document.createElement("div");
+    row.className = "map-schedule-row";
+    row.dataset.mapName = mapName;
+    const title = document.createElement("strong");
+    title.textContent = mapName;
+    const inputs = document.createElement("div");
+    inputs.className = "map-schedule-inputs";
+    const makeField = (labelText, className, type, placeholder, maxLength) => {
+      const label = document.createElement("label");
+      label.append(document.createTextNode(labelText));
+      const input = document.createElement("input");
+      input.type = type;
+      input.className = className;
+      if (placeholder) input.placeholder = placeholder;
+      if (type === "number") { input.min = "1"; input.step = "1"; }
+      if (maxLength) input.maxLength = maxLength;
+      label.append(input);
+      return label;
+    };
+    inputs.append(
+      makeField("Match Number", "map-schedule-match", "number", "e.g. 1"),
+      makeField("Date & time", "map-schedule-time", "datetime-local", ""),
+      makeField("Schedule Notes (optional)", "map-schedule-notes", "text", "এই Map-এর জন্য note", 250)
+    );
+    row.append(title, inputs);
+    return row;
+  };
   const renderMapScheduleFields = () => {
-    mapScheduleHost.querySelectorAll(".map-schedule-row").forEach(row => {
-      mapScheduleDraft[row.dataset.mapName] = {
-        match: row.querySelector(".map-schedule-match")?.value || "",
-        time: row.querySelector(".map-schedule-time")?.value || "",
-        notes: row.querySelector(".map-schedule-notes")?.value || ""
-      };
+    const selectedMaps = [...overlay.querySelectorAll('input[name="tournamentMaps"]:checked')].map(input => input.value);
+    const existingRows = new Map(
+      [...mapScheduleHost.querySelectorAll(".map-schedule-row")].map(row => [row.dataset.mapName, row])
+    );
+    const selectedSet = new Set(selectedMaps);
+    existingRows.forEach((row, mapName) => {
+      if (!selectedSet.has(mapName)) row.remove();
     });
-    const maps = [...overlay.querySelectorAll('input[name="tournamentMaps"]:checked')].map(x => x.value);
-    mapScheduleHost.innerHTML = maps.length ? maps.map(mapName => {
-      const draft = mapScheduleDraft[mapName] || {};
-      return '<div class="map-schedule-row" data-map-name="' + esc(mapName) + '">' +
-        '<strong>' + esc(mapName) + '</strong>' +
-        '<div class="map-schedule-inputs">' +
-          '<label>Match Number<input type="number" min="1" step="1" class="map-schedule-match" placeholder="e.g. 1" value="' + esc(draft.match || "") + '"></label>' +
-          '<label>Date & time<input type="datetime-local" class="map-schedule-time" value="' + esc(draft.time || "") + '"></label>' +
-          '<label class="map-schedule-note">Schedule Notes (optional)<input maxlength="250" class="map-schedule-notes" placeholder="এই Map-এর জন্য note" value="' + esc(draft.notes || "") + '"></label>' +
-        '</div></div>';
-    }).join("") : '<p class="muted small">প্রথমে অন্তত একটি Map select করো।</p>';
+    selectedMaps.forEach(mapName => {
+      const row = existingRows.get(mapName) || createMapScheduleRow(mapName);
+      // Re-append moves an existing row without rebuilding its inputs or clearing values.
+      mapScheduleHost.append(row);
+    });
+    if (!selectedMaps.length) {
+      mapScheduleHost.innerHTML = '<p class="muted small">প্রথমে অন্তত একটি Map select করো।</p>';
+    } else {
+      mapScheduleHost.querySelector(".muted.small")?.remove();
+    }
   };
   overlay.querySelectorAll('input[name="tournamentMaps"]').forEach(input => input.addEventListener("change", renderMapScheduleFields));
   renderMapScheduleFields();
