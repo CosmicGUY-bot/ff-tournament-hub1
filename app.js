@@ -1314,7 +1314,7 @@ window.loadTournamentActivity = async () => {
         <small>${esc(item.action.replaceAll("_", " "))} • ${esc(item.actor_email || "System / unknown admin")} • ${esc(when)}</small>
       </div>
     </div>`;
-  }).join("") || '<p class="empty">No activity recorded for this tournament yet. New result changes will appear here.</p>';
+  }).join("") || '<p class="empty">No activity recorded for this tournament yet. New registrations, reviews, schedule and result changes will appear here.</p>';
 };
 
 /* RESULT PUBLISH CONTROL */
