@@ -1066,10 +1066,10 @@ async function loadAdmin() {
         <div class="tournament-broadcast-control">
         <b>Tournament broadcast</b>
         <p class="muted small">Start this when the tournament actually begins. The public website will immediately show a clear LIVE banner.</p>
-        <input id="tournamentLiveUrl" type="url" value="\${esc(currentTournament.live_stream_url || "")}" placeholder="YouTube / Facebook live URL (optional)">
-        \${currentTournament.is_live
-          ? '<button class="btn btn-outline mini danger" onclick="endTournamentLive(\\'' + currentTournament.id + '\\')">End Tournament Live</button><span class="live-status is-live">● LIVE NOW</span>'
-          : '<button class="btn mini" onclick="startTournamentLive(\\'' + currentTournament.id + '\\')">Start Tournament Live</button>'}
+        <input id="tournamentLiveUrl" type="url" value="${esc(currentTournament.live_stream_url || "")}" placeholder="YouTube / Facebook live URL (optional)">
+        ${currentTournament.is_live
+          ? '<button class="btn btn-outline mini danger" onclick="endTournamentLive(\'' + currentTournament.id + '\')">End Tournament Live</button><span class="live-status is-live">● LIVE NOW</span>'
+          : '<button class="btn mini" onclick="startTournamentLive(\'' + currentTournament.id + '\')">Start Tournament Live</button>'}
       </div>
       <p style="margin-top:10px">
           Entry Fee: ৳${Number(currentTournament.entry_fee || 0)}
