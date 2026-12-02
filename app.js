@@ -1082,7 +1082,7 @@ async function loadAdmin() {
               ${t.id === selectedTournamentId ? "selected" : ""}
             >
               ${esc(t.tournament_name)}
-              ${t.is_active ? " (ACTIVE)" : ""}
+              ${t.is_active ? " · ACTIVE" : " · INACTIVE"} · ${new Date(t.created_at).toLocaleDateString("en-GB")} · ${t.id.slice(0,6).toUpperCase()}
             </option>
           `).join("")}
         </select>
