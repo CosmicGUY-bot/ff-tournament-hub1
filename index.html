@@ -410,7 +410,7 @@
         <h3>Create Match Schedule</h3><p class="muted">For the currently selected tournament. Time is Bangladesh time.</p>
         <form id="scheduleForm" class="form-grid compact">
           <label>Match number<input name="matchNo" type="number" min="1" required></label>
-          <label>Map<select name="mapName" required><option>Bermuda</option><option>Purgatory</option><option>Kalahari</option><option>Alpine</option><option>NexTerra</option><option>Solara</option></select></label>
+          <label class="full">Maps (select multiple — use ⌘/Ctrl + click)<select name="mapNames" multiple required size="6"><option value="Bermuda">Bermuda</option><option value="Purgatory">Purgatory</option><option value="Kalahari">Kalahari</option><option value="Alpine">Alpine</option><option value="NexTerra">NexTerra</option><option value="Solara">Solara</option></select></label>
           <label class="full">Date & time (Bangladesh time)<input name="scheduledAt" type="datetime-local" required></label>
           <label class="full">Notes (optional)<input name="notes" maxlength="250" placeholder="Lobby details or announcement"></label>
           <div class="full"><button class="btn" type="submit">Publish Schedule</button><p id="scheduleMsg" class="form-msg"></p></div>
@@ -547,7 +547,7 @@
 <!-- SCRIPTS -->
 
 <script src="config.js"></script>
-<script src="app.js?v=21"></script>
+<script src="app.js?v=22"></script>
 
 </body>
 </html>
