@@ -2566,7 +2566,7 @@ async function loadLiveAdmin(){
  const r=await db.from("match_live_sessions").select("*").eq("tournament_id",selectedTournamentId).order("match_no",{ascending:true}).order("map_name",{ascending:true});
  if(r.error){host.textContent=r.error.message;return;}
  liveSessionsCache=r.data||[];
- host.innerHTML=liveSessionsCache.map(s=>'<div class="admin-row"><div><b>Match '+Number(s.match_no)+' · '+esc(s.map_name)+'</b><small>'+esc(s.live_status.toUpperCase())+' · '+(s.is_public?"Public":"Hidden")+' · '+(s.stream_url?"Stream added":"No stream link")+'</small></div><div class="admin-actions"><button class="btn btn-outline mini" type="button" onclick="editLiveSession(\''+s.id+'\')">Edit</button></div></div>').join("")||'<p class="muted">No live sessions created.</p>';
+ host.innerHTML=liveSessionsCache.map(s=>'<div class="admin-row"><div><b>Match '+Number(s.match_no)+' · '+esc(s.map_name)+'</b><small>'+esc(s.live_status.toUpperCase())+' · '+(s.is_public?"Public":"Hidden")+' · '+(s.stream_url?"Stream added":"No stream link")+'</small></div><div class="admin-actions"><button class="btn btn-outline mini" type="button" onclick="editLiveSession(\''+s.id+'\')">Edit</button><button class="btn btn-outline mini danger" type="button" onclick="clearLiveSession(\'"+s.id+"\')">Clear</button></div></div>').join("")||'<p class="muted">No live sessions created.</p>';
 }
 async function loadTournamentLiveAdmin(){
  const host=$("#tournamentLiveAdminStatus");if(!host)return;
@@ -2582,6 +2582,7 @@ window.editLiveSession=async id=>{
  f.elements.streamUrl.value=d.stream_url||"";f.elements.highlightUrl.value=d.highlight_url||"";f.elements.isPublic.checked=d.is_public;
  f.dataset.editId=id;$("#liveSessionSaveBtn").textContent="Update This Map";
 };
+window.clearLiveSession=async id=>{if(!ready())return;const session=liveSessionsCache.find(x=>x.id===id);if(!session)return;if(!confirm('Clear Match '+session.match_no+' · '+session.map_name+' live session? This removes only this live session, not tournament or match results.'))return;const {error}=await db.from('match_live_sessions').delete().eq('id',id);if(error){alert('Could not clear live session: '+error.message);return;}if($('#liveSessionForm')?.dataset.editId===id)resetLiveSessionForm();await loadLiveAdmin();await loadLiveCenter(activeTournament?.id);};
 window.resetLiveSessionForm=()=>{const f=$("#liveSessionForm");if(!f)return;f.reset();delete f.dataset.editId;$("#liveSessionSaveBtn").textContent="Create Live Sessions";};
 $("#liveSessionForm")?.addEventListener("submit",async e=>{
  e.preventDefault();if(!ready()||!selectedTournamentId)return;
