@@ -87,6 +87,49 @@ async function uploadImage(file, path) {
     .getPublicUrl(name).data.publicUrl;
 }
 
+
+/* POLISHED ADMIN FEEDBACK */
+function showAdminToast(message, type = "info") {
+  let host = document.querySelector("#adminToastHost");
+  if (!host) {
+    host = document.createElement("div");
+    host.id = "adminToastHost";
+    host.className = "admin-toast-host";
+    document.body.appendChild(host);
+  }
+  const toast = document.createElement("div");
+  toast.className = "admin-toast " + (type === "error" ? "is-error" : type === "success" ? "is-success" : "");
+  toast.innerHTML = '<span class="admin-toast-icon">' + (type === "error" ? "!" : type === "success" ? "✓" : "i") + '</span><span class="admin-toast-message"></span><button type="button" aria-label="Dismiss">×</button>';
+  toast.querySelector(".admin-toast-message").textContent = String(message ?? "");
+  toast.querySelector("button").onclick = () => toast.remove();
+  host.appendChild(toast);
+  requestAnimationFrame(() => toast.classList.add("is-visible"));
+  setTimeout(() => { toast.classList.remove("is-visible"); setTimeout(() => toast.remove(), 220); }, 5200);
+}
+window.alert = message => showAdminToast(message, /could not|failed|error|denied|nothing was deleted/i.test(String(message)) ? "error" : "success");
+
+function askConfirmation(message, options = {}) {
+  return new Promise(resolve => {
+    document.querySelector("#adminConfirmModal")?.remove();
+    const modal = document.createElement("div");
+    modal.id = "adminConfirmModal";
+    modal.className = "admin-confirm-overlay";
+    const danger = options.danger !== false;
+    modal.innerHTML = '<section class="admin-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="adminConfirmTitle"><div class="admin-confirm-mark">' + (danger ? "!" : "?") + '</div><p class="admin-confirm-kicker">NEXT GEN · ADMIN ACTION</p><h3 id="adminConfirmTitle">Please confirm</h3><p class="admin-confirm-copy"></p><div class="admin-confirm-actions"><button type="button" class="btn btn-outline admin-confirm-cancel">Cancel</button><button type="button" class="btn admin-confirm-accept"></button></div></section>';
+    modal.querySelector(".admin-confirm-copy").textContent = String(message ?? "");
+    modal.querySelector(".admin-confirm-accept").textContent = options.confirmText || "Confirm";
+    modal.querySelector(".admin-confirm-accept").classList.toggle("danger", danger);
+    const finish = value => { modal.remove(); resolve(value); };
+    modal.querySelector(".admin-confirm-cancel").onclick = () => finish(false);
+    modal.querySelector(".admin-confirm-accept").onclick = () => finish(true);
+    modal.addEventListener("click", event => { if (event.target === modal) finish(false); });
+    const onKey = event => { if (event.key === "Escape") { document.removeEventListener("keydown", onKey); finish(false); } };
+    document.addEventListener("keydown", onKey);
+    document.body.appendChild(modal);
+    modal.querySelector(".admin-confirm-accept").focus();
+  });
+}
+
 /* PLAYER INPUTS */
 
 function playerInputs() {
@@ -870,7 +913,7 @@ window.activateTournament = async id => {
   const tournament = tournamentsCache.find(t => t.id === id);
   if (!tournament) return;
 
-  if (!confirm(`Make "${tournament.tournament_name}" active?`)) return;
+  if (!await askConfirmation(`Make "${tournament.tournament_name}" active?`)) return;
 
   // Activate only this tournament; other active tournaments stay active.
   const { data: activated, error: onError } = await db
@@ -900,7 +943,7 @@ window.deactivateTournament = async id => {
   if (!ready()) return;
   const tournament = tournamentsCache.find(t => t.id === id);
   if (!tournament) return;
-  if (!confirm(`Make "${tournament.tournament_name}" inactive?`)) return;
+  if (!await askConfirmation(`Make "${tournament.tournament_name}" inactive?`)) return;
 
   const { error } = await db.from("tournaments")
     .update({ is_active: false, is_live: false }).eq("id", id);
@@ -920,7 +963,7 @@ window.archiveTournament = async id => {
   if (!ready()) return;
   const t = tournamentsCache.find(x => x.id === id);
   if (!t || t.is_archived) return;
-  if (!confirm('Archive this tournament? It will be hidden publicly; registrations and results remain saved.')) return;
+  if (!await askConfirmation('Archive this tournament? It will be hidden publicly; registrations and results remain saved.')) return;
   const { data, error } = await db.from('tournaments').update({ is_archived: true, is_active: false, is_live: false }).eq('id', id).select('id').maybeSingle();
   if (error || !data) { alert('Archive failed: ' + (error?.message || 'No row updated.')); return; }
   if (selectedTournamentId === id) selectedTournamentId = null;
@@ -930,7 +973,7 @@ window.archiveTournament = async id => {
 window.restoreTournament = async id => {
   if (!ready()) return;
   const t = tournamentsCache.find(x => x.id === id); if (!t || !t.is_archived) return;
-  if (!confirm('Restore this tournament? It will remain inactive until activated.')) return;
+  if (!await askConfirmation('Restore this tournament? It will remain inactive until activated.')) return;
   const { data, error } = await db.from('tournaments').update({ is_archived: false, is_active: false, is_live: false }).eq('id', id).select('id').maybeSingle();
   if (error || !data) { alert('Restore failed: ' + (error?.message || 'No row updated.')); return; }
   selectedTournamentId = id; await loadAdmin(); await loadActiveTournament(); await loadPublic();
@@ -941,7 +984,7 @@ window.deleteTournament = async id => {
   const [teamCheck, resultCheck] = await Promise.all([db.from('teams').select('id').eq('tournament_id', id).limit(1), db.from('match_results').select('id').eq('tournament_id', id).limit(1)]);
   if (teamCheck.error || resultCheck.error) { alert('Could not check tournament history. Nothing was deleted.'); return; }
   if ((teamCheck.data || []).length || (resultCheck.data || []).length) { alert('This tournament has registrations or match results. Archive it instead to preserve its history.'); return; }
-  if (!confirm('Permanently delete this empty tournament? This cannot be undone.')) return;
+  if (!await askConfirmation('Permanently delete this empty tournament? This cannot be undone.')) return;
   const { data, error } = await db.from('tournaments').delete().eq('id', id).select('id').maybeSingle();
   if (error || !data) { alert('Delete failed: ' + (error?.message || 'No row deleted.')); return; }
   if (selectedTournamentId === id) selectedTournamentId = null; await loadAdmin(); await loadActiveTournament(); await loadPublic();
@@ -954,7 +997,7 @@ window.startTournamentLive = async id => {
   const rawUrl = String($("#tournamentLiveUrl")?.value || $("#liveTournamentBroadcastUrl")?.value || "").trim();
   const stream = rawUrl ? safeHttpUrl(rawUrl) : null;
   if (rawUrl && !stream) { alert("Enter a valid http/https live URL."); return; }
-  if (!confirm('Start the public LIVE banner for "' + t.tournament_name + '"?')) return;
+  if (!await askConfirmation('Start the public LIVE banner for "' + t.tournament_name + '"?')) return;
   const { error } = await db.from("tournaments").update({is_live:true,live_stream_url:stream,live_started_at:new Date().toISOString()}).eq("id",id);
   if (error) { alert("Could not start tournament live: " + error.message); return; }
   await loadActiveTournament(); await loadAdmin(); await loadPublic();
@@ -962,7 +1005,7 @@ window.startTournamentLive = async id => {
 window.endTournamentLive = async id => {
   if (!ready()) return;
   const t = tournamentsCache.find(x => x.id === id);
-  if (!t || !confirm('End the public LIVE status for "' + t.tournament_name + '"?')) return;
+  if (!t || !await askConfirmation('End the public LIVE status for "' + t.tournament_name + '"?')) return;
   const { error } = await db.from("tournaments").update({is_live:false}).eq("id",id);
   if (error) { alert("Could not end tournament live: " + error.message); return; }
   await loadActiveTournament(); await loadAdmin(); await loadPublic();
@@ -1369,7 +1412,7 @@ window.loadTournamentActivity = async () => {
 window.setMatchResultsPublished = async (matchNo, mapName, publish) => {
   if (!ready() || !selectedTournamentId) return;
   const action = publish ? "publish" : "unpublish";
-  if (!confirm((publish ? "Publish" : "Unpublish") + " all results for Match " + matchNo + " • " + mapName + "?")) return;
+  if (!await askConfirmation((publish ? "Publish" : "Unpublish") + " all results for Match " + matchNo + " • " + mapName + "?")) return;
   const { data, error } = await db.from("match_results")
     .update({ is_published: publish })
     .eq("tournament_id", selectedTournamentId)
@@ -1393,7 +1436,7 @@ window.setMatchResultsPublished = async (matchNo, mapName, publish) => {
 window.setMatchResultsLocked = async (matchNo, mapName, lock) => {
   if (!ready() || !selectedTournamentId) return;
   const action = lock ? "lock" : "unlock";
-  if (!confirm((lock ? "Lock" : "Unlock") + " all results for Match " + matchNo + " • " + mapName + "?")) return;
+  if (!await askConfirmation((lock ? "Lock" : "Unlock") + " all results for Match " + matchNo + " • " + mapName + "?")) return;
   const { data, error } = await db.from("match_results")
     .update({ is_locked: lock })
     .eq("tournament_id", selectedTournamentId)
@@ -1483,7 +1526,7 @@ $('#scheduleForm')?.addEventListener('submit', async e => {
  if(activeTournament?.id===selectedTournamentId)await loadPublicSchedule(selectedTournamentId);
 });
 window.editScheduledMatch=async id=>{const x=scheduleCache.find(v=>v.id===id);if(!x)return;if(x.status==="completed"){alert("This fixture already has a saved result. Delete the result before changing fixture details.");return;}const n=prompt('Match number:',String(x.match_no));if(n===null)return;const m=prompt('Map name:',x.map_name);if(m===null)return;const current=new Date(x.scheduled_at).toLocaleString('sv-SE',{timeZone:'Asia/Dhaka'}).replace(' ','T').slice(0,16);const d=prompt('Date & time (YYYY-MM-DDTHH:MM, Bangladesh time):',current);if(d===null)return;const notes=prompt('Notes:',x.notes||'');if(notes===null)return;const p=d.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/);if(!Number.isInteger(+n)||+n<1||!m.trim()||!p){alert('Invalid schedule details.');return;}const stamp=new Date(Date.UTC(+p[1],+p[2]-1,+p[3],+p[4]-6,+p[5])).toISOString();const {error}=await db.from('tournament_match_schedule').update({match_no:+n,map_name:m.trim(),scheduled_at:stamp,notes:notes.trim()||null}).eq('id',id);if(error){alert(error.message);return;}await loadAdminSchedule();if(activeTournament?.id===selectedTournamentId)await loadPublicSchedule(selectedTournamentId);};
-window.deleteScheduledMatch=async id=>{if(!confirm('Delete this scheduled match?'))return;const {error}=await db.from('tournament_match_schedule').delete().eq('id',id);if(error){alert(error.message);return;}await loadAdminSchedule();if(activeTournament?.id===selectedTournamentId)await loadPublicSchedule(selectedTournamentId);};
+window.deleteScheduledMatch=async id=>{if(!await askConfirmation('Delete this scheduled match?'))return;const {error}=await db.from('tournament_match_schedule').delete().eq('id',id);if(error){alert(error.message);return;}await loadAdminSchedule();if(activeTournament?.id===selectedTournamentId)await loadPublicSchedule(selectedTournamentId);};
 /* PAYMENT VERIFICATION */
 
 window.verifyPayment = async (id, status) => {
@@ -1491,7 +1534,7 @@ window.verifyPayment = async (id, status) => {
 
   const label = status === "approved" || status === "verified" ? "Verify" : "Reject";
 
-  if (!confirm(`${label} this payment?`)) return;
+  if (!await askConfirmation(`${label} this payment?`)) return;
 
   const dbStatus = status === "verified" ? "approved" : status;
 
@@ -1513,7 +1556,7 @@ window.verifyPayment = async (id, status) => {
 
 window.approveTeam = async id => {
   if (!ready()) return;
-  if (!confirm("Approve this team?")) return;
+  if (!await askConfirmation("Approve this team?")) return;
 
   const { error } = await db
     .from("teams")
@@ -1533,7 +1576,7 @@ window.approveTeam = async id => {
 
 window.rejectTeam = async id => {
   if (!ready()) return;
-  if (!confirm("Reject this team registration?")) return;
+  if (!await askConfirmation("Reject this team registration?")) return;
 
   const { error } = await db
     .from("teams")
@@ -2018,7 +2061,7 @@ window.viewResultHistory = async id => {
       }
 
       const when = new Date(entry.changed_at).toLocaleString();
-      if (!confirm("Restore the result to the version saved before the edit on " + when +
+      if (!await askConfirmation("Restore the result to the version saved before the edit on " + when +
         "? The current result will also be saved in History.")) return;
 
       button.disabled = true;
@@ -2278,7 +2321,7 @@ window.loadDeletedResults = async () => {
 
   target.querySelectorAll(".restore-deleted-result").forEach(button => {
     button.addEventListener("click", async () => {
-      if (!confirm("Restore this deleted match result? It will return to the results list.")) return;
+      if (!await askConfirmation("Restore this deleted match result? It will return to the results list.")) return;
       button.disabled = true;
       button.textContent = "Restoring…";
       const { error: restoreError } = await db.rpc("restore_deleted_match_result", {
@@ -2309,7 +2352,7 @@ window.loadDeletedResults = async () => {
 /* DELETE MATCH RESULT */
 
 window.deleteResult = async id => {
-  if (!confirm("Delete this result?")) return;
+  if (!await askConfirmation("Delete this result?")) return;
 
   const { data: resultToDelete } = await db.from("match_results")
     .select("fixture_id").eq("id", id).maybeSingle();
@@ -2584,22 +2627,37 @@ window.editLiveSession=async id=>{
  f.elements.streamUrl.value=d.stream_url||"";f.elements.highlightUrl.value=d.highlight_url||"";f.elements.isPublic.checked=d.is_public;
  f.dataset.editId=id;$("#liveSessionSaveBtn").textContent="Update This Map";
 };
-window.clearLiveSession=async id=>{if(!ready())return;const session=liveSessionsCache.find(x=>x.id===id);if(!session)return;if(!confirm('Clear Match '+session.match_no+' - '+session.map_name+' live session? This removes only this live session, not tournament or match results.'))return;const result=await db.from('match_live_sessions').delete().eq('id',id).select('id');if(result.error){alert('Could not clear live session: '+result.error.message);return;}if(!result.data||!result.data.length){alert('Nothing was deleted. Check admin permission for this session.');return;}if($('#liveSessionForm')?.dataset.editId===id)resetLiveSessionForm();await loadLiveAdmin();alert('Live session cleared.');};
+window.clearLiveSession=async id=>{if(!ready())return;const session=liveSessionsCache.find(x=>x.id===id);if(!session)return;if(!await askConfirmation('Clear Match '+session.match_no+' - '+session.map_name+' live session? This removes only this live session, not tournament or match results.'))return;const result=await db.from('match_live_sessions').delete().eq('id',id).select('id');if(result.error){alert('Could not clear live session: '+result.error.message);return;}if(!result.data||!result.data.length){alert('Nothing was deleted. Check admin permission for this session.');return;}if($('#liveSessionForm')?.dataset.editId===id)resetLiveSessionForm();await loadLiveAdmin();alert('Live session cleared.');};
 window.resetLiveSessionForm=()=>{const f=$("#liveSessionForm");if(!f)return;f.reset();delete f.dataset.editId;$("#liveSessionSaveBtn").textContent="Create Live Sessions";};
 $("#liveSessionForm")?.addEventListener("submit",async e=>{
- e.preventDefault();if(!ready()||!selectedTournamentId)return;
- const f=e.currentTarget,fd=new FormData(f),n=Number(fd.get("matchNo")),maps=fd.getAll("mapNames").map(x=>String(x).trim()).filter(Boolean);
+ e.preventDefault();if(!ready())return;
+ const f=e.currentTarget,fd=new FormData(f),targetTournamentId=selectedTournamentId,n=Number(fd.get("matchNo")),maps=fd.getAll("mapNames").map(x=>String(x).trim()).filter(Boolean);
+ if(!targetTournamentId){msg($("#liveSessionMsg"),"Select a tournament in the Tournaments tab first.",true);return;}
+ const selected=tournamentsCache.find(t=>t.id===targetTournamentId);
+ if(!selected){msg($("#liveSessionMsg"),"Selected tournament could not be verified. Re-select it and try again.",true);return;}
  const stream=safeHttpUrl(fd.get("streamUrl")),highlight=safeHttpUrl(fd.get("highlightUrl"));
  if(!Number.isInteger(n)||n<1||!maps.length){msg($("#liveSessionMsg"),"Enter a valid match number and select at least one map.",true);return;}
  if(f.dataset.editId&&maps.length!==1){msg($("#liveSessionMsg"),"When editing, select exactly one map.",true);return;}
  if((fd.get("streamUrl")&&!stream)||(fd.get("highlightUrl")&&!highlight)){msg($("#liveSessionMsg"),"Use a valid http/https URL.",true);return;}
  const user=(await db.auth.getUser()).data.user,status=String(fd.get("liveStatus")||"upcoming"),now=new Date().toISOString();
- const common={tournament_id:selectedTournamentId,match_no:n,live_status:status,stream_url:stream||null,highlight_url:highlight||null,is_public:fd.get("isPublic")==="on",updated_by:user?.id||null,updated_at:now,started_at:status==="live"?now:null,completed_at:status==="completed"?now:null};
- let r;
- if(f.dataset.editId)r=await db.from("match_live_sessions").update({...common,map_name:maps[0]}).eq("id",f.dataset.editId);
- else r=await db.from("match_live_sessions").upsert(maps.map(map_name=>({...common,map_name,created_by:user?.id||null})),{onConflict:"tournament_id,match_no,map_name"});
- if(r.error){msg($("#liveSessionMsg"),r.error.message,true);return;}
- msg($("#liveSessionMsg"),maps.length+" map session(s) saved.");resetLiveSessionForm();await loadLiveAdmin();
+ const common={tournament_id:targetTournamentId,match_no:n,live_status:status,stream_url:stream||null,highlight_url:highlight||null,is_public:fd.get("isPublic")==="on",updated_by:user?.id||null,updated_at:now,started_at:status==="live"?now:null,completed_at:status==="completed"?now:null};
+ $("#liveSessionSaveBtn").disabled=true;$("#liveSessionSaveBtn").textContent="Saving…";
+ try{
+  let r;
+  if(f.dataset.editId)r=await db.from("match_live_sessions").update({...common,map_name:maps[0]}).eq("id",f.dataset.editId).select("id,tournament_id,match_no,map_name,live_status,is_public");
+  else r=await db.from("match_live_sessions").upsert(maps.map(map_name=>({...common,map_name,created_by:user?.id||null})),{onConflict:"tournament_id,match_no,map_name"}).select("id,tournament_id,match_no,map_name,live_status,is_public");
+  if(r.error)throw r.error;
+  if(!r.data||r.data.length!==maps.length)throw new Error("Save response did not confirm all selected map sessions. Refresh the list and check the tournament selection.");
+  const verify=await db.from("match_live_sessions").select("id,match_no,map_name,live_status,is_public").eq("tournament_id",targetTournamentId).eq("match_no",n).in("map_name",maps);
+  if(verify.error)throw verify.error;
+  const saved=(verify.data||[]).filter(row=>row.live_status===status&&row.is_public===(fd.get("isPublic")==="on"));
+  if(saved.length!==maps.length)throw new Error("Database save verification mismatch. Saved "+saved.length+" of "+maps.length+" map sessions.");
+  msg($("#liveSessionMsg"),saved.length+" map session(s) saved as "+status.toUpperCase()+" under "+selected.tournament_name+".");
+  resetLiveSessionForm();
+  await loadLiveAdmin();
+  if(activeTournament?.id===targetTournamentId)await loadLiveCenter(targetTournamentId);
+ }catch(error){msg($("#liveSessionMsg"),"Save failed: "+(error?.message||String(error)),true);}
+ finally{$("#liveSessionSaveBtn").disabled=false;$("#liveSessionSaveBtn").textContent=f.dataset.editId?"Update This Map":"Create Live Sessions";}
 });
 /* END LIVE MATCH CENTER */
 
