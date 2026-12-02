@@ -1339,12 +1339,25 @@ window.loadAdminSchedule = async () => {
  host.innerHTML = scheduleCache.length ? scheduleCache.map(x => '<div class="admin-row"><div><b>Match ' + Number(x.match_no) + ' • ' + esc(x.map_name) + '</b><small>' + esc(formatScheduleDate(x.scheduled_at)) + ' • ' + x.status + (x.notes ? ' • ' + esc(x.notes) : '') + '</small></div><div class="admin-actions"><button class="btn btn-outline mini" onclick="editScheduledMatch(\'' + x.id + '\')">Edit</button><button class="btn btn-outline mini danger" onclick="deleteScheduledMatch(\'' + x.id + '\')">Delete</button></div></div>').join('') : '<p class="empty">No matches scheduled for this tournament.</p>';
 };
 $('#scheduleForm')?.addEventListener('submit', async e => {
- e.preventDefault(); if (!ready() || !selectedTournamentId) return; const f=e.currentTarget, fd=new FormData(f), d=String(fd.get('scheduledAt')||'');
- const p=d.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/); if(!p){msg($('#scheduleMsg'),'Choose a valid date and time.',true);return;}
+ e.preventDefault();
+ if (!ready() || !selectedTournamentId) return;
+ const f=e.currentTarget, fd=new FormData(f), d=String(fd.get('scheduledAt')||'');
+ const p=d.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/);
+ if(!p){msg($('#scheduleMsg'),'Choose a valid date and time.',true);return;}
  const stamp=new Date(Date.UTC(+p[1],+p[2]-1,+p[3],+p[4]-6,+p[5])).toISOString();
- const payload={tournament_id:selectedTournamentId,match_no:Number(fd.get('matchNo')),map_name:String(fd.get('mapName')||'').trim(),scheduled_at:stamp,notes:String(fd.get('notes')||'').trim()||null,status:'published'};
- if(!Number.isInteger(payload.match_no)||payload.match_no<1||!payload.map_name){msg($('#scheduleMsg'),'Enter a valid match number and map.',true);return;}
- const {error}=await db.from('tournament_match_schedule').insert(payload); if(error){msg($('#scheduleMsg'),error.message,true);return;} f.reset();msg($('#scheduleMsg'),'Match schedule published.');await loadAdminSchedule();if(activeTournament?.id===selectedTournamentId)await loadPublicSchedule(selectedTournamentId);
+ const matchNo=Number(fd.get('matchNo'));
+ const mapNames=fd.getAll('mapNames').map(x=>String(x).trim()).filter(Boolean);
+ if(!Number.isInteger(matchNo)||matchNo<1||!mapNames.length){msg($('#scheduleMsg'),'Enter a valid match number and select at least one map.',true);return;}
+ if(new Set(mapNames).size!==mapNames.length){msg($('#scheduleMsg'),'A map can only be selected once.',true);return;}
+ const existing=scheduleCache.filter(x=>Number(x.match_no)===matchNo).map(x=>x.map_name);
+ const duplicates=mapNames.filter(x=>existing.includes(x));
+ if(duplicates.length){msg($('#scheduleMsg'),'Already scheduled for Match '+matchNo: ' + duplicates.join(', '),true);return;}
+ const payload=mapNames.map(map_name=>({tournament_id:selectedTournamentId,match_no:matchNo,map_name,scheduled_at:stamp,notes:String(fd.get('notes')||'').trim()||null,status:'published'}));
+ const {error}=await db.from('tournament_match_schedule').insert(payload);
+ if(error){msg($('#scheduleMsg'),error.message,true);return;}
+ f.reset();msg($('#scheduleMsg'),mapNames.length+' map schedule(s) published for Match '+matchNo+'.');
+ await loadAdminSchedule();
+ if(activeTournament?.id===selectedTournamentId)await loadPublicSchedule(selectedTournamentId);
 });
 window.editScheduledMatch=async id=>{const x=scheduleCache.find(v=>v.id===id);if(!x)return;if(x.status==="completed"){alert("This fixture already has a saved result. Delete the result before changing fixture details.");return;}const n=prompt('Match number:',String(x.match_no));if(n===null)return;const m=prompt('Map name:',x.map_name);if(m===null)return;const current=new Date(x.scheduled_at).toLocaleString('sv-SE',{timeZone:'Asia/Dhaka'}).replace(' ','T').slice(0,16);const d=prompt('Date & time (YYYY-MM-DDTHH:MM, Bangladesh time):',current);if(d===null)return;const notes=prompt('Notes:',x.notes||'');if(notes===null)return;const p=d.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/);if(!Number.isInteger(+n)||+n<1||!m.trim()||!p){alert('Invalid schedule details.');return;}const stamp=new Date(Date.UTC(+p[1],+p[2]-1,+p[3],+p[4]-6,+p[5])).toISOString();const {error}=await db.from('tournament_match_schedule').update({match_no:+n,map_name:m.trim(),scheduled_at:stamp,notes:notes.trim()||null}).eq('id',id);if(error){alert(error.message);return;}await loadAdminSchedule();if(activeTournament?.id===selectedTournamentId)await loadPublicSchedule(selectedTournamentId);};
 window.deleteScheduledMatch=async id=>{if(!confirm('Delete this scheduled match?'))return;const {error}=await db.from('tournament_match_schedule').delete().eq('id',id);if(error){alert(error.message);return;}await loadAdminSchedule();if(activeTournament?.id===selectedTournamentId)await loadPublicSchedule(selectedTournamentId);};
