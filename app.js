@@ -781,133 +781,114 @@ async function showAdmin() {
 }
 
 
-/* CREATE TOURNAMENT */
-
+/* TOURNAMENT CREATE / EDIT — SINGLE FORM */
+function openTournamentEditor(tournament = null) {
+  const editing = Boolean(tournament);
+  document.querySelector("#tournamentEditorOverlay")?.remove();
+  const value = (key, fallback = "") => esc(tournament?.[key] ?? fallback);
+  const overlay = document.createElement("div");
+  overlay.id = "tournamentEditorOverlay";
+  overlay.className = "tournament-editor-overlay";
+  overlay.innerHTML = `
+    <section class="tournament-editor-dialog" role="dialog" aria-modal="true" aria-labelledby="tournamentEditorTitle">
+      <button class="tournament-editor-close" type="button" aria-label="Close">×</button>
+      <p class="eyebrow">EVENT SETUP</p>
+      <h2 id="tournamentEditorTitle">${editing ? "Edit Tournament" : "Create Tournament"}</h2>
+      <p class="muted small">Tournament type can be changed later from Edit Tournament. Existing registrations and results stay attached.</p>
+      <form id="tournamentEditorForm" class="form-grid compact">
+        <label class="full">Tournament Name<input name="name" required maxlength="100" value="${value("tournament_name")}" placeholder="e.g. 9PM CHAMPION RUSH"></label>
+        <label>Entry Fee (BDT)<input name="fee" type="number" min="0" step="0.01" required value="${value("entry_fee",0)}"></label>
+        <label>Prize Pool<input name="prize" value="${value("prize_pool")}" placeholder="e.g. ৳5,000"></label>
+        <label>Game Mode<select name="mode"><option value="Solo" ${tournament?.game_mode==="Solo"?"selected":""}>Solo</option><option value="Duo" ${tournament?.game_mode==="Duo"?"selected":""}>Duo</option><option value="Squad" ${(!tournament || tournament.game_mode==="Squad")?"selected":""}>Squad</option></select></label>
+        <label>Map Name<input name="map" value="${value("map_name","Bermuda")}" placeholder="Bermuda"></label>
+        <label>Total Slots<input name="slots" type="number" min="1" step="1" required value="${value("total_slots",48)}"></label>
+        <label>bKash Number<input name="bkash" value="${value("bkash_number")}" placeholder="01XXXXXXXXX"></label>
+        <label class="full">Tournament Type
+          <select name="eventType" required>
+            <option value="regular" ${(tournament?.event_type || "regular")==="regular"?"selected":""}>Regular Match</option>
+            <option value="live" ${tournament?.event_type==="live"?"selected":""}>Live Match</option>
+          </select>
+          <small class="muted">This identifies the tournament category. It does not start/stop the actual broadcast.</small>
+        </label>
+        <label class="full">Payment Instructions<textarea name="instructions" rows="2" placeholder="Send Money and submit TrxID.">${value("payment_instructions", "Send Money and submit TrxID.")}</textarea></label>
+        <div class="full tournament-editor-actions">
+          <button class="btn" type="submit">${editing ? "Save Changes" : "Create Tournament"}</button>
+          <button class="btn btn-outline tournament-editor-cancel" type="button">Cancel</button>
+        </div>
+        <p class="form-msg full" id="tournamentEditorMsg"></p>
+      </form>
+    </section>`;
+  document.body.appendChild(overlay);
+  const close = () => overlay.remove();
+  overlay.querySelector(".tournament-editor-close").addEventListener("click", close);
+  overlay.querySelector(".tournament-editor-cancel").addEventListener("click", close);
+  overlay.addEventListener("click", e => { if (e.target === overlay) close(); });
+  overlay.querySelector("#tournamentEditorForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    if (!ready()) return;
+    const form = e.currentTarget, fd = new FormData(form);
+    const fee = Number(fd.get("fee")), slots = Number(fd.get("slots"));
+    const name = String(fd.get("name") || "").trim();
+    const msgBox = form.querySelector("#tournamentEditorMsg");
+    if (!name || !Number.isFinite(fee) || fee < 0 || !Number.isInteger(slots) || slots < 1) {
+      msg(msgBox, "Check the tournament name, entry fee and total slots.", true);
+      return;
+    }
+    const payload = {
+      tournament_name: name,
+      entry_fee: fee,
+      prize_pool: String(fd.get("prize") || "").trim(),
+      game_mode: String(fd.get("mode") || "Squad"),
+      map_name: String(fd.get("map") || "Bermuda").trim() || "Bermuda",
+      total_slots: slots,
+      bkash_number: String(fd.get("bkash") || "").trim(),
+      payment_instructions: String(fd.get("instructions") || "").trim(),
+      event_type: fd.get("eventType") === "live" ? "live" : "regular"
+    };
+    const submit = form.querySelector('button[type="submit"]');
+    submit.disabled = true;
+    submit.textContent = editing ? "Saving…" : "Creating…";
+    try {
+      let result;
+      if (editing) {
+        result = await db.from("tournaments").update(payload).eq("id", tournament.id).select("id").maybeSingle();
+        if (result.error) throw result.error;
+        if (!result.data?.id) throw new Error("No tournament was updated. Refresh and try again.");
+      } else {
+        result = await db.from("tournaments").insert({...payload, is_active:false}).select("id").single();
+        if (result.error) throw result.error;
+        selectedTournamentId = result.data.id;
+      }
+      close();
+      alert(editing ? "Tournament updated successfully!" : "Tournament created successfully!");
+      await loadAdmin();
+      await loadAdminSchedule();
+      await loadLiveAdmin();
+      await loadTournamentLiveAdmin();
+      if (activeTournament?.id === (editing ? tournament.id : selectedTournamentId)) {
+        await loadActiveTournament();
+        await loadSettings();
+        await loadPublic();
+      }
+    } catch (error) {
+      msg(msgBox, (editing ? "Update failed: " : "Creation failed: ") + (error?.message || String(error)), true);
+      submit.disabled = false;
+      submit.textContent = editing ? "Save Changes" : "Create Tournament";
+    }
+  });
+}
 window.createTournament = async () => {
   if (!ready()) return;
-
-  const name = prompt("Tournament Name:");
-  if (!name?.trim()) return;
-
-  const fee = prompt("Entry Fee (BDT):", "0");
-  if (fee === null || !Number.isFinite(Number(fee)) || Number(fee) < 0) {
-    alert("Enter a valid entry fee.");
-    return;
-  }
-
-  const prize = prompt("Prize Pool:", "");
-  const mode = prompt("Game Mode (Solo / Duo / Squad):", "Squad");
-  const map = prompt("Map Name:", "Bermuda");
-  const slots = prompt("Total Slots:", "48");
-  const bkash = prompt("bKash Number:", "");
-  const instructions = prompt("Payment Instructions:", "Send Money and submit TrxID.");
-
-  const slotNumber = Number(slots);
-
-  if (!Number.isInteger(slotNumber) || slotNumber < 1) {
-    alert("Enter a valid number of slots.");
-    return;
-  }
-
-  const payload = {
-    tournament_name: name.trim(),
-    entry_fee: Number(fee),
-    prize_pool: prize || "",
-    game_mode: mode || "Squad",
-    map_name: map || "Bermuda",
-    total_slots: slotNumber,
-    bkash_number: bkash || "",
-    payment_instructions: instructions || "",
-    is_active: false
-  };
-
-  const { data, error } = await db
-    .from("tournaments")
-    .insert(payload)
-    .select()
-    .single();
-
-  if (error) {
-    alert("Tournament creation failed: " + error.message);
-    return;
-  }
-
-  selectedTournamentId = data.id;
-
-  alert("Tournament created successfully!");
-
-  await loadAdmin();
-  await loadAdminSchedule();
-  await loadLiveAdmin();
-  await loadTournamentLiveAdmin();
+  openTournamentEditor(null);
 };
-
-/* EDIT TOURNAMENT */
-
 window.editTournament = async id => {
   if (!ready()) return;
-
   const tournament = tournamentsCache.find(t => t.id === id);
-  if (!tournament) return;
-
-  const name = prompt("Tournament Name:", tournament.tournament_name);
-  if (!name?.trim()) return;
-
-  const fee = prompt("Entry Fee:", tournament.entry_fee ?? 0);
-
-  if (fee === null || !Number.isFinite(Number(fee)) || Number(fee) < 0) {
-    alert("Enter a valid entry fee.");
+  if (!tournament) {
+    alert("Tournament not found. Refresh the tournament list and try again.");
     return;
   }
-
-  const prize = prompt("Prize Pool:", tournament.prize_pool || "");
-  const mode = prompt("Game Mode:", tournament.game_mode || "Squad");
-  const map = prompt("Map Name:", tournament.map_name || "Bermuda");
-  const slots = prompt("Total Slots:", tournament.total_slots || 48);
-  const bkash = prompt("bKash Number:", tournament.bkash_number || "");
-  const instructions = prompt(
-    "Payment Instructions:",
-    tournament.payment_instructions || ""
-  );
-
-  const slotNumber = Number(slots);
-
-  if (!Number.isInteger(slotNumber) || slotNumber < 1) {
-    alert("Enter a valid number of slots.");
-    return;
-  }
-
-  const { error } = await db
-    .from("tournaments")
-    .update({
-      tournament_name: name.trim(),
-      entry_fee: Number(fee),
-      prize_pool: prize || "",
-      game_mode: mode || "Squad",
-      map_name: map || "Bermuda",
-      total_slots: slotNumber,
-      bkash_number: bkash || "",
-      payment_instructions: instructions || ""
-    })
-    .eq("id", id);
-
-  if (error) {
-    alert("Update failed: " + error.message);
-    return;
-  }
-
-  alert("Tournament updated successfully!");
-
-  await loadAdmin();
-  await loadAdminSchedule();
-  await loadLiveAdmin();
-  await loadTournamentLiveAdmin();
-
-  if (activeTournament?.id === id) {
-    await loadActiveTournament();
-    await loadSettings();
-    await loadPublic();
-  }
+  openTournamentEditor(tournament);
 };
 
 /* ACTIVATE TOURNAMENT */
@@ -1088,7 +1069,7 @@ async function loadAdmin() {
               ${t.id === selectedTournamentId ? "selected" : ""}
             >
               ${esc(t.tournament_name)}
-              ${t.is_active ? " · ACTIVE" : " · INACTIVE"} · ${new Date(t.created_at).toLocaleDateString("en-GB")} · ${t.id.slice(0,6).toUpperCase()}
+              · ${t.event_type === "live" ? "LIVE MATCH" : "REGULAR"}${t.is_active ? " · ACTIVE" : " · INACTIVE"} · ${new Date(t.created_at).toLocaleDateString("en-GB")} · ${t.id.slice(0,6).toUpperCase()}
             </option>
           `).join("")}
         </select>
@@ -1123,7 +1104,8 @@ async function loadAdmin() {
           : '<button class="btn mini" onclick="startTournamentLive(\'' + currentTournament.id + '\')">Start Tournament Live</button>'}
       </div>
       <p style="margin-top:10px">
-          Entry Fee: ৳${Number(currentTournament.entry_fee || 0)}
+          Type: ${currentTournament.event_type === "live" ? "Live Match" : "Regular Match"}
+          • Entry Fee: ৳${Number(currentTournament.entry_fee || 0)}
           • Mode: ${esc(currentTournament.game_mode || "Squad")}
           • Slots: ${esc(currentTournament.total_slots || "Not set")}
         </p>
