@@ -36,7 +36,7 @@
 
   <nav>
     <a href="#register">Register</a>
-    <a href="#live-match-center">Live</a>
+    <a class="btn live-nav-btn" href="#live-match-center">LIVE MATCH</a>
     <a href="#standings">Points</a>
     <a href="#mvp">MVP</a>
     <a href="#teams">Teams</a>
@@ -56,6 +56,7 @@
     <div class="hero-actions">
       <a class="btn" href="#register">Register your team</a>
       <a class="btn btn-outline" href="#standings">View leaderboard</a>
+      <a class="btn live-hero-btn" href="#live-match-center">Watch Live</a>
     </div>
   </div>
 
@@ -87,7 +88,7 @@
       <p class="empty">Loading tournaments…</p>
     </div>
   </section>
-  <section class="section" id="live-match-center"><div class="section-head"><div><p class="eyebrow">LIVE BATTLE TRACKER</p><h2>Live Match Center</h2></div><span class="section-note">Observer-powered live updates</span></div><div id="liveMatchPublic"><div class="card live-empty">Loading live match…</div></div></section>
+  <section class="section" id="live-match-center"><div class="section-head"><div><p class="eyebrow">LIVE BATTLE TRACKER</p><h2>Live Match Center</h2></div><span class="section-note">Stream & match updates</span></div><div id="liveMatchPublic"><div class="card live-empty">Loading live match…</div></div></section>
   <section class="section" id="match-schedule">
     <div class="section-head"><div><p class="eyebrow">UPCOMING BATTLES</p><h2>Match Schedule</h2></div><span class="section-note">All times are Bangladesh time (UTC+6)</span></div>
     <div id="publicMatchSchedule" class="card admin-list"><p class="empty">Choose an active tournament to view its schedule.</p></div>
@@ -432,7 +433,7 @@
         <h3 class="subhead">Scheduled Matches</h3><div id="adminScheduleList" class="admin-list">Open this tab to load schedule.</div>
       </div>
       <div id="liveControlTab" class="admin-tab hidden">
-        <h3>Live Match Control</h3><p class="muted">Add a stream link and manually report kills, revives, zone phases and team positions. Published updates appear on the public Live page.</p>
+        <h3>Live Match Control</h3><p class="muted">Add a YouTube or Facebook stream link and highlight URL. Published sessions appear on the public Live Match Center.</p>
         <form id="liveSessionForm" class="form-grid compact">
           <label>Match number<input name="matchNo" type="number" min="1" required></label>
           <label>Map<select name="mapName"><option>Bermuda</option><option>Purgatory</option><option>Kalahari</option><option>Alpine</option><option>NexTerra</option><option>Solara</option></select></label>
@@ -586,7 +587,7 @@
 <!-- SCRIPTS -->
 
 <script src="config.js"></script>
-<script src="app.js?v=27"></script>
+<script src="app.js?v=28"></script>
 
 </body>
 </html>
