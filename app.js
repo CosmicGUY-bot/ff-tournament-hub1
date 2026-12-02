@@ -249,6 +249,7 @@ function renderTournamentCards() {
         class="tournament-card ${t.id === selectedPublicTournamentId ? "selected" : ""}"
         onclick="selectPublicTournament('${t.id}')">
         <span class="tournament-status">ACTIVE</span>
+        <span class="tournament-type-tag ${t.event_type === "live" ? "is-live-type" : ""}">${t.event_type === "live" ? "LIVE MATCH" : "REGULAR MATCH"}</span>
         <b>${esc(t.tournament_name || "Untitled Tournament")}</b>
         <small>${esc(t.game_mode || "Squad")} • ${esc(t.map_name || "Map not set")} • ${esc(t.total_slots || "—")} slots</small>
         <span class="tournament-open">View tournament →</span>
