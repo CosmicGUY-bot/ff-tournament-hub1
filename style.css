@@ -623,3 +623,5 @@ footer>span:first-child{color:var(--accent)}
 
 /* Public schedule now belongs to the selected active tournament card */
 .active-tournament-item{min-width:0}.active-tournament-schedule{margin-top:12px;padding:16px;border:1px solid var(--border,#293954);border-radius:14px;background:rgba(12,23,39,.72)}.active-schedule-heading{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:10px}.active-schedule-heading h3{margin:2px 0 0;font:800 22px 'Barlow Condensed'}.active-schedule-heading .eyebrow{margin:0}.active-tournament-schedule .admin-list{display:grid;gap:0}.active-tournament-schedule .admin-row{border-bottom:1px solid rgba(130,155,190,.16)}.active-tournament-schedule .admin-row:last-child{border-bottom:0}
+
+.tournament-prize-details{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}.tournament-prize-details>span{display:flex;flex-direction:column;gap:3px;min-width:105px;padding:8px 11px;border:1px solid rgba(139,164,197,.2);border-radius:9px;background:rgba(8,17,31,.55)}.tournament-prize-details small{font-size:9px;letter-spacing:1px;color:var(--muted,#9eabc0)}.tournament-prize-details b{font-size:14px;color:var(--text,#f4f6ff)}
