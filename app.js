@@ -295,10 +295,10 @@ async function loadPublic() {
     db.from("teams").select("id,team_name,logo_url,players,status,tournament_id,created_at")
       .eq("tournament_id", tournamentId).eq("status", "approved").order("created_at"),
     db.from("match_results").select("*,teams(team_name)")
-      .eq("tournament_id", tournamentId).order("created_at", { ascending: false }),
+      .eq("tournament_id", tournamentId).eq("is_published", true).order("created_at", { ascending: false }),
     db.from("teams").select("id,team_name,logo_url,players,status,tournament_id,created_at")
       .eq("status", "approved").order("created_at"),
-    db.from("match_results").select("*,teams(team_name)").order("created_at", { ascending: false })
+    db.from("match_results").select("*,teams(team_name)").eq("is_published", true).order("created_at", { ascending: false })
   ]);
   if (t.error) console.error(t.error.message);
   if (r.error) console.error(r.error.message);
@@ -1137,7 +1137,37 @@ async function loadAdmin() {
 
   if (resultError) {
     $("#adminResults").textContent = resultError.message;
+    $("#resultPublishControls").textContent = "";
   } else {
+    const grouped = new Map();
+    (rs || []).forEach(r => {
+      const key = String(r.match_no) + "::" + String(r.map_name);
+      if (!grouped.has(key)) grouped.set(key, { matchNo: Number(r.match_no), mapName: r.map_name, rows: [] });
+      grouped.get(key).rows.push(r);
+    });
+    const groups = [...grouped.values()].sort((a, b) => a.matchNo - b.matchNo || a.mapName.localeCompare(b.mapName));
+    const controls = $("#resultPublishControls");
+    if (controls) {
+      controls.innerHTML = groups.map((group, index) => {
+        const draftCount = group.rows.filter(r => !r.is_published).length;
+        const publishedCount = group.rows.length - draftCount;
+        const publish = draftCount > 0;
+        return `<div class="admin-row">
+          <div><b>Match ${group.matchNo} • ${esc(group.mapName)}</b>
+            <small>${publishedCount} Published • ${draftCount} Draft</small>
+          </div>
+          <button class="btn btn-outline mini result-publish-toggle" type="button"
+            data-group-index="${index}" data-publish="${publish ? "true" : "false"}"
+            ${group.rows.length ? "" : "disabled"}>${publish ? "Publish match" : "Unpublish match"}</button>
+        </div>`;
+      }).join("") || '<p class="empty">No match results to publish yet.</p>';
+      controls.querySelectorAll(".result-publish-toggle").forEach(button => {
+        button.addEventListener("click", () => {
+          const group = groups[Number(button.dataset.groupIndex)];
+          if (group) window.setMatchResultsPublished(group.matchNo, group.mapName, button.dataset.publish === "true");
+        });
+      });
+    }
     $("#adminResults").innerHTML = (rs || []).map(r => `
       <div class="admin-row">
         <div>
@@ -1146,14 +1176,13 @@ async function loadAdmin() {
             • ${esc(r.map_name)}
             • ${esc(r.teams?.team_name || "")}
           </b>
-
           <small>
-            Placement ${r.placement}
+            ${r.is_published ? "Published" : "Draft"}
+            • Placement ${r.placement}
             • ${r.team_kills} kills
             • ${Number(r.placement_points) + Number(r.team_kills)} points
           </small>
         </div>
-
         <div class="admin-actions">
           <button class="btn btn-outline mini" onclick="viewResultHistory('${r.id}')">History</button>
           <button class="btn btn-outline mini" onclick="editResult('${r.id}')">Edit</button>
@@ -1163,6 +1192,25 @@ async function loadAdmin() {
     `).join("") || "No results yet.";
   }
 }
+
+/* RESULT PUBLISH CONTROL */
+window.setMatchResultsPublished = async (matchNo, mapName, publish) => {
+  if (!ready() || !selectedTournamentId) return;
+  const action = publish ? "publish" : "unpublish";
+  if (!confirm((publish ? "Publish" : "Unpublish") + " all results for Match " + matchNo + " • " + mapName + "?")) return;
+  const { error } = await db.from("match_results")
+    .update({ is_published: publish })
+    .eq("tournament_id", selectedTournamentId)
+    .eq("match_no", Number(matchNo))
+    .eq("map_name", mapName);
+  if (error) {
+    alert("Could not " + action + " match results: " + error.message);
+    return;
+  }
+  await loadAdmin();
+  await loadPublic();
+  alert("Match " + matchNo + " results " + (publish ? "published" : "unpublished") + ".");
+};
 
 /* TOURNAMENT MATCH SCHEDULE */
 function formatScheduleDate(value) { return new Date(value).toLocaleString('en-BD', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Dhaka' }) + ' (BDT)'; }
@@ -1741,7 +1789,8 @@ window.viewResultHistory = async id => {
         placement: Number(snapshot.placement),
         team_kills: Number(snapshot.team_kills),
         placement_points: Number(snapshot.placement_points),
-        player_kills: snapshot.player_kills
+        player_kills: snapshot.player_kills,
+        is_published: false
       };
 
       const { error: restoreError } = await db
@@ -1916,7 +1965,8 @@ window.editResult = async id => {
       placement: Number(form.elements.placement.value),
       team_kills: teamKills,
       placement_points: Number(form.elements.placementPoints.value),
-      player_kills
+      player_kills,
+      is_published: false
     };
 
     try {
@@ -2129,7 +2179,8 @@ $("#matchForm").addEventListener("submit", async e => {
     placement: Number(fd.get("placement")),
     team_kills: teamKills,
     placement_points: Number(fd.get("placementPoints")),
-    player_kills
+    player_kills,
+    is_published: false
   };
 
   if (payload.fixture_id) {
