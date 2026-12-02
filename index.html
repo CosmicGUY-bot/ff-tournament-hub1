@@ -387,6 +387,7 @@
         <button data-tab="matchTab">Add match result</button>
         <button data-tab="deletedResultsTab">Deleted Results</button>
         <button data-tab="activityTab">Activity Log</button>
+        <button data-tab="backupTab">Backup & Export</button>
         <button data-tab="settingsTab">Settings</button>
       </div>
 
@@ -512,6 +513,18 @@
         <div id="deletedResultsList" class="admin-list">Open this tab to load deleted results.</div>
       </div>
 
+      <!-- BACKUP & EXPORT -->
+      <div id="backupTab" class="admin-tab hidden">
+        <h3>Full Data Backup</h3>
+        <p class="muted">Download a private JSON backup of tournament, team registration, payment, schedule, results, and history data. This only exports data; it does not edit or delete anything.</p>
+        <div class="card" style="padding:16px;margin:14px 0">
+          <b>Keep the downloaded file private.</b>
+          <p class="muted">It includes captain contact details, player UIDs, and payment TrxIDs. Store it somewhere secure.</p>
+          <button id="downloadBackupBtn" class="btn" type="button" onclick="downloadFullBackup()">Download Full Backup (JSON)</button>
+          <p id="backupMsg" class="form-msg" aria-live="polite"></p>
+        </div>
+      </div>
+
       <!-- SETTINGS TAB -->
 
       <div id="settingsTab" class="admin-tab hidden">
@@ -557,7 +570,7 @@
 <!-- SCRIPTS -->
 
 <script src="config.js"></script>
-<script src="app.js?v=23"></script>
+<script src="app.js?v=24"></script>
 
 </body>
 </html>
