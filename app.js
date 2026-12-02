@@ -1150,6 +1150,7 @@ async function loadAdmin() {
         </div>
 
         <div class="admin-actions">
+          <button class="btn btn-outline mini" onclick="viewResultHistory('${r.id}')">History</button>
           <button class="btn btn-outline mini" onclick="editResult('${r.id}')">Edit</button>
           <button class="btn btn-outline mini danger" onclick="deleteResult('${r.id}')">Delete</button>
         </div>
@@ -1604,6 +1605,82 @@ async function openTeamEditor(id = null) {
     }
   });
 }
+
+/* MATCH RESULT EDIT HISTORY */
+window.viewResultHistory = async id => {
+  if (!ready()) return;
+
+  const { data: entries, error } = await db
+    .from("match_result_edit_history")
+    .select("id, old_data, new_data, changed_by_email, changed_at")
+    .eq("result_id", id)
+    .order("changed_at", { ascending: false })
+    .limit(50);
+
+  if (error) {
+    alert("Could not load edit history: " + error.message);
+    return;
+  }
+
+  const modal = document.createElement("div");
+  modal.className = "modal";
+  modal.id = "resultHistoryModal";
+
+  const formatValue = value => {
+    if (value === null || value === undefined) return "—";
+    if (typeof value === "object") return JSON.stringify(value, null, 2);
+    return String(value);
+  };
+
+  const changesFor = entry => {
+    const before = entry.old_data || {};
+    const after = entry.new_data || {};
+    const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])];
+    return keys.filter(key => JSON.stringify(before[key]) !== JSON.stringify(after[key]));
+  };
+
+  modal.innerHTML = `
+    <div class="modal-card" style="max-width:760px;max-height:85vh;overflow:auto">
+      <button class="modal-close" type="button">&times;</button>
+      <h2>Match Result Edit History</h2>
+      <div class="admin-list">
+        ${(entries || []).map(entry => {
+          const keys = changesFor(entry);
+          return `
+            <div class="admin-row" style="display:block;margin:12px 0">
+              <b>${esc(new Date(entry.changed_at).toLocaleString())}</b>
+              <small style="display:block;margin:5px 0 10px;color:var(--muted)">
+                Edited by: ${esc(entry.changed_by_email || "Admin account")}
+              </small>
+              ${keys.map(key => `
+                <div style="padding:9px 0;border-top:1px solid var(--line)">
+                  <b>${esc(key.replace(/_/g, " "))}</b>
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:7px">
+                    <div style="min-width:0">
+                      <small>Before</small>
+                      <pre style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;margin:4px 0">${esc(formatValue(entry.old_data?.[key]))}</pre>
+                    </div>
+                    <div style="min-width:0">
+                      <small>After</small>
+                      <pre style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;margin:4px 0">${esc(formatValue(entry.new_data?.[key]))}</pre>
+                    </div>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          `;
+        }).join("") || '<p>No edits have been recorded for this result yet.</p>'}
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(modal);
+  const close = () => modal.remove();
+  modal.querySelector(".modal-close").onclick = close;
+  modal.addEventListener("click", event => {
+    if (event.target === modal) close();
+  });
+};
 
 /* EDIT MATCH RESULT */
 window.editResult = async id => {
