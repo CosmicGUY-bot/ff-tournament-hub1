@@ -1531,7 +1531,7 @@ window.viewMatchLockHistory = async (matchNo, mapName) => {
 };
 
 /* TOURNAMENT MATCH SCHEDULE */
-function formatScheduleDate(value) { return new Date(value).toLocaleString('en-BD', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Dhaka' }) + ' (BDT)'; }
+function formatScheduleDate(value) { return new Date(value).toLocaleString('en-BD', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Dhaka' }); }
 async function loadPublicSchedule(tournamentId) {
   return publicSchedulesByTournament[tournamentId] || [];
 }
