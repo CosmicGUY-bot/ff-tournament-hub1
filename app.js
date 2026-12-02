@@ -2607,11 +2607,14 @@ function subscribeLiveRealtime(tournamentId){
  .subscribe();
 }
 async function loadLiveAdmin(){
- const host=$("#liveAdminSessions");if(!host||!selectedTournamentId)return;
+ const host=$("#liveAdminSessions");if(!host)return;
+ if(!selectedTournamentId){host.innerHTML='<p class="muted">Select a tournament first.</p>';return;}
+ const selected=tournamentsCache.find(t=>t.id===selectedTournamentId);
+ host.innerHTML='<div class="live-admin-selected"><span class="live-admin-selected-label">CURRENTLY SELECTED</span><b>'+esc(selected?.tournament_name||"Tournament")+'</b><small>'+(selected?.is_active?"ACTIVE":"INACTIVE")+' · ID '+esc(selectedTournamentId.slice(0,8).toUpperCase())+'</small></div><p class="muted">Loading saved sessions…</p>';
  const r=await db.from("match_live_sessions").select("*").eq("tournament_id",selectedTournamentId).order("match_no",{ascending:true}).order("map_name",{ascending:true});
- if(r.error){host.textContent=r.error.message;return;}
+ if(r.error){host.innerHTML='<p class="form-msg error-text">Could not load sessions: '+esc(r.error.message)+'</p>';return;}
  liveSessionsCache=r.data||[];
- host.innerHTML=liveSessionsCache.map(s=>'<div class="admin-row"><div><b>Match '+Number(s.match_no)+' · '+esc(s.map_name)+'</b><small>'+esc(s.live_status.toUpperCase())+' · '+(s.is_public?"Public":"Hidden")+' · '+(s.stream_url?"Stream added":"No stream link")+'</small></div><div class="admin-actions"><button class="btn btn-outline mini" type="button" onclick="editLiveSession(\''+s.id+'\')">Edit</button><button class="btn btn-outline mini danger" type="button" onclick="clearLiveSession(\''+s.id+'\')">Clear</button></div></div>').join("")||'<p class="muted">No live sessions created.</p>';
+ host.innerHTML='<div class="live-admin-selected"><span class="live-admin-selected-label">CURRENTLY SELECTED</span><b>'+esc(selected?.tournament_name||"Tournament")+'</b><small>'+(selected?.is_active?"ACTIVE":"INACTIVE")+' · ID '+esc(selectedTournamentId.slice(0,8).toUpperCase())+'</small></div>'+ (liveSessionsCache.map(s=>'<div class="admin-row"><div><b>Match '+Number(s.match_no)+' · '+esc(s.map_name)+'</b><small><span class="live-admin-status '+esc(s.live_status)+'">'+esc(s.live_status.toUpperCase())+'</span> · '+(s.is_public?"Public":"Hidden")+' · '+(s.stream_url?"Stream added":"No stream link")+'</small></div><div class="admin-actions"><button class="btn btn-outline mini" type="button" onclick="editLiveSession(\\''+s.id+'\\')">Edit</button><button class="btn btn-outline mini danger" type="button" onclick="clearLiveSession(\\''+s.id+'\\')">Clear</button></div></div>').join("")||'<p class="muted">No live sessions created for this tournament yet.</p>');
 }
 async function loadTournamentLiveAdmin(){
  const host=$("#tournamentLiveAdminStatus");if(!host)return;
