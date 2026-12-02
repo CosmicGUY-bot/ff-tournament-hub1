@@ -1241,8 +1241,7 @@ window.downloadFullBackup = async () => {
       "deleted_match_results",
       "match_result_lock_history",
       "tournament_activity_log",
-      "match_live_sessions",
-      "match_live_events"
+      "match_live_sessions"
     ];
     const backup = {
       app: "NEXT GEN Tournament Hub",
@@ -2476,17 +2475,9 @@ $("#settingsForm").addEventListener("submit", async e => {
   }
 });
 
-/* LIVE MATCH CENTER + OBSERVER PANEL */
-const FF_MAP_IMAGES = {
- Bermuda:"https://liquipedia.net/commons/images/3/39/Free_Fire_Map_Bermuda_Original.jpg",
- Purgatory:"https://cdn-www.bluestacks.com/bs-images/free-fire-map-guide-th-3.jpg",
- Kalahari:"https://s2.glbimg.com/NP3LZ5ZWOegOdWI3lDxT4Z6rYmU%3D/0x0%3A750x750/984x0/smart/filters%3Astrip_icc%28%29/i.s3.glbimg.com/v1/AUTH_bc8228b6673f488aa253bbcb03c80ec5/internal_photos/bs/2020/F/G/46z3Z0TEOKUcGbkES7tA/mapa-kalahari-freefire.jpg",
- Alpine:"https://www.freefiremania.com.br/images/noticias/63C3EE30-FB3D-41FC-B3FA-2F044D46E2CF.jpeg",
- NexTerra:"https://liquipedia.net/commons/images/d/da/Map_FF_Nexterra_allmode.jpeg",
- Solara:"https://liquipedia.net/commons/images/thumb/e/e9/Map_FF_Solara_allmode.jpg/1200px-Map_FF_Solara_allmode.jpg"
-};
+
+/* LIVE MATCH CENTER — STREAM LINKS ONLY */
 let liveSessionsCache=[];
-let liveEventsCache=[];
 let liveRealtimeChannel=null;
 let liveRealtimeTournamentId=null;
 function safeHttpUrl(value){try{const u=new URL(String(value||""));return ["http:","https:"].includes(u.protocol)?u.href:"";}catch{return "";}}
@@ -2498,44 +2489,20 @@ function youtubeEmbedUrl(value){
  return /^[A-Za-z0-9_-]{6,20}$/.test(id)?"https://www.youtube-nocookie.com/embed/"+id:"";
  }catch{return "";}
 }
-function mapOverlayHtml(mapName,events,admin){
- const src=FF_MAP_IMAGES[mapName]||FF_MAP_IMAGES.Bermuda;
- const latest={};
- (events||[]).filter(e=>["position","rotation"].includes(e.event_type)&&e.team_id&&e.position_x!=null&&e.position_y!=null)
- .slice().reverse().forEach(e=>{latest[e.team_id]=e;});
- const markers=Object.keys(latest).map(id=>{
-  const e=latest[id],t=admin?adminTeamsCache.find(x=>x.id===id):teamsCache.find(x=>x.id===id);
-  return '<span class="live-map-marker" style="left:'+Number(e.position_x)+'%;top:'+Number(e.position_y)+'%">'+esc((t?.team_name||"TEAM").slice(0,3).toUpperCase())+'</span>';
- }).join("");
- return '<div class="live-map-wrap '+(admin?'observer-map':'')+'" '+(admin?'id="observerMapCanvas"':'')+'><img src="'+esc(src)+'" alt="'+esc(mapName)+' map" loading="lazy" referrerpolicy="no-referrer"><div class="live-map-grid"></div>'+markers+(admin?'<span class="map-click-hint">Map-এ tap করে position select করো</span>':'')+'</div>';
-}
 function renderLiveCenter(){
  const host=$("#liveMatchPublic");if(!host)return;
  const s=liveSessionsCache.find(x=>x.live_status==="live")||liveSessionsCache[0];
- if(!s){host.innerHTML='<div class="card live-empty"><b>No live match right now</b><p class="muted">Admin live session চালু করলে এখানে দেখা যাবে।</p></div>';return;}
- const events=liveEventsCache.filter(e=>e.session_id===s.id&&e.is_published);
- const counts={};
- events.forEach(e=>{if(!e.team_id||!["kill","revive"].includes(e.event_type))return;if(!counts[e.team_id])counts[e.team_id]={kills:0,revives:0};counts[e.team_id][e.event_type==="kill"?"kills":"revives"]++;});
- const stats=Object.keys(counts).map(id=>{const t=teamsCache.find(x=>x.id===id);return '<div><b>'+esc(t?.team_name||"Team")+'</b><span>'+counts[id].kills+' Kills</span><span>'+counts[id].revives+' Revives</span></div>';}).join("");
- const feed=events.slice(0,20).map(e=>{
-  const t=teamsCache.find(x=>x.id===e.team_id);
-  const names={kill:"KILL",revive:"REVIVE",zone:"ZONE",rotation:"ROTATION",position:"POSITION",note:"UPDATE"};
-  return '<div class="live-feed-item"><b>'+esc(names[e.event_type]||e.event_type)+' · '+esc(t?.team_name||e.player_name||"Match")+'</b><small>'+esc(e.details||((e.zone_phase?"Zone "+e.zone_phase+" · ":"")+(e.zone_label||""))||[e.player_name,e.target_player_name].filter(Boolean).join(" → ")||"Observer update")+(e.game_time?" · "+esc(e.game_time):"")+'</small></div>';
- }).join("");
+ if(!s){host.innerHTML='<div class="card live-empty"><b>No live match right now</b><p class="muted">When an admin adds a match stream, it will appear here.</p></div>';return;}
  const stream=safeHttpUrl(s.stream_url),embed=youtubeEmbedUrl(stream),highlight=safeHttpUrl(s.highlight_url);
  host.innerHTML='<div class="live-match-card"><div class="live-match-heading"><div><span class="live-status '+(s.live_status==="live"?"is-live":"")+'">'+(s.live_status==="live"?"● LIVE NOW":s.live_status.toUpperCase())+'</span><h3>Match '+Number(s.match_no)+' · '+esc(s.map_name)+'</h3></div></div>'+
  (embed?'<div class="live-video"><iframe src="'+esc(embed)+'" title="NEXT GEN live match" allow="accelerometer; autoplay; encrypted-media; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe></div>':'')+
- '<div class="live-link-row">'+(stream?'<a class="btn" href="'+esc(stream)+'" target="_blank" rel="noopener noreferrer">Watch Live ↗</a>':'<span class="muted small">Live link not added yet.</span>')+(highlight?'<a class="btn btn-outline" href="'+esc(highlight)+'" target="_blank" rel="noopener noreferrer">Highlights ↗</a>':'')+'</div>'+
- '<div class="live-match-grid"><div><h4>MAP & TEAM POSITIONS</h4>'+mapOverlayHtml(s.map_name,events,false)+'<p class="muted small">Position updates are observer-entered, not automatic game telemetry.</p></div><div><h4>TEAM STATS</h4><div class="live-team-stats">'+(stats||'<p class="muted small">No live stats yet.</p>')+'</div><h4>MATCH FEED</h4><div class="live-feed">'+(feed||'<p class="muted small">No match updates yet.</p>')+'</div></div></div></div>';
+ '<div class="live-link-row">'+(stream?'<a class="btn" href="'+esc(stream)+'" target="_blank" rel="noopener noreferrer">Watch Live ↗</a>':'<span class="muted small">Live link not added yet.</span>')+(highlight?'<a class="btn btn-outline" href="'+esc(highlight)+'" target="_blank" rel="noopener noreferrer">Watch Highlights ↗</a>':'')+'</div></div>';
 }
 async function loadLiveCenter(tournamentId){
- if(!db||!tournamentId){liveSessionsCache=[];liveEventsCache=[];renderLiveCenter();return;}
+ if(!db||!tournamentId){liveSessionsCache=[];renderLiveCenter();return;}
  const r=await db.from("match_live_sessions").select("*").eq("tournament_id",tournamentId).eq("is_public",true).order("updated_at",{ascending:false}).limit(40);
- if(r.error){console.error(r.error.message);return;}
- liveSessionsCache=r.data||[];
- const ids=liveSessionsCache.map(x=>x.id);
- if(ids.length){const e=await db.from("match_live_events").select("*").in("session_id",ids).eq("is_published",true).order("created_at",{ascending:false}).limit(400);liveEventsCache=e.data||[];if(e.error)console.error(e.error.message);}else liveEventsCache=[];
- renderLiveCenter();subscribeLiveRealtime(tournamentId);
+ if(r.error){console.error("Live sessions:",r.error.message);return;}
+ liveSessionsCache=r.data||[];renderLiveCenter();subscribeLiveRealtime(tournamentId);
 }
 function subscribeLiveRealtime(tournamentId){
  if(!db||!db.channel||liveRealtimeTournamentId===tournamentId)return;
@@ -2543,21 +2510,15 @@ function subscribeLiveRealtime(tournamentId){
  liveRealtimeTournamentId=tournamentId;
  liveRealtimeChannel=db.channel("ng-live-"+tournamentId)
  .on("postgres_changes",{event:"*",schema:"public",table:"match_live_sessions",filter:"tournament_id=eq."+tournamentId},()=>loadLiveCenter(tournamentId))
- .on("postgres_changes",{event:"*",schema:"public",table:"match_live_events"},()=>loadLiveCenter(tournamentId)).subscribe();
+ .subscribe();
 }
 async function loadLiveAdmin(){
  const host=$("#liveAdminSessions");if(!host||!selectedTournamentId)return;
  const r=await db.from("match_live_sessions").select("*").eq("tournament_id",selectedTournamentId).order("updated_at",{ascending:false});
  if(r.error){host.textContent=r.error.message;return;}
  liveSessionsCache=r.data||[];
- const ss=$("#observerSessionSelect"),old=ss?.value;
- if(ss){ss.innerHTML=liveSessionsCache.map(s=>'<option value="'+s.id+'">Match '+Number(s.match_no)+' · '+esc(s.map_name)+' · '+esc(s.live_status)+'</option>').join("")||'<option value="">No sessions yet</option>';if(liveSessionsCache.some(s=>s.id===old))ss.value=old;}
- const ts=$("#observerTeamSelect");
- if(ts){const prev=ts.value;ts.innerHTML=adminTeamsCache.filter(t=>t.status==="approved").map(t=>'<option value="'+t.id+'">'+esc(t.team_name)+'</option>').join("")||'<option value="">No approved teams</option>';if(adminTeamsCache.some(t=>t.id===prev))ts.value=prev;}
- host.innerHTML=liveSessionsCache.map(s=>'<div class="admin-row"><div><b>Match '+Number(s.match_no)+' · '+esc(s.map_name)+'</b><small>'+esc(s.live_status.toUpperCase())+' · '+(s.is_public?"Public":"Hidden")+' · '+(s.stream_url?"Stream added":"No stream link")+'</small></div><div class="admin-actions"><button class="btn btn-outline mini" type="button" onclick="editLiveSession(\''+s.id+'\')">Edit</button><button class="btn btn-outline mini" type="button" onclick="selectObserverSession(\''+s.id+'\')">Observe</button></div></div>').join("")||'<p class="muted">No live sessions created.</p>';
- await loadObserverEvents();renderObserverMap();
+ host.innerHTML=liveSessionsCache.map(s=>'<div class="admin-row"><div><b>Match '+Number(s.match_no)+' · '+esc(s.map_name)+'</b><small>'+esc(s.live_status.toUpperCase())+' · '+(s.is_public?"Public":"Hidden")+' · '+(s.stream_url?"Stream added":"No stream link")+'</small></div><div class="admin-actions"><button class="btn btn-outline mini" type="button" onclick="editLiveSession(\''+s.id+'\')">Edit</button></div></div>').join("")||'<p class="muted">No live sessions created.</p>';
 }
-window.selectObserverSession=id=>{if($("#observerSessionSelect"))$("#observerSessionSelect").value=id;loadObserverEvents();renderObserverMap();};
 window.editLiveSession=async id=>{
  const r=await db.from("match_live_sessions").select("*").eq("id",id).single();if(r.error){alert(r.error.message);return;}
  const f=$("#liveSessionForm"),d=r.data;if(!f)return;
@@ -2566,43 +2527,21 @@ window.editLiveSession=async id=>{
  f.dataset.editId=id;$("#liveSessionSaveBtn").textContent="Update Session";
 };
 window.resetLiveSessionForm=()=>{const f=$("#liveSessionForm");if(!f)return;f.reset();delete f.dataset.editId;$("#liveSessionSaveBtn").textContent="Create Live Session";};
-async function loadObserverEvents(){
- const host=$("#observerEventsList"),id=$("#observerSessionSelect")?.value;if(!host||!id){if(host)host.textContent="Select a session.";return;}
- const r=await db.from("match_live_events").select("*,teams(team_name)").eq("session_id",id).order("created_at",{ascending:false}).limit(100);
- if(r.error){host.textContent=r.error.message;return;}
- host.innerHTML=(r.data||[]).map(e=>'<div class="admin-row"><div><b>'+esc(e.event_type.toUpperCase())+' · '+esc(e.teams?.team_name||e.player_name||"Match")+'</b><small>'+esc(e.details||e.zone_label||"")+' · '+(e.is_published?"Published":"Hidden")+'</small></div><div class="admin-actions"><button class="btn btn-outline mini" type="button" onclick="toggleObserverEvent(\''+e.id+'\','+(!e.is_published)+')">'+(e.is_published?"Hide":"Publish")+'</button><button class="btn btn-outline mini danger" type="button" onclick="deleteObserverEvent(\''+e.id+'\')">Delete</button></div></div>').join("")||'<p class="muted">No events yet.</p>';
-}
-function renderObserverMap(){
- const host=$("#observerMapHost"),id=$("#observerSessionSelect")?.value,s=liveSessionsCache.find(x=>x.id===id);if(!host)return;
- if(!s){host.innerHTML='<p class="muted">Select a session first.</p>';return;}
- host.innerHTML=mapOverlayHtml(s.map_name,liveEventsCache.filter(e=>e.session_id===id),true);
- $("#observerMapCanvas")?.addEventListener("click",e=>{
-  const r=e.currentTarget.getBoundingClientRect(),x=Math.max(0,Math.min(100,(e.clientX-r.left)/r.width*100)),y=Math.max(0,Math.min(100,(e.clientY-r.top)/r.height*100));
-  $("#observerX").value=x.toFixed(2);$("#observerY").value=y.toFixed(2);$("#observerPositionPreview").textContent="Selected map position: "+x.toFixed(1)+"%, "+y.toFixed(1)+"%";
- });
-}
-window.toggleObserverEvent=async(id,publish)=>{const r=await db.from("match_live_events").update({is_published:publish}).eq("id",id);if(r.error){alert(r.error.message);return;}await loadObserverEvents();await loadLiveCenter(activeTournament?.id);};
-window.deleteObserverEvent=async id=>{if(!confirm("Delete this observer update?"))return;const r=await db.from("match_live_events").delete().eq("id",id);if(r.error){alert(r.error.message);return;}await loadObserverEvents();await loadLiveCenter(activeTournament?.id);};
 $("#liveSessionForm")?.addEventListener("submit",async e=>{
- e.preventDefault();if(!ready()||!selectedTournamentId)return;const f=e.currentTarget,fd=new FormData(f),n=Number(fd.get("matchNo")),map=String(fd.get("mapName")||"").trim(),stream=safeHttpUrl(fd.get("streamUrl")),highlight=safeHttpUrl(fd.get("highlightUrl"));
+ e.preventDefault();if(!ready()||!selectedTournamentId)return;
+ const f=e.currentTarget,fd=new FormData(f),n=Number(fd.get("matchNo")),map=String(fd.get("mapName")||"").trim();
+ const stream=safeHttpUrl(fd.get("streamUrl")),highlight=safeHttpUrl(fd.get("highlightUrl"));
  if(!Number.isInteger(n)||n<1||!map){msg($("#liveSessionMsg"),"Enter a valid match number and map.",true);return;}
  if((fd.get("streamUrl")&&!stream)||(fd.get("highlightUrl")&&!highlight)){msg($("#liveSessionMsg"),"Use a valid http/https URL.",true);return;}
- const user=(await db.auth.getUser()).data.user;
- const status=String(fd.get("liveStatus")||"upcoming");
+ const user=(await db.auth.getUser()).data.user,status=String(fd.get("liveStatus")||"upcoming");
  const p={tournament_id:selectedTournamentId,match_no:n,map_name:map,live_status:status,stream_url:stream||null,highlight_url:highlight||null,is_public:fd.get("isPublic")==="on",updated_by:user?.id||null,updated_at:new Date().toISOString(),started_at:status==="live"?new Date().toISOString():null,completed_at:status==="completed"?new Date().toISOString():null};
- let r;if(f.dataset.editId)r=await db.from("match_live_sessions").update(p).eq("id",f.dataset.editId);else{p.created_by=user?.id||null;r=await db.from("match_live_sessions").upsert(p,{onConflict:"tournament_id,match_no,map_name"});}
- if(r.error){msg($("#liveSessionMsg"),r.error.message,true);return;}msg($("#liveSessionMsg"),"Session saved.");resetLiveSessionForm();await loadLiveAdmin();await loadLiveCenter(activeTournament?.id);
-});
-$("#observerSessionSelect")?.addEventListener("change",()=>{loadObserverEvents();renderObserverMap();});
-$("#observerEventForm")?.addEventListener("submit",async e=>{
- e.preventDefault();if(!ready())return;const fd=new FormData(e.currentTarget),sid=String(fd.get("sessionId")||"");
- if(!sid){msg($("#observerEventMsg"),"Create/select a session first.",true);return;}
- const user=(await db.auth.getUser()).data.user;
- const p={session_id:sid,event_type:String(fd.get("eventType")),team_id:String(fd.get("teamId")||"")||null,player_name:String(fd.get("playerName")||"").trim()||null,target_player_name:String(fd.get("targetPlayerName")||"").trim()||null,zone_phase:fd.get("zonePhase")?Number(fd.get("zonePhase")):null,zone_label:String(fd.get("zoneLabel")||"").trim()||null,game_time:String(fd.get("gameTime")||"").trim()||null,position_x:fd.get("positionX")===""?null:Number(fd.get("positionX")),position_y:fd.get("positionY")===""?null:Number(fd.get("positionY")),details:String(fd.get("details")||"").trim()||null,is_published:fd.get("publishEvent")==="on",created_by:user?.id||null};
- const r=await db.from("match_live_events").insert(p);if(r.error){msg($("#observerEventMsg"),r.error.message,true);return;}
- e.currentTarget.reset();$("#observerPositionPreview").textContent="No position selected.";msg($("#observerEventMsg"),"Match update added.");await loadObserverEvents();await loadLiveCenter(activeTournament?.id);renderObserverMap();
+ let r;if(f.dataset.editId)r=await db.from("match_live_sessions").update(p).eq("id",f.dataset.editId);
+ else{p.created_by=user?.id||null;r=await db.from("match_live_sessions").upsert(p,{onConflict:"tournament_id,match_no,map_name"});}
+ if(r.error){msg($("#liveSessionMsg"),r.error.message,true);return;}
+ msg($("#liveSessionMsg"),"Live match details saved.");resetLiveSessionForm();await loadLiveAdmin();await loadLiveCenter(activeTournament?.id);
 });
 /* END LIVE MATCH CENTER */
+
 
 
 /* START */
