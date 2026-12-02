@@ -87,12 +87,10 @@
     <div id="activeTournamentCards" class="tournament-grid">
       <p class="empty">Loading tournaments…</p>
     </div>
-  </section>
-  <section class="section" id="live-match-center"><div class="section-head"><div><p class="eyebrow">LIVE BATTLE TRACKER</p><h2>Live Match Center</h2></div><span class="section-note">Tournament broadcast & all map updates</span></div><div id="liveTournamentStatus"></div><div id="liveMatchPublic"><div class="card live-empty">Loading live match…</div></div></section>
-  <section class="section" id="match-schedule">
-    <div class="section-head"><div><p class="eyebrow">UPCOMING BATTLES</p><h2>Match Schedule</h2></div><span class="section-note">All times are Bangladesh time (UTC+6)</span></div>
+    <div class="section-head tournament-schedule-heading"><div><p class="eyebrow">UPCOMING BATTLES</p><h3>Selected Tournament Schedule</h3></div><span class="section-note">Bangladesh time (UTC+6)</span></div>
     <div id="publicMatchSchedule" class="card admin-list"><p class="empty">Choose an active tournament to view its schedule.</p></div>
   </section>
+  <section class="section" id="live-match-center"><div class="section-head"><div><p class="eyebrow">LIVE BATTLE TRACKER</p><h2>Live Match Center</h2></div><span class="section-note">Tournament broadcast & all map updates</span></div><div id="liveTournamentStatus"></div><div id="liveMatchPublic"><div class="card live-empty">Loading live match…</div></div></section>
   <!-- TEAM REGISTRATION -->
 
   <section class="section" id="register">
@@ -406,13 +404,11 @@
       </div>
 
       <div id="eventManagerTab" class="admin-tab hidden">
-        <div class="event-manager-intro"><p class="eyebrow">EVENT WORKFLOW</p><h3>Manage Tournament · Schedule · Live</h3><p class="muted">এক জায়গা থেকেই Tournament তৈরি, Schedule যোগ, Live setup, status update, edit ও delete করো।</p><div class="event-manager-steps"><span><b>01</b> Tournament</span><i>→</i><span><b>02</b> Schedule (Optional)</span><i>→</i><span><b>03</b> Live (Optional)</span></div></div>
+        <div class="event-manager-intro"><p class="eyebrow">EVENT WORKFLOW</p><h3>Manage Tournament & Live</h3><p class="muted">Tournament তৈরি ও edit করো; Schedule একই Tournament section-এ এবং Live controls পাশেই থাকবে।</p><div class="event-manager-steps"><span><b>01</b> Tournament</span><i>→</i><span><b>02</b> Schedule (Optional)</span><i>→</i><span><b>03</b> Live (Optional)</span></div></div>
         <section id="tournamentsTab" class="event-manager-section">
         <div id="tournamentManagement">Loading tournaments…</div>
-        </section>
-
-      <section id="scheduleTab" class="event-manager-section">
-        <h3>Create Match Schedule</h3><p class="muted">For the currently selected tournament. Time is Bangladesh time.</p>
+        <div id="scheduleTab" class="event-manager-section tournament-inline-schedule">
+        <h3>Tournament Schedule</h3><p class="muted">এই Tournament-এর match time এখানেই যোগ ও manage করো। Time is Bangladesh time (UTC+6).</p>
         <form id="scheduleForm" class="form-grid compact">
           <label>Match number<input name="matchNo" type="number" min="1" required></label>
           <div class="full map-picker">
@@ -431,7 +427,8 @@
           <div class="full"><button class="btn" type="submit">Publish Schedule</button><p id="scheduleMsg" class="form-msg"></p></div>
         </form>
         <h3 class="subhead">Scheduled Matches</h3><div id="adminScheduleList" class="admin-list">Open this tab to load schedule.</div>
-      </section>
+        </section>
+        </section>
       <section id="liveControlTab" class="event-manager-section">
         <h3>Live Match Control</h3><p class="muted">Select multiple maps for the same match and save them together. The public Live Match Center will list every selected map.</p><div id="tournamentLiveAdminStatus" class="admin-list"></div>
         <form id="liveSessionForm" class="form-grid compact">
@@ -589,7 +586,7 @@
 <!-- SCRIPTS -->
 
 <script src="config.js"></script>
-<script src="app.js?v=37"></script>
+<script src="app.js?v=38"></script>
 
 </body>
 </html>
