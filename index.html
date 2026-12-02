@@ -88,7 +88,7 @@
       <p class="empty">Loading tournaments…</p>
     </div>
   </section>
-  <section class="section" id="live-match-center"><div class="section-head"><div><p class="eyebrow">LIVE BATTLE TRACKER</p><h2>Live Match Center</h2></div><span class="section-note">Stream & match updates</span></div><div id="liveMatchPublic"><div class="card live-empty">Loading live match…</div></div></section>
+  <section class="section" id="live-match-center"><div class="section-head"><div><p class="eyebrow">LIVE BATTLE TRACKER</p><h2>Live Match Center</h2></div><span class="section-note">Tournament broadcast & all map updates</span></div><div id="liveTournamentStatus"></div><div id="liveMatchPublic"><div class="card live-empty">Loading live match…</div></div></section>
   <section class="section" id="match-schedule">
     <div class="section-head"><div><p class="eyebrow">UPCOMING BATTLES</p><h2>Match Schedule</h2></div><span class="section-note">All times are Bangladesh time (UTC+6)</span></div>
     <div id="publicMatchSchedule" class="card admin-list"><p class="empty">Choose an active tournament to view its schedule.</p></div>
@@ -433,15 +433,15 @@
         <h3 class="subhead">Scheduled Matches</h3><div id="adminScheduleList" class="admin-list">Open this tab to load schedule.</div>
       </div>
       <div id="liveControlTab" class="admin-tab hidden">
-        <h3>Live Match Control</h3><p class="muted">Add a YouTube or Facebook stream link and highlight URL. Published sessions appear on the public Live Match Center.</p>
+        <h3>Live Match Control</h3><p class="muted">Select multiple maps for the same match and save them together. The public Live Match Center will list every selected map.</p><div id="tournamentLiveAdminStatus" class="admin-list"></div>
         <form id="liveSessionForm" class="form-grid compact">
           <label>Match number<input name="matchNo" type="number" min="1" required></label>
-          <label>Map<select name="mapName"><option>Bermuda</option><option>Purgatory</option><option>Kalahari</option><option>Alpine</option><option>NexTerra</option><option>Solara</option></select></label>
+          <div class="full map-picker"><p class="map-picker-title">Choose all maps for this match</p><div class="map-checkbox-grid"><label class="check map-choice"><input type="checkbox" name="mapNames" value="Bermuda"> Bermuda</label><label class="check map-choice"><input type="checkbox" name="mapNames" value="Purgatory"> Purgatory</label><label class="check map-choice"><input type="checkbox" name="mapNames" value="Kalahari"> Kalahari</label><label class="check map-choice"><input type="checkbox" name="mapNames" value="Alpine"> Alpine</label><label class="check map-choice"><input type="checkbox" name="mapNames" value="NexTerra"> NexTerra</label><label class="check map-choice"><input type="checkbox" name="mapNames" value="Solara"> Solara</label></div></div>
           <label>Live status<select name="liveStatus"><option value="upcoming">Upcoming</option><option value="live">Live</option><option value="completed">Completed</option></select></label>
           <label>Live URL<input name="streamUrl" type="url" placeholder="YouTube / Facebook live URL"></label>
           <label class="full">Highlight URL<input name="highlightUrl" type="url" placeholder="Optional highlight link"></label>
           <label class="check full"><input name="isPublic" type="checkbox" checked> Show publicly</label>
-          <div class="full"><button id="liveSessionSaveBtn" class="btn" type="submit">Create Live Session</button> <button class="btn btn-outline" type="button" onclick="resetLiveSessionForm()">Clear</button><p id="liveSessionMsg" class="form-msg"></p></div>
+          <div class="full"><button id="liveSessionSaveBtn" class="btn" type="submit">Create Live Sessions</button> <button class="btn btn-outline" type="button" onclick="resetLiveSessionForm()">Clear</button><p id="liveSessionMsg" class="form-msg"></p></div>
         </form>
         <h3 class="subhead">Sessions</h3><div id="liveAdminSessions" class="admin-list">Open this tab to load sessions.</div>
       </div>
@@ -587,7 +587,7 @@
 <!-- SCRIPTS -->
 
 <script src="config.js"></script>
-<script src="app.js?v=28"></script>
+<script src="app.js?v=29"></script>
 
 </body>
 </html>
