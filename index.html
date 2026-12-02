@@ -410,7 +410,17 @@
         <h3>Create Match Schedule</h3><p class="muted">For the currently selected tournament. Time is Bangladesh time.</p>
         <form id="scheduleForm" class="form-grid compact">
           <label>Match number<input name="matchNo" type="number" min="1" required></label>
-          <label class="full">Maps (select multiple — use ⌘/Ctrl + click)<select name="mapNames" multiple required size="6"><option value="Bermuda">Bermuda</option><option value="Purgatory">Purgatory</option><option value="Kalahari">Kalahari</option><option value="Alpine">Alpine</option><option value="NexTerra">NexTerra</option><option value="Solara">Solara</option></select></label>
+          <div class="full map-picker">
+            <p class="map-picker-title">Choose Maps <span class="muted">(select all maps played in this match)</span></p>
+            <div class="map-checkbox-grid">
+              <label class="check map-choice"><input type="checkbox" name="mapNames" value="Bermuda"> Bermuda</label>
+              <label class="check map-choice"><input type="checkbox" name="mapNames" value="Purgatory"> Purgatory</label>
+              <label class="check map-choice"><input type="checkbox" name="mapNames" value="Kalahari"> Kalahari</label>
+              <label class="check map-choice"><input type="checkbox" name="mapNames" value="Alpine"> Alpine</label>
+              <label class="check map-choice"><input type="checkbox" name="mapNames" value="NexTerra"> NexTerra</label>
+              <label class="check map-choice"><input type="checkbox" name="mapNames" value="Solara"> Solara</label>
+            </div>
+          </div>
           <label class="full">Date & time (Bangladesh time)<input name="scheduledAt" type="datetime-local" required></label>
           <label class="full">Notes (optional)<input name="notes" maxlength="250" placeholder="Lobby details or announcement"></label>
           <div class="full"><button class="btn" type="submit">Publish Schedule</button><p id="scheduleMsg" class="form-msg"></p></div>
@@ -547,7 +557,7 @@
 <!-- SCRIPTS -->
 
 <script src="config.js"></script>
-<script src="app.js?v=22"></script>
+<script src="app.js?v=23"></script>
 
 </body>
 </html>
