@@ -2649,7 +2649,7 @@ $("#liveSessionForm")?.addEventListener("submit",async e=>{
  if(f.dataset.editId&&maps.length!==1){msg($("#liveSessionMsg"),"When editing, select exactly one map.",true);return;}
  if((fd.get("streamUrl")&&!stream)||(fd.get("highlightUrl")&&!highlight)){msg($("#liveSessionMsg"),"Use a valid http/https URL.",true);return;}
  const user=(await db.auth.getUser()).data.user,status=String(fd.get("liveStatus")||"upcoming"),now=new Date().toISOString();
- const common={tournament_id:targetTournamentId,match_no:n,live_status:status,stream_url:stream||null,highlight_url:highlight||null,is_public:fd.get("isPublic")==="on",updated_by:user?.id||null,updated_at:now,started_at:status==="live"?now:null,completed_at:status==="completed"?now:null};
+ const liveEnabled=fd.get("liveEnabled")!=="no";const common={tournament_id:targetTournamentId,match_no:n,live_status:status,stream_url:liveEnabled?(stream||null):null,highlight_url:liveEnabled?(highlight||null):null,is_public:liveEnabled&&fd.get("isPublic")==="on",updated_by:user?.id||null,updated_at:now,started_at:status==="live"?now:null,completed_at:status==="completed"?now:null};
  $("#liveSessionSaveBtn").disabled=true;$("#liveSessionSaveBtn").textContent="Saving…";
  try{
   let r;
@@ -2659,9 +2659,9 @@ $("#liveSessionForm")?.addEventListener("submit",async e=>{
   if(!r.data||r.data.length!==maps.length)throw new Error("Save response did not confirm all selected map sessions. Refresh the list and check the tournament selection.");
   const verify=await db.from("match_live_sessions").select("id,match_no,map_name,live_status,is_public").eq("tournament_id",targetTournamentId).eq("match_no",n).in("map_name",maps);
   if(verify.error)throw verify.error;
-  const saved=(verify.data||[]).filter(row=>row.live_status===status&&row.is_public===(fd.get("isPublic")==="on"));
+  const saved=(verify.data||[]).filter(row=>row.live_status===status&&row.is_public===(liveEnabled&&fd.get("isPublic")==="on"));
   if(saved.length!==maps.length)throw new Error("Database save verification mismatch. Saved "+saved.length+" of "+maps.length+" map sessions.");
-  msg($("#liveSessionMsg"),saved.length+" map session(s) saved as "+status.toUpperCase()+" under "+selected.tournament_name+".");
+  msg($("#liveSessionMsg"),saved.length+" map session(s) saved as "+(status==="completed"?"ENDED":status.toUpperCase())+" under "+selected.tournament_name+(liveEnabled?".":" (No live coverage planned; session stays hidden from public view)."));
   resetLiveSessionForm();
   await loadLiveAdmin();
   if(activeTournament?.id===targetTournamentId)await loadLiveCenter(targetTournamentId);
