@@ -666,6 +666,7 @@ $$(".admin-tabs button").forEach(b => {
 
     $$(".admin-tab").forEach(x => x.classList.add("hidden"));
     $("#" + b.dataset.tab).classList.remove("hidden");
+    if (b.dataset.tab === "deletedResultsTab") loadDeletedResults();
   };
 });
 
@@ -1875,6 +1876,67 @@ window.editResult = async id => {
     } finally {
       btn.disabled = false;
     }
+  });
+};
+
+/* DELETED MATCH RESULTS / TRASH */
+window.loadDeletedResults = async () => {
+  if (!ready()) return;
+  const target = $("#deletedResultsList");
+  if (!target) return;
+  target.textContent = "Loading deleted results…";
+
+  let query = db
+    .from("deleted_match_results")
+    .select("id, result_id, tournament_id, result_snapshot, deleted_by_email, deleted_at")
+    .is("restored_at", null)
+    .order("deleted_at", { ascending: false })
+    .limit(100);
+
+  if (selectedTournamentId) query = query.eq("tournament_id", selectedTournamentId);
+
+  const { data, error } = await query;
+  if (error) {
+    target.textContent = "Could not load deleted results: " + error.message;
+    return;
+  }
+
+  target.innerHTML = (data || []).map(item => {
+    const r = item.result_snapshot || {};
+    const team = adminTeamsCache.find(t => t.id === r.team_id);
+    return `
+      <div class="admin-row">
+        <div>
+          <b>Match ${Number(r.match_no)} • ${esc(r.map_name || "")} • ${esc(team?.team_name || "Deleted team")}</b>
+          <small>Placement ${Number(r.placement)} • ${Number(r.team_kills)} kills • ${esc(item.deleted_by_email || "Admin account")}</small>
+          <small style="display:block;color:var(--muted)">Deleted: ${esc(new Date(item.deleted_at).toLocaleString())}</small>
+        </div>
+        <div class="admin-actions">
+          <button class="btn btn-outline mini restore-deleted-result" data-id="${Number(item.id)}" type="button">Restore</button>
+        </div>
+      </div>
+    `;
+  }).join("") || "No deleted results.";
+
+  target.querySelectorAll(".restore-deleted-result").forEach(button => {
+    button.addEventListener("click", async () => {
+      if (!confirm("Restore this deleted match result? It will return to the results list.")) return;
+      button.disabled = true;
+      button.textContent = "Restoring…";
+      const { error: restoreError } = await db.rpc("restore_deleted_match_result", {
+        p_deleted_id: Number(button.dataset.id)
+      });
+      if (restoreError) {
+        alert("Restore failed: " + restoreError.message);
+        button.disabled = false;
+        button.textContent = "Restore";
+        return;
+      }
+      await loadAdmin();
+      await loadPublic();
+      await loadDeletedResults();
+      alert("Match result restored successfully.");
+    });
   });
 };
 
