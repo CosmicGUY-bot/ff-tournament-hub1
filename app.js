@@ -139,8 +139,8 @@ function playerInputs() {
         ${i === 4 ? "Substitute" : "Player " + (i + 1)} IGN
         <input name="player${i + 1}" ${i < 4 ? "required" : ""} maxlength="35" placeholder="In-game name">
       </label>
-      <label>Player UID
-        <input name="uid${i + 1}" maxlength="30" placeholder="Free Fire UID">
+      <label>Player UID (Optional)
+        <input name="uid${i + 1}" maxlength="30" placeholder="Leave blank if unavailable">
       </label>
       <label>
         Picture (Optional)
@@ -1867,8 +1867,8 @@ async function openTeamEditor(id = null) {
                 ${i === 4 ? "Substitute" : "Player " + (i + 1)}
                 <input name="player${i + 1}" ${i < 4 ? "required" : ""} maxlength="35" value="${esc(p.name || "")}">
               </label>
-              <label>Player UID
-                <input name="uid${i + 1}" maxlength="30" value="${esc(p.uid || "")}">
+              <label>Player UID (Optional)
+                <input name="uid${i + 1}" maxlength="30" value="${esc(p.uid || "")}" placeholder="Leave blank if unavailable">
               </label>
               <label>
                 Player Photo
