@@ -417,15 +417,18 @@ function normalizeIdentity(value) {
   return String(value || "").trim().toLocaleLowerCase();
 }
 function samePlayer(a,b) {
-  const auid=normalizeIdentity(a.uid||a.player_uid), buid=normalizeIdentity(b.uid||b.player_uid);
-  const aname=normalizeIdentity(a.name||a.player_name), bname=normalizeIdentity(b.name||b.player_name);
-  return (!!auid&&!!buid&&auid===buid)|| (!!aname&&!!bname&&aname===bname);
+  const auid=normalizeIdentity(a?.uid||a?.player_uid), buid=normalizeIdentity(b?.uid||b?.player_uid);
+  const aname=normalizeIdentity(a?.name||a?.player_name), bname=normalizeIdentity(b?.name||b?.player_name);
+  // If both records have UIDs, UID is authoritative; never merge different UIDs by IGN.
+  if (auid && buid) return auid === buid;
+  // If either record has no UID, fall back to IGN when both names exist.
+  return !!aname && !!bname && aname === bname;
 }
 function buildPlayerStats() {
   const players=[];
-  profileTeamsCache.forEach(team=>(team.players||[]).filter(p=>p?.name).forEach(p=>{
+  profileTeamsCache.forEach(team=>(team.players||[]).filter(p=>p && (String(p.name||"").trim() || String(p.uid||p.player_uid||"").trim())).forEach(p=>{
     let stat=players.find(x=>samePlayer(x.identity,p));
-    if(!stat){stat={key:"player-"+players.length,identity:{uid:p.uid||"",name:p.name},name:p.name,uid:p.uid||"",photo_url:p.photo_url||null,role:p.role||"Unassigned",teamId:team.id,teamName:team.team_name,teamNames:new Set(),matches:0,kills:0,wins:0,placementTotal:0,matchHistory:[]};players.push(stat);}
+    if(!stat){const displayName=String(p.name||p.player_name||"").trim();stat={key:"player-"+players.length,identity:{uid:p.uid||p.player_uid||"",name:displayName},name:displayName||"UID "+String(p.uid||p.player_uid),uid:p.uid||p.player_uid||"",photo_url:p.photo_url||null,role:p.role||"Unassigned",teamId:team.id,teamName:team.team_name,teamNames:new Set(),matches:0,kills:0,wins:0,placementTotal:0,matchHistory:[]};players.push(stat);}
     if(team.team_name)stat.teamNames.add(team.team_name);
     if(!stat.uid&&p.uid){stat.uid=p.uid;stat.identity.uid=p.uid;}
     if(!stat.photo_url&&p.photo_url)stat.photo_url=p.photo_url;
@@ -454,7 +457,7 @@ function buildTeamGroups() {
       groups.splice(groups.indexOf(other),1);
     });
     group.teams.push(team);group.ids.add(team.id);if(name)group.names.add(name);if(logo)group.logos.add(logo);
-    (team.players||[]).filter(p=>p?.name).forEach(p=>{if(!group.roster.some(x=>samePlayer(x,p)))group.roster.push(p);});
+    (team.players||[]).filter(p=>p && (String(p.name||"").trim() || String(p.uid||p.player_uid||"").trim())).forEach(p=>{if(!group.roster.some(x=>samePlayer(x,p)))group.roster.push(p);});
   });
   groups.forEach((g,i)=>g.key="team-group-"+i);
   return groups;
@@ -496,7 +499,7 @@ window.showTeamProfile = key => {
   const group=buildTeamGroups().find(g=>g.key===key || g.ids.has(key));if(!group)return;
   const team=group.primary,rows=getTeamGroupRows(group),stats=aggregate(rows);
   const history=rows.map(r=>`<div class="profile-history-row"><b>${esc(r.teams?.team_name||team.team_name)} · Match ${esc(r.match_no)}</b><span>${esc(r.map_name||"—")}</span><span>Position #${esc(r.placement??"—")}</span><strong>${Number(r.team_kills||0)} kills</strong></div>`).join("");
-  const roster=group.roster.map(p=>`<div class="profile-roster-item"><img src="${esc(p.photo_url||placeholder())}" alt=""><div><b>${esc(p.name)}</b><small>${p.uid?"UID: "+esc(p.uid)+" · ":""}${esc(p.role||"Unassigned")}</small></div></div>`).join("");
+  const roster=group.roster.map(p=>`<div class="profile-roster-item"><img src="${esc(p.photo_url||placeholder())}" alt=""><div><b>${esc(p.name||"UID "+(p.uid||p.player_uid||""))}</b><small>${(p.uid||p.player_uid)?"UID: "+esc(p.uid||p.player_uid)+" · ":""}${esc(p.role||"Unassigned")}</small></div></div>`).join("");
   openProfileModal(team.team_name,"Combined team profile · all tournaments",team.logo_url,`
     <div class="profile-stat-grid">
       <div><small>Matches</small><b>${stats.matches}</b></div><div><small>Wins / Booyah</small><b>${stats.booyah}</b></div>
@@ -522,7 +525,7 @@ window.showPlayerProfile = key => {
     </div>
   `).join("");
 
-  openProfileModal(player.name, `${[...player.teamNames].join(" / ")} • ${player.role}${player.uid ? " • UID " + player.uid : ""}`, player.photo_url, `
+  openProfileModal(player.name || "UID "+player.uid, `${[...player.teamNames].join(" / ")} • ${player.role}${player.uid ? " • UID " + player.uid : ""}`, player.photo_url, `
     <div class="profile-stat-grid">
       <div><small>Matches played</small><b>${player.matches}</b></div>
       <div><small>Total kills</small><b>${player.kills}</b></div>
@@ -593,8 +596,8 @@ function renderAll() {
         <button type="button" class="player-profile-card" onclick="showPlayerProfile('${esc(p.key)}')">
           <img src="${esc(p.photo_url || placeholder())}" alt="">
           <div class="player-profile-info">
-            <b>${esc(p.name)}</b>
-            <small>${esc(p.teamName)} • ${esc(p.role)}</small>
+            <b>${esc(p.name || "UID "+p.uid)}</b>
+            <small>${esc(p.teamName)} • ${esc(p.role)}${p.uid ? " • UID "+esc(p.uid) : ""}</small>
             <div class="profile-card-stats"><span>${p.matches} Matches</span><span>${p.kills} Kills</span><span>${p.wins} Wins</span></div>
             <small>Avg. kills: ${(p.kills / Math.max(1, p.matches)).toFixed(2)}</small>
           </div>
@@ -667,7 +670,8 @@ $("#registrationForm").addEventListener("submit", async e => {
       const name = String(fd.get("player" + i) || "").trim();
       const file = fd.get("photo" + i);
 
-      if (name) {
+      const uid = String(fd.get("uid" + i) || "").trim();
+      if (name || uid) {
         const photo = await uploadImage(
           file,
           `players/${Date.now()}-${i}`
@@ -675,7 +679,7 @@ $("#registrationForm").addEventListener("submit", async e => {
 
         players.push({
           name,
-          uid: String(fd.get("uid" + i) || "").trim(),
+          uid,
           photo_url: photo,
           role: String(fd.get("role" + i) || "Unassigned") === "IGL"
             ? "IGL + " + String(fd.get("secondaryRole" + i) || "")
@@ -1975,7 +1979,8 @@ async function openTeamEditor(id = null) {
         const name = String(fd.get("player" + i) || "").trim();
         const file = fd.get("photo" + i);
 
-        if (name) {
+        const uid = String(fd.get("uid" + i) || "").trim();
+        if (name || uid) {
           let photoUrl = players[i - 1]?.photo_url || null;
 
           if (file?.size) {
@@ -1987,7 +1992,7 @@ async function openTeamEditor(id = null) {
 
           updatedPlayers.push({
             name,
-            uid: String(fd.get("uid" + i) || "").trim(),
+            uid,
             photo_url: photoUrl,
             role: i === 5 ? "Substitute" : "Main"
           });
