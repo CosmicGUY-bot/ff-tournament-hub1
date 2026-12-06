@@ -363,32 +363,30 @@ async function loadPublic() {
 
   await loadPublicSchedule(tournamentId);
 
-  const [t, r, allT, allR] = await Promise.all([
-    db.from("teams").select("id,team_name,logo_url,players,status,tournament_id,created_at")
-      .eq("tournament_id", tournamentId).eq("status", "approved").order("created_at"),
-    db.from("match_results").select("*")
-      .eq("tournament_id", tournamentId).eq("is_published", true).order("created_at", { ascending: false }),
+  // Read only rows already public under RLS, then scope them to the selected
+  // active tournament in JavaScript. This avoids the public page depending on
+  // separate filtered queries that could return empty while public rows exist.
+  const [allT, allR] = await Promise.all([
     db.from("teams").select("id,team_name,logo_url,players,status,tournament_id,created_at")
       .eq("status", "approved").order("created_at"),
-    db.from("match_results").select("*").eq("is_published", true).order("created_at", { ascending: false })
+    db.from("match_results").select("*")
+      .eq("is_published", true).order("created_at", { ascending: false })
   ]);
-  if (t.error) console.error("Public teams query failed:", t.error.message);
-  if (r.error) console.error("Public match results query failed:", r.error.message);
-  if (allT.error) console.error("Public profile teams query failed:", allT.error.message);
-  if (allR.error) console.error("Public profile results query failed:", allR.error.message);
-  teamsCache = t.data || [];
-  profileTeamsCache = allT.data || teamsCache;
+  if (allT.error) console.error("Public teams query failed:", allT.error.message);
+  if (allR.error) console.error("Public match results query failed:", allR.error.message);
+
+  profileTeamsCache = allT.data || [];
+  profileResultsCache = allR.data || [];
   const teamNames = new Map(profileTeamsCache.map(team => [team.id, team.team_name]));
-  resultsCache = (r.data || []).map(result => ({
-    ...result,
-    teams: { team_name: teamNames.get(result.team_id) || "Team" }
-  }));
-  profileResultsCache = (allR.data || []).map(result => ({
-    ...result,
-    teams: { team_name: teamNames.get(result.team_id) || "Team" }
-  }));
-  if (r.error) {
-    $("#standingsBody").innerHTML = '<tr><td colspan="6" class="empty">Could not load published results. Please refresh shortly.</td></tr>';
+  teamsCache = profileTeamsCache.filter(team => team.tournament_id === tournamentId);
+  resultsCache = profileResultsCache
+    .filter(result => result.tournament_id === tournamentId)
+    .map(result => ({
+      ...result,
+      teams: { team_name: teamNames.get(result.team_id) || "Team" }
+    }));
+  if (allT.error || allR.error) {
+    $("#standingsBody").innerHTML = '<tr><td colspan="6" class="empty">Could not load public tournament data. Please refresh shortly.</td></tr>';
     $("#mvpBody").innerHTML = '<tr><td colspan="6" class="empty">Player statistics are temporarily unavailable.</td></tr>';
   }
 
