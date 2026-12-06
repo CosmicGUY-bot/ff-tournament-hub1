@@ -10,7 +10,16 @@ const configured =
 const db = configured
   ? window.supabase.createClient(
       cfg.SUPABASE_URL,
-      cfg.SUPABASE_ANON_KEY
+      cfg.SUPABASE_ANON_KEY,
+      {
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: true,
+          storage: window.localStorage,
+          storageKey: "sb-isqywmkhewmulqlnfthq-auth-token"
+        }
+      }
     )
   : null;
 
@@ -817,9 +826,8 @@ async function showAdmin() {
   }
 
   if (!authorized) {
-    // Sign out only when Supabase confirms that this user is not registered as an admin.
-    await db.auth.signOut();
-    msg($("#loginMsg"), "This account is not authorized as an admin.", true);
+    // Keep the authenticated session intact; an authorization mismatch must not erase login state.
+    msg($("#loginMsg"), "This account is not registered as an admin. Your login session has been kept.", true);
     return;
   }
 
@@ -2806,16 +2814,16 @@ async function init() {
 
   if (!db) return;
 
+  // Restore the persisted Supabase session before making any other API requests.
+  const { data: { session }, error: sessionError } = await db.auth.getSession();
+  if (sessionError) console.error("Could not restore Supabase session:", sessionError);
+
   await loadActiveTournament();
   await loadSettings();
   await loadPublic();
   subscribeToPublicResultChanges();
 
-  const { data: { session } } = await db.auth.getSession();
-
-  if (session) {
-    await showAdmin();
-  }
+  if (session) await showAdmin();
 }
 
 init();
