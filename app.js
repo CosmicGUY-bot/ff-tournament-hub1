@@ -792,8 +792,8 @@ $("#loginForm").addEventListener("submit", async e => {
 });
 
 async function isAdmin() {
-  const { data: { user } } = await db.auth.getUser();
-
+  const { data: { user }, error: userError } = await db.auth.getUser();
+  if (userError) throw userError;
   if (!user) return false;
 
   const { data, error } = await db
@@ -802,11 +802,22 @@ async function isAdmin() {
     .eq("user_id", user.id)
     .maybeSingle();
 
-  return !error && !!data;
+  if (error) throw error;
+  return !!data;
 }
 
 async function showAdmin() {
-  if (!await isAdmin()) {
+  let authorized;
+  try {
+    authorized = await isAdmin();
+  } catch (error) {
+    // Do not destroy a valid Supabase session when the admin check temporarily fails.
+    msg($("#loginMsg"), "Could not verify admin access: " + (error?.message || String(error)) + ". Your session is still active; retry after refreshing.", true);
+    return;
+  }
+
+  if (!authorized) {
+    // Sign out only when Supabase confirms that this user is not registered as an admin.
     await db.auth.signOut();
     msg($("#loginMsg"), "This account is not authorized as an admin.", true);
     return;
