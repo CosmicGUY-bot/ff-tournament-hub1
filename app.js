@@ -8,19 +8,13 @@ const configured =
   !cfg.SUPABASE_ANON_KEY.includes("YOUR_");
 
 const db = configured
-  ? window.supabase.createClient(
-      cfg.SUPABASE_URL,
-      cfg.SUPABASE_ANON_KEY,
-      {
-        auth: {
-          persistSession: true,
-          autoRefreshToken: true,
-          detectSessionInUrl: true,
-          storage: window.localStorage,
-          storageKey: "sb-isqywmkhewmulqlnfthq-auth-token"
-        }
+  ? window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true
       }
-    )
+    })
   : null;
 
 const $ = s => document.querySelector(s);
@@ -372,20 +366,31 @@ async function loadPublic() {
   const [t, r, allT, allR] = await Promise.all([
     db.from("teams").select("id,team_name,logo_url,players,status,tournament_id,created_at")
       .eq("tournament_id", tournamentId).eq("status", "approved").order("created_at"),
-    db.from("match_results").select("*,teams(team_name)")
+    db.from("match_results").select("*")
       .eq("tournament_id", tournamentId).eq("is_published", true).order("created_at", { ascending: false }),
     db.from("teams").select("id,team_name,logo_url,players,status,tournament_id,created_at")
       .eq("status", "approved").order("created_at"),
-    db.from("match_results").select("*,teams(team_name)").eq("is_published", true).order("created_at", { ascending: false })
+    db.from("match_results").select("*").eq("is_published", true).order("created_at", { ascending: false })
   ]);
-  if (t.error) console.error(t.error.message);
-  if (r.error) console.error(r.error.message);
-  if (allT.error) console.error(allT.error.message);
-  if (allR.error) console.error(allR.error.message);
+  if (t.error) console.error("Public teams query failed:", t.error.message);
+  if (r.error) console.error("Public match results query failed:", r.error.message);
+  if (allT.error) console.error("Public profile teams query failed:", allT.error.message);
+  if (allR.error) console.error("Public profile results query failed:", allR.error.message);
   teamsCache = t.data || [];
-  resultsCache = r.data || [];
   profileTeamsCache = allT.data || teamsCache;
-  profileResultsCache = allR.data || resultsCache;
+  const teamNames = new Map(profileTeamsCache.map(team => [team.id, team.team_name]));
+  resultsCache = (r.data || []).map(result => ({
+    ...result,
+    teams: { team_name: teamNames.get(result.team_id) || "Team" }
+  }));
+  profileResultsCache = (allR.data || []).map(result => ({
+    ...result,
+    teams: { team_name: teamNames.get(result.team_id) || "Team" }
+  }));
+  if (r.error) {
+    $("#standingsBody").innerHTML = '<tr><td colspan="6" class="empty">Could not load published results. Please refresh shortly.</td></tr>';
+    $("#mvpBody").innerHTML = '<tr><td colspan="6" class="empty">Player statistics are temporarily unavailable.</td></tr>';
+  }
 
   await loadSettings();
   renderAll();
@@ -2826,15 +2831,29 @@ async function init() {
 
   if (!db) return;
 
-  // Restore the persisted Supabase session before making any other API requests.
-  const { data: { session }, error: sessionError } = await db.auth.getSession();
-  if (sessionError) console.error("Could not restore Supabase session:", sessionError);
+  // Listen for Supabase's restored browser session as well as fresh sign-ins.
+  // Supabase's default browser storage is used so sessions survive page reloads.
+  db.auth.onAuthStateChange((event, session) => {
+    if (event === "INITIAL_SESSION" || event === "SIGNED_IN") {
+      if (session) {
+        setTimeout(() => showAdmin().catch(error => {
+          console.error("Admin session restore failed:", error);
+          msg($("#loginMsg"), "Admin session found, but the panel could not load: " + (error?.message || String(error)), true);
+        }), 0);
+      }
+    } else if (event === "SIGNED_OUT") {
+      $("#adminPanel").classList.add("hidden");
+      $("#adminLogin").classList.remove("hidden");
+    }
+  });
 
   await loadActiveTournament();
   await loadSettings();
   await loadPublic();
   subscribeToPublicResultChanges();
 
+  const { data: { session }, error: sessionError } = await db.auth.getSession();
+  if (sessionError) console.error("Could not restore Supabase session:", sessionError);
   if (session) await showAdmin();
 }
 
