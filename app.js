@@ -1086,6 +1086,32 @@ window.restoreTournament = async id => {
   if (error || !data) { alert('Restore failed: ' + (error?.message || 'No row updated.')); return; }
   selectedTournamentId = id; await loadAdmin(); await loadActiveTournament(); await loadPublic();
 };
+window.permanentlyDeleteArchivedTournament = async id => {
+  if (!ready()) return;
+  const t = tournamentsCache.find(x => x.id === id);
+  if (!t || !t.is_archived) { alert("Only archived tournaments can be permanently deleted."); return; }
+  const [teamCheck, resultCheck, liveCheck] = await Promise.all([
+    db.from("teams").select("id", { count: "exact", head: true }).eq("tournament_id", id),
+    db.from("match_results").select("id", { count: "exact", head: true }).eq("tournament_id", id),
+    db.from("match_live_sessions").select("id", { count: "exact", head: true }).eq("tournament_id", id)
+  ]);
+  if (teamCheck.error || resultCheck.error || liveCheck.error) { alert("Could not check archived tournament data. Nothing was deleted."); return; }
+  const teamCount = teamCheck.count || 0, resultCount = resultCheck.count || 0, liveCount = liveCheck.count || 0;
+  const warning = "Permanently delete \"" + (t.tournament_name || "this tournament") + "\"?\n\n" + teamCount + " team registrations, " + resultCount + " match results and " + liveCount + " live session records will also be deleted. Its schedule will be removed too.\n\nThis cannot be undone. Other tournaments will not be affected.";
+  if (!await askConfirmation(warning, { confirmText: "Delete permanently", danger: true })) return;
+  const liveDelete = await db.from("match_live_sessions").delete().eq("tournament_id", id);
+  if (liveDelete.error) { alert("Could not delete live session records: " + liveDelete.error.message + ". Tournament data was kept."); return; }
+  const resultDelete = await db.from("match_results").delete().eq("tournament_id", id);
+  if (resultDelete.error) { alert("Could not delete match results: " + resultDelete.error.message + ". Remaining tournament data was kept."); return; }
+  const teamDelete = await db.from("teams").delete().eq("tournament_id", id);
+  if (teamDelete.error) { alert("Could not delete team registrations: " + teamDelete.error.message + ". Remaining tournament data was kept."); return; }
+  const tournamentDelete = await db.from("tournaments").delete().eq("id", id).eq("is_archived", true).select("id").maybeSingle();
+  if (tournamentDelete.error || !tournamentDelete.data) { alert("Could not delete the archived tournament: " + (tournamentDelete.error?.message || "No row deleted.")); return; }
+  if (selectedTournamentId === id) selectedTournamentId = null;
+  if (selectedPublicTournamentId === id) selectedPublicTournamentId = null;
+  alert("Archived tournament and its related registrations, results and live records were deleted.");
+  await loadActiveTournament(); await loadAdmin(); await loadPublic();
+};
 window.deleteTournament = async id => {
   if (!ready()) return;
   const t = tournamentsCache.find(x => x.id === id); if (!t) return;
@@ -1212,7 +1238,6 @@ async function loadAdmin() {
               onclick="deactivateTournament('${currentTournament.id}')">Make Inactive</button>
           `}
           <button class="btn btn-outline mini" onclick="archiveTournament('${currentTournament.id}')">Archive</button>
-          <button class="btn btn-outline mini danger" onclick="deleteTournament('${currentTournament.id}')">Delete</button>
         </div>
 
       <p style="margin-top:10px">
@@ -1230,7 +1255,7 @@ async function loadAdmin() {
               <div><b>${esc(t.tournament_name)}</b><small>Archived</small></div>
               <div class="admin-actions">
                 <button class="btn mini" onclick="restoreTournament(this.dataset.id)" data-id="${t.id}">Restore</button>
-                <button class="btn btn-outline mini danger" onclick="deleteTournament(this.dataset.id)" data-id="${t.id}">Delete</button>
+                <button class="btn btn-outline mini danger" onclick="permanentlyDeleteArchivedTournament(this.dataset.id)" data-id="${t.id}">Delete</button>
               </div>
             </div>
           `).join("")}
