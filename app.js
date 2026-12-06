@@ -587,7 +587,7 @@ function renderAll() {
     ? mvp.map((p, i) => `
       <tr>
         <td>${i + 1}</td>
-        <td><button class="table-profile-link" onclick="showPlayerProfile('${esc(p.key)}')">${esc(p.name)}</button></td>
+        <td><button class="table-profile-link mvp-player-cell" onclick="showPlayerProfile('${esc(p.key)}')">${p.photo_url ? '<img class="mvp-player-photo" src="' + safeImage(p.photo_url) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' : ''}<span>${esc(p.name)}</span></button></td>
         <td>${esc(p.teamName)}</td>
         <td>${p.matches}</td>
         <td>${p.kills}</td>
