@@ -2450,7 +2450,7 @@ window.loadDeletedResults = async () => {
       <div class="admin-row">
         <div>
           <b>Match ${Number(r.match_no)} • ${esc(r.map_name || "")} • ${esc(team?.team_name || "Deleted team")}</b>
-          <small>Placement ${Number(r.placement)} • ${Number(r.team_kills)} kills • ${esc(item.deleted_by_email || "Admin account")}</small>
+          <small>Placement ${Number(r.placement)} • ${Number(r.team_kills)} kills • ${esc(item.deleted_by_email || (item.deleted_by ? "Admin ID: " + item.deleted_by : "Admin not recorded"))}</small>
           <small style="display:block;color:var(--muted)">Deleted: ${esc(new Date(item.deleted_at).toLocaleString())}</small>
         </div>
         <div class="admin-actions">
@@ -2493,6 +2493,18 @@ window.loadDeletedResults = async () => {
 /* DELETE MATCH RESULT */
 
 window.deleteResult = async id => {
+  // Require an authenticated admin session so the audit trigger can capture auth.uid() and email.
+  const { data: { user }, error: authError } = await db.auth.getUser();
+  if (authError || !user) {
+    alert("Admin session is not active. Please log in again before deleting a result.");
+    return;
+  }
+  const { data: adminRecord, error: adminError } = await db
+    .from("admin_users").select("user_id").eq("user_id", user.id).maybeSingle();
+  if (adminError || !adminRecord) {
+    alert("This account is not verified as an admin. No result was deleted.");
+    return;
+  }
   if (!await askConfirmation("Delete this result?")) return;
 
   const { data: resultToDelete } = await db.from("match_results")
