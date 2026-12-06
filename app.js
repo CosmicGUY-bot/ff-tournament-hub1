@@ -383,6 +383,26 @@ async function loadPublic() {
   await loadLiveCenter(tournamentId);
 }
 
+/* PUBLIC RESULT LIVE REFRESH */
+let publicResultsRealtimeChannel = null;
+let publicResultsRefreshTimer = null;
+function subscribeToPublicResultChanges() {
+  if (!db || publicResultsRealtimeChannel) return;
+  publicResultsRealtimeChannel = db
+    .channel("public-match-results-live-refresh")
+    .on("postgres_changes", { event: "*", schema: "public", table: "match_results" }, () => {
+      if (publicResultsRefreshTimer) clearTimeout(publicResultsRefreshTimer);
+      publicResultsRefreshTimer = setTimeout(() => {
+        publicResultsRefreshTimer = null;
+        loadPublic().catch(error => console.error("Could not refresh public match results:", error));
+      }, 250);
+    })
+    .subscribe((status, error) => {
+      if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+        console.error("Public match result live updates unavailable:", error);
+      }
+    });
+}
 /* STATISTICS */
 
 function aggregate(rows) {
@@ -2570,7 +2590,7 @@ $("#matchForm").addEventListener("submit", async e => {
     team_kills: teamKills,
     placement_points: Number(fd.get("placementPoints")),
     player_kills,
-    is_published: false
+    is_published: true
   };
 
   if (payload.fixture_id) {
@@ -2605,7 +2625,7 @@ $("#matchForm").addEventListener("submit", async e => {
   f.reset();
   $("#playerKillsInputs").innerHTML = "";
 
-  msg($("#matchMsg"), payload.fixture_id ? "Match result saved. Fixture marked Completed." : "Match result saved.");
+  msg($("#matchMsg"), payload.fixture_id ? "Match result saved and published. Fixture marked Completed." : "Match result saved and published to the public page.");
 
   await loadAdmin();
   await loadPublic();
@@ -2776,6 +2796,7 @@ async function init() {
   await loadActiveTournament();
   await loadSettings();
   await loadPublic();
+  subscribeToPublicResultChanges();
 
   const { data: { session } } = await db.auth.getSession();
 
