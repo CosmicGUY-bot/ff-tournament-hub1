@@ -655,3 +655,8 @@ footer>span:first-child{color:var(--accent)}
 .standings-team-cell{display:inline-flex;align-items:center;gap:12px;min-height:42px}
 .standings-team-logo{width:38px;height:38px;object-fit:contain;border-radius:8px;flex:0 0 38px;background:rgba(255,255,255,.06)}
 @media(max-width:600px){.standings-team-cell{gap:8px}.standings-team-logo{width:30px;height:30px;flex-basis:30px}}
+
+
+/* Move champion emoji slightly away from team name */
+.standings-champion-crown{display:inline-block;margin-left:28px;vertical-align:middle}
+@media(max-width:600px){.standings-champion-crown{margin-left:16px}}
