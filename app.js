@@ -571,7 +571,7 @@ function renderAll() {
     ? stats.map((s, i) => `
       <tr>
         <td>${i + 1}</td>
-        <td><button class="table-profile-link" onclick="showTeamProfile('${s.team.id}')">${esc(s.team.team_name)}${i === 0 && s.matches > 0 ? '&nbsp;👑' : ''}</button></td>
+        <td><button class="table-profile-link standings-team-cell" onclick="showTeamProfile('${s.team.id}')">${s.team.logo_url ? '<img class="standings-team-logo" src="' + safeImage(s.team.logo_url) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' : ''}<span>${esc(s.team.team_name)}${i === 0 && s.matches > 0 ? '&nbsp;👑' : ''}</span></button></td>
         <td>${s.booyah}</td>
         <td>${s.kills}</td>
         <td>${s.placementPoints}</td>
