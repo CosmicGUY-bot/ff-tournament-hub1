@@ -649,3 +649,9 @@ footer>span:first-child{color:var(--accent)}
 .map-schedule-inputs .map-schedule-note{grid-column:auto}
 @media(max-width:700px){.map-schedule-row{grid-template-columns:1fr;gap:7px}.map-schedule-row>strong{padding-top:0}.map-schedule-inputs{grid-template-columns:1fr 1fr}.map-schedule-inputs .map-schedule-note{grid-column:1/-1}}
 @media(max-width:430px){.map-schedule-inputs{grid-template-columns:1fr}}
+
+
+/* Team logos in overall standings */
+.standings-team-cell{display:inline-flex;align-items:center;gap:12px;min-height:42px}
+.standings-team-logo{width:38px;height:38px;object-fit:contain;border-radius:8px;flex:0 0 38px;background:rgba(255,255,255,.06)}
+@media(max-width:600px){.standings-team-cell{gap:8px}.standings-team-logo{width:30px;height:30px;flex-basis:30px}}
