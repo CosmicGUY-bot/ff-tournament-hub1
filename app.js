@@ -409,6 +409,7 @@ function aggregate(rows) {
   const a = {
     matches: rows.length,
     kills: 0,
+    placementPoints: 0,
     points: 0,
     booyah: 0,
     placementTotal: 0,
@@ -418,6 +419,7 @@ function aggregate(rows) {
 
   rows.forEach(r => {
     a.kills += Number(r.team_kills || 0);
+    a.placementPoints += Number(r.placement_points || 0);
     a.points += Number(r.placement_points || 0) + Number(r.team_kills || 0);
     a.placementTotal += Number(r.placement || 0);
     if (Number(r.placement) === 1) a.booyah++;
@@ -570,9 +572,9 @@ function renderAll() {
       <tr>
         <td>${i + 1}</td>
         <td><button class="table-profile-link" onclick="showTeamProfile('${s.team.id}')">${esc(s.team.team_name)}${i === 0 && s.matches > 0 ? ' 👑' : ''}</button></td>
-        <td>${s.matches}</td>
-        <td>${s.kills}</td>
         <td>${s.booyah}</td>
+        <td>${s.kills}</td>
+        <td>${s.placementPoints}</td>
         <td><b>${s.points}</b></td>
       </tr>
     `).join("")
