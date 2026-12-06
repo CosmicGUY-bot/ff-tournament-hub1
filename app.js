@@ -569,7 +569,7 @@ function renderAll() {
     ? stats.map((s, i) => `
       <tr>
         <td>${i + 1}</td>
-        <td><button class="table-profile-link" onclick="showTeamProfile('${s.team.id}')">${esc(s.team.team_name)}</button></td>
+        <td><button class="table-profile-link" onclick="showTeamProfile('${s.team.id}')">${esc(s.team.team_name)}${i === 0 && s.matches > 0 ? ' 👑' : ''}</button></td>
         <td>${s.matches}</td>
         <td>${s.kills}</td>
         <td>${s.booyah}</td>
