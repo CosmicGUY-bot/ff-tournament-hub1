@@ -741,7 +741,7 @@ function pdfText(doc, value, x, y, maxWidth) {
   const text = String(value ?? "—");
   return doc.splitTextToSize(text, maxWidth);
 }
-async function createLeaderboardPdf(kind) {
+async function createLeaderboardPdf(kind, mobilePdfWindow = null) {
   const isMvp = kind === "mvp";
   const tournamentName = activeTournament?.tournament_name || "NEXT GEN Tournament";
   const doc = new (await loadPdfLibrary())({
@@ -870,19 +870,39 @@ async function createLeaderboardPdf(kind) {
     doc.text("NEXT GEN ESPORTS  •  Official Tournament Statistics", margin, pageHeight - 7);
     doc.text(page + " / " + pages, pageWidth - margin, pageHeight - 7, { align: "right" });
   }
-  doc.save(isMvp ? "NEXT-GEN-MVP-Leaderboard.pdf" : "NEXT-GEN-Overall-Leaderboard.pdf");
+  const fileName = isMvp ? "NEXT-GEN-MVP-Leaderboard.pdf" : "NEXT-GEN-Overall-Leaderboard.pdf";
+  if (mobilePdfWindow && !mobilePdfWindow.closed) {
+    const pdfBlob = doc.output("blob");
+    const pdfUrl = URL.createObjectURL(pdfBlob);
+    mobilePdfWindow.location.replace(pdfUrl);
+    setTimeout(() => URL.revokeObjectURL(pdfUrl), 120000);
+  } else {
+    doc.save(fileName);
+  }
 }
-function exportPublicLeaderboard() {
-  createLeaderboardPdf("overall").catch(error => {
+function openPdfExport(kind) {
+  // Mobile Safari may block a download started after asynchronous PDF generation.
+  // Open a blank tab synchronously inside the tap, then navigate it to the finished PDF.
+  const isMobileBrowser = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const mobilePdfWindow = isMobileBrowser ? window.open("about:blank", "_blank") : null;
+
+  if (isMobileBrowser && !mobilePdfWindow) {
+    alert("Please allow pop-ups for this website, then tap Download PDF again.");
+    return;
+  }
+
+  createLeaderboardPdf(kind, mobilePdfWindow).catch(error => {
     console.error("Leaderboard PDF export failed:", error);
+    if (mobilePdfWindow && !mobilePdfWindow.closed) mobilePdfWindow.close();
     alert(error.message || "Could not create leaderboard PDF.");
   });
 }
+function exportPublicLeaderboard() {
+  openPdfExport("overall");
+}
 function exportPublicMvp() {
-  createLeaderboardPdf("mvp").catch(error => {
-    console.error("MVP PDF export failed:", error);
-    alert(error.message || "Could not create MVP PDF.");
-  });
+  openPdfExport("mvp");
 }
 
 function renderMap() {
