@@ -688,17 +688,54 @@ function renderAll() {
 
 
 let pdfLibraryPromise = null;
-function loadPdfLibrary() {
-  if (window.jspdf?.jsPDF) return Promise.resolve(window.jspdf.jsPDF);
+async function loadPdfLibrary() {
+  if (window.jspdf?.jsPDF) return window.jspdf.jsPDF;
   if (pdfLibraryPromise) return pdfLibraryPromise;
-  pdfLibraryPromise = new Promise((resolve, reject) => {
-    const script = document.createElement("script");
-    script.src = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js";
-    script.onload = () => window.jspdf?.jsPDF ? resolve(window.jspdf.jsPDF) : reject(new Error("PDF library did not initialize."));
-    script.onerror = () => reject(new Error("Could not load PDF generator. Check your internet connection and try again."));
-    document.head.appendChild(script);
-  });
-  return pdfLibraryPromise;
+
+  pdfLibraryPromise = (async () => {
+    const sources = [
+      "https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js",
+      "https://unpkg.com/jspdf@2.5.2/dist/jspdf.umd.min.js",
+      "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"
+    ];
+    let lastError = null;
+
+    for (const src of sources) {
+      if (window.jspdf?.jsPDF) return window.jspdf.jsPDF;
+      try {
+        await new Promise((resolve, reject) => {
+          const script = document.createElement("script");
+          script.src = src;
+          script.async = true;
+          script.crossOrigin = "anonymous";
+          script.onload = () => window.jspdf?.jsPDF
+            ? resolve()
+            : reject(new Error("PDF library loaded but did not initialize."));
+          script.onerror = () => {
+            script.remove();
+            reject(new Error("Could not load PDF library from " + new URL(src).hostname));
+          };
+          document.head.appendChild(script);
+        });
+        if (window.jspdf?.jsPDF) return window.jspdf.jsPDF;
+      } catch (error) {
+        lastError = error;
+        console.warn("PDF CDN unavailable:", src, error);
+      }
+    }
+
+    throw new Error(
+      "PDF generator could not be reached from the available CDNs. Please retry in a moment or check whether your browser/network blocks external scripts." +
+      (lastError?.message ? " (" + lastError.message + ")" : "")
+    );
+  })();
+
+  try {
+    return await pdfLibraryPromise;
+  } catch (error) {
+    pdfLibraryPromise = null;
+    throw error;
+  }
 }
 function pdfText(doc, value, x, y, maxWidth) {
   const text = String(value ?? "—");
