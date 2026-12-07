@@ -344,54 +344,73 @@ async function loadSettings() {
 /* PUBLIC DATA */
 
 async function loadPublic() {
-  if (!db) return;
+  const setPublicLoadError = message => {
+    const text = esc(message || "Unknown error");
+    const standings = $("#standingsBody");
+    const mvp = $("#mvpBody");
+    const teams = $("#teamCards");
+    if (standings) standings.innerHTML = '<tr><td colspan="6" class="empty">Public data could not load: ' + text + '</td></tr>';
+    if (mvp) mvp.innerHTML = '<tr><td colspan="6" class="empty">Public data could not load: ' + text + '</td></tr>';
+    if (teams) teams.innerHTML = '<div class="card empty">Public data could not load: ' + text + '</div>';
+    console.error("Public page load failed:", message);
+  };
 
-  await loadActiveTournament();
+  try {
+    if (!db) throw new Error("Supabase configuration/client is unavailable. Check config.js and the Supabase script.");
 
-  if (!activeTournament) {
-    teamsCache = [];
-    resultsCache = [];
+    await loadActiveTournament();
+
+    if (!activeTournament) {
+      teamsCache = [];
+      resultsCache = [];
+      profileTeamsCache = [];
+      profileResultsCache = [];
+      renderAll();
+      liveSessionsCache = [];
+      renderLiveCenter();
+      renderTournamentLiveBanner();
+      await loadSettings();
+      return;
+    }
+
+    const tournamentId = activeTournament.id;
+    await loadPublicSchedule(tournamentId);
+
+    const [allT, allR] = await Promise.all([
+      db.from("teams")
+        .select("id,team_name,logo_url,players,status,tournament_id,created_at")
+        .eq("tournament_id", tournamentId)
+        .eq("status", "approved")
+        .order("created_at", { ascending: true }),
+      db.from("match_results")
+        .select("*")
+        .eq("tournament_id", tournamentId)
+        .eq("is_published", true)
+        .order("created_at", { ascending: false })
+    ]);
+
+    if (allT.error) throw new Error("Approved teams query: " + allT.error.message);
+    if (allR.error) throw new Error("Published results query: " + allR.error.message);
+
+    teamsCache = allT.data || [];
+    resultsCache = (allR.data || []).map(result => ({
+      ...result,
+      teams: { team_name: teamsCache.find(team => team.id === result.team_id)?.team_name || "Team" }
+    }));
+
+    // Profile data is intentionally scoped to this selected tournament as well.
+    profileTeamsCache = teamsCache;
+    profileResultsCache = resultsCache;
+
+    await loadSettings();
     renderAll();
+    await loadLiveCenter(tournamentId);
+  } catch (error) {
+    setPublicLoadError(error?.message || String(error));
     liveSessionsCache = [];
     renderLiveCenter();
     renderTournamentLiveBanner();
-    await loadSettings();
-    return;
   }
-
-  const tournamentId = activeTournament.id;
-
-  await loadPublicSchedule(tournamentId);
-
-  // Read rows already public under RLS, then scope them to the selected
-  // active tournament in JavaScript. Keep the profile-photo data independent.
-  const [allT, allR] = await Promise.all([
-    db.from("teams").select("id,team_name,logo_url,players,status,tournament_id,created_at")
-      .eq("status", "approved").order("created_at"),
-    db.from("match_results").select("*")
-      .eq("is_published", true).order("created_at", { ascending: false })
-  ]);
-  if (allT.error) console.error("Public teams query failed:", allT.error.message);
-  if (allR.error) console.error("Public match results query failed:", allR.error.message);
-
-  profileTeamsCache = allT.data || [];
-  profileResultsCache = allR.data || [];
-  const teamNames = new Map(profileTeamsCache.map(team => [team.id, team.team_name]));
-  teamsCache = profileTeamsCache.filter(team => team.tournament_id === tournamentId);
-  resultsCache = profileResultsCache
-    .filter(result => result.tournament_id === tournamentId)
-    .map(result => ({
-      ...result,
-      teams: { team_name: teamNames.get(result.team_id) || "Team" }
-    }));
-  if (allT.error || allR.error) {
-    $("#standingsBody").innerHTML = '<tr><td colspan="6" class="empty">Could not load public tournament data. Please refresh shortly.</td></tr>';
-    $("#mvpBody").innerHTML = '<tr><td colspan="6" class="empty">Player statistics are temporarily unavailable.</td></tr>';
-  }
-
-  await loadSettings();
-  renderAll();
-  await loadLiveCenter(tournamentId);
 }
 
 /* PUBLIC RESULT LIVE REFRESH */
@@ -642,6 +661,43 @@ function renderAll() {
   renderMap();
 }
 
+
+function csvCell(value) {
+  let text = String(value ?? "");
+  if (/^[=+@\\-\\t\\r]/.test(text)) text = "'" + text;
+  return '"' + text.replace(/"/g, '""') + '"';
+}
+function downloadCsv(filename, headers, rows) {
+  const csv = "\\uFEFF" + [headers, ...rows].map(row => row.map(csvCell).join(",")).join("\\r\\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+function exportPublicLeaderboard() {
+  const rows = teamsCache.map(team => ({
+    team,
+    ...aggregate(resultsCache.filter(result => result.team_id === team.id))
+  })).sort((a, b) => b.points - a.points || b.kills - a.kills);
+  downloadCsv("NEXT-GEN-Leaderboard.csv",
+    ["Rank", "Team", "Booyah", "Kills", "Placement Points", "Total Points", "Matches"],
+    rows.map((row, index) => [index + 1, row.team.team_name, row.booyah, row.kills, row.placementPoints, row.points, row.matches])
+  );
+}
+function exportPublicMvp() {
+  const rows = buildPlayerStats().filter(player => player.matches > 0)
+    .sort((a, b) => b.kills - a.kills || a.name.localeCompare(b.name));
+  downloadCsv("NEXT-GEN-MVP-Leaderboard.csv",
+    ["Rank", "Player", "Team", "Matches", "Kills", "Average Kills"],
+    rows.map((player, index) => [index + 1, player.name, player.teamName, player.matches, player.kills, (player.kills / Math.max(1, player.matches)).toFixed(2)])
+  );
+}
+
 function renderMap() {
   const map = $("#mapSelect").value;
 
@@ -762,6 +818,8 @@ $("#registrationForm").addEventListener("submit", async e => {
 /* ADMIN LOGIN */
 
 $("#mapSelect").addEventListener("change", renderMap);
+$("#downloadLeaderboard")?.addEventListener("click", exportPublicLeaderboard);
+$("#downloadMvp")?.addEventListener("click", exportPublicMvp);
 
 $("#adminOpen").onclick = () =>
   $("#adminModal").classList.remove("hidden");
@@ -2854,4 +2912,13 @@ async function init() {
   if (session) await showAdmin();
 }
 
-init();
+init().catch(error => {
+  console.error("NEXT GEN app initialization failed:", error);
+  const message = esc(error?.message || String(error));
+  const standings = $("#standingsBody");
+  const mvp = $("#mvpBody");
+  const teams = $("#teamCards");
+  if (standings) standings.innerHTML = '<tr><td colspan="6" class="empty">App initialization failed: ' + message + '</td></tr>';
+  if (mvp) mvp.innerHTML = '<tr><td colspan="6" class="empty">App initialization failed: ' + message + '</td></tr>';
+  if (teams) teams.innerHTML = '<div class="card empty">App initialization failed: ' + message + '</div>';
+});
