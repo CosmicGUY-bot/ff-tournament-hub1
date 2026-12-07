@@ -687,40 +687,165 @@ function renderAll() {
 }
 
 
-function csvCell(value) {
-  let text = String(value ?? "");
-  if (/^[=+@\\-\\t\\r]/.test(text)) text = "'" + text;
-  return '"' + text.replace(/"/g, '""') + '"';
+let pdfLibraryPromise = null;
+function loadPdfLibrary() {
+  if (window.jspdf?.jsPDF) return Promise.resolve(window.jspdf.jsPDF);
+  if (pdfLibraryPromise) return pdfLibraryPromise;
+  pdfLibraryPromise = new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js";
+    script.onload = () => window.jspdf?.jsPDF ? resolve(window.jspdf.jsPDF) : reject(new Error("PDF library did not initialize."));
+    script.onerror = () => reject(new Error("Could not load PDF generator. Check your internet connection and try again."));
+    document.head.appendChild(script);
+  });
+  return pdfLibraryPromise;
 }
-function downloadCsv(filename, headers, rows) {
-  const csv = "\\uFEFF" + [headers, ...rows].map(row => row.map(csvCell).join(",")).join("\\r\\n");
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
+function pdfText(doc, value, x, y, maxWidth) {
+  const text = String(value ?? "—");
+  return doc.splitTextToSize(text, maxWidth);
+}
+async function createLeaderboardPdf(kind) {
+  const isMvp = kind === "mvp";
+  const tournamentName = activeTournament?.tournament_name || "NEXT GEN Tournament";
+  const doc = new (await loadPdfLibrary())({
+    orientation: isMvp ? "portrait" : "landscape",
+    unit: "mm",
+    format: "a4"
+  });
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const margin = 12;
+  const rows = isMvp
+    ? buildPlayerStats().filter(p => p.matches > 0).sort((a, b) =>
+        b.kills - a.kills ||
+        (b.kills / Math.max(1, b.matches)) - (a.kills / Math.max(1, a.matches)) ||
+        a.name.localeCompare(b.name))
+    : teamsCache.map(team => ({
+        team,
+        ...aggregate(resultsCache.filter(result => result.team_id === team.id))
+      })).sort((a, b) => b.points - a.points || b.kills - a.kills);
+  const headers = isMvp
+    ? ["RANK", "PLAYER", "TEAM", "MATCHES", "KILLS", "AVG KILLS"]
+    : ["RANK", "TEAM", "BOOYAH", "KILLS", "PLACEMENT PTS", "TOTAL PTS", "MATCHES"];
+  const widths = isMvp ? [13, 43, 43, 22, 20, 28] : [15, 70, 25, 25, 38, 32, 25];
+  const tableWidth = widths.reduce((sum, width) => sum + width, 0);
+  const left = Math.max(margin, (pageWidth - tableWidth) / 2);
+  const title = isMvp ? "MVP LEADERBOARD" : "OVERALL POINT TABLE";
+  const subtitle = isMvp
+    ? "Ranked by total kills, then average kills per match (K/D). Equal kills and K/D share MVP rank."
+    : "Team standings · Placement points + kill points";
+  let y = 12;
+
+  const drawHeader = () => {
+    doc.setFillColor(13, 20, 34);
+    doc.rect(0, 0, pageWidth, 43, "F");
+    doc.setFillColor(198, 255, 58);
+    doc.rect(0, 43, pageWidth, 2, "F");
+    doc.setTextColor(198, 255, 58);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(9);
+    doc.text("NEXT GEN ESPORTS", margin, 13);
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(19);
+    doc.text(title, margin, 24);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    doc.setTextColor(220, 226, 237);
+    doc.text(doc.splitTextToSize(tournamentName, pageWidth - margin * 2), margin, 32);
+    doc.setFontSize(7.5);
+    doc.text(subtitle, margin, 39);
+    doc.setTextColor(45, 55, 72);
+    doc.setFontSize(8);
+    doc.text("Generated " + new Date().toLocaleString(), pageWidth - margin, 13, { align: "right" });
+    y = 54;
+    drawTableHead();
+  };
+  const drawTableHead = () => {
+    doc.setFillColor(33, 45, 65);
+    doc.roundedRect(left, y, tableWidth, 10, 1.5, 1.5, "F");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(7.5);
+    doc.setTextColor(255, 255, 255);
+    let x = left;
+    headers.forEach((header, i) => {
+      doc.text(header, x + 2, y + 6.5);
+      x += widths[i];
+    });
+    y += 12;
+  };
+  drawHeader();
+
+  rows.forEach((row, index) => {
+    const previous = rows[index - 1];
+    const tied = isMvp && previous &&
+      row.kills === previous.kills &&
+      (row.kills / Math.max(1, row.matches)) ===
+      (previous.kills / Math.max(1, previous.matches));
+    const rank = isMvp
+      ? (index === 0 ? 1 : tied ? (function findRank(i) {
+          if (i === 0) return 1;
+          const p = rows[i - 1];
+          return row.kills === p.kills &&
+            row.kills / Math.max(1, row.matches) === p.kills / Math.max(1, p.matches)
+            ? findRank(i - 1) : i + 1;
+        })(index) : index + 1)
+      : index + 1;
+    const values = isMvp
+      ? [rank, row.name + (rank === 1 ? "  (MVP)" : ""), row.teamName, row.matches, row.kills, (row.kills / Math.max(1, row.matches)).toFixed(2)]
+      : [rank, row.team.team_name, row.booyah, row.kills, row.placementPoints, row.points, row.matches];
+    const wrapped = values.map((value, i) => pdfText(doc, value, 0, 0, widths[i] - 4));
+    const rowHeight = Math.max(9, ...wrapped.map(lines => lines.length * 3.6 + 4));
+    if (y + rowHeight > pageHeight - 15) {
+      doc.addPage();
+      y = 16;
+      drawTableHead();
+    }
+    if (index % 2 === 0) {
+      doc.setFillColor(241, 245, 249);
+      doc.rect(left, y - 1, tableWidth, rowHeight, "F");
+    }
+    if (isMvp && rank === 1) {
+      doc.setFillColor(237, 248, 210);
+      doc.rect(left, y - 1, tableWidth, rowHeight, "F");
+    }
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    doc.setTextColor(32, 41, 56);
+    let x = left;
+    values.forEach((value, i) => {
+      doc.text(wrapped[i], x + 2, y + 4);
+      x += widths[i];
+    });
+    y += rowHeight;
+  });
+
+  if (!rows.length) {
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(10);
+    doc.setTextColor(100, 110, 125);
+    doc.text("No published leaderboard data available yet.", left + 2, y + 8);
+  }
+  const pages = doc.internal.getNumberOfPages();
+  for (let page = 1; page <= pages; page++) {
+    doc.setPage(page);
+    doc.setFontSize(7);
+    doc.setTextColor(120, 130, 145);
+    doc.text("NEXT GEN ESPORTS  •  Official Tournament Statistics", margin, pageHeight - 7);
+    doc.text(page + " / " + pages, pageWidth - margin, pageHeight - 7, { align: "right" });
+  }
+  doc.save(isMvp ? "NEXT-GEN-MVP-Leaderboard.pdf" : "NEXT-GEN-Overall-Leaderboard.pdf");
 }
 function exportPublicLeaderboard() {
-  const rows = teamsCache.map(team => ({
-    team,
-    ...aggregate(resultsCache.filter(result => result.team_id === team.id))
-  })).sort((a, b) => b.points - a.points || b.kills - a.kills);
-  downloadCsv("NEXT-GEN-Leaderboard.csv",
-    ["Rank", "Team", "Booyah", "Kills", "Placement Points", "Total Points", "Matches"],
-    rows.map((row, index) => [index + 1, row.team.team_name, row.booyah, row.kills, row.placementPoints, row.points, row.matches])
-  );
+  createLeaderboardPdf("overall").catch(error => {
+    console.error("Leaderboard PDF export failed:", error);
+    alert(error.message || "Could not create leaderboard PDF.");
+  });
 }
 function exportPublicMvp() {
-  const rows = buildPlayerStats().filter(player => player.matches > 0)
-    .sort((a, b) => b.kills - a.kills || a.name.localeCompare(b.name));
-  downloadCsv("NEXT-GEN-MVP-Leaderboard.csv",
-    ["Rank", "Player", "Team", "Matches", "Kills", "Average Kills"],
-    rows.map((player, index) => [index + 1, player.name, player.teamName, player.matches, player.kills, (player.kills / Math.max(1, player.matches)).toFixed(2)])
-  );
+  createLeaderboardPdf("mvp").catch(error => {
+    console.error("MVP PDF export failed:", error);
+    alert(error.message || "Could not create MVP PDF.");
+  });
 }
 
 function renderMap() {
