@@ -621,19 +621,34 @@ function renderAll() {
     : '<tr><td colspan="6" class="empty">No match results published yet.</td></tr>';
 
   const players = buildPlayerStats();
-  const mvp = players.filter(p => p.matches > 0);
+  const mvp = players.filter(p => p.matches > 0)
+    .sort((a, b) => b.kills - a.kills ||
+      (b.kills / Math.max(1, b.matches)) - (a.kills / Math.max(1, a.matches)) ||
+      a.name.localeCompare(b.name));
+  const mvpRank = (player, index) => {
+    if (index === 0) return 1;
+    const previous = mvp[index - 1];
+    const tied = player.kills === previous.kills &&
+      (player.kills / Math.max(1, player.matches)) ===
+      (previous.kills / Math.max(1, previous.matches));
+    return tied ? mvpRank(previous, index - 1) : index + 1;
+  };
 
   $("#mvpBody").innerHTML = mvp.length
-    ? mvp.map((p, i) => `
+    ? mvp.map((p, i) => {
+      const isMVP = p.kills === mvp[0].kills &&
+        (p.kills / Math.max(1, p.matches)) ===
+        (mvp[0].kills / Math.max(1, mvp[0].matches));
+      return `
       <tr>
-        <td>${i + 1}</td>
-        <td><button class="table-profile-link mvp-player-cell" onclick="showPlayerProfile('${esc(p.key)}')">${p.photo_url ? '<img class="mvp-player-photo" src="' + safeImage(p.photo_url) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' : ''}<span>${esc(p.name)}</span></button></td>
+        <td>${mvpRank(p, i)}</td>
+        <td><button class="table-profile-link mvp-player-cell" onclick="showPlayerProfile('${esc(p.key)}')">${p.photo_url ? '<img class="mvp-player-photo" src="' + safeImage(p.photo_url) + '" alt="" loading="lazy">' : ''}<span>${esc(p.name)}</span>${isMVP ? '<strong class="mvp-tie-label">MVP</strong>' : ''}</button></td>
         <td>${esc(p.teamName)}</td>
         <td>${p.matches}</td>
         <td>${p.kills}</td>
         <td>${(p.kills / Math.max(1, p.matches)).toFixed(2)}</td>
-      </tr>
-    `).join("")
+      </tr>`;
+    }).join("")
     : '<tr><td colspan="6" class="empty">No player stats yet.</td></tr>';
 
   const teamProfileCards=$("#teamCards");
