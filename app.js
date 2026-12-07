@@ -61,6 +61,16 @@ function esc(s) {
   }[c]));
 }
 
+function safeImage(url) {
+  if (!url) return "";
+  try {
+    const parsed = new URL(String(url));
+    return parsed.protocol === "https:" ? esc(parsed.href) : "";
+  } catch {
+    return "";
+  }
+}
+
 function placeholder() {
   return "data:image/svg+xml," + encodeURIComponent(
     '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100%" height="100%" fill="#293348"/><text x="50%" y="55%" fill="#c7ff3d" font-size="28" text-anchor="middle">FF</text></svg>'
