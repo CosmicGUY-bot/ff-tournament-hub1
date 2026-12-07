@@ -423,25 +423,44 @@ async function loadPublic() {
   }
 }
 
-/* PUBLIC RESULT LIVE REFRESH */
+/* PUBLIC LIVE REFRESH: approved teams + published results */
 let publicResultsRealtimeChannel = null;
 let publicResultsRefreshTimer = null;
+let publicFallbackRefreshTimer = null;
+
+function schedulePublicRefresh(reason) {
+  if (publicResultsRefreshTimer) clearTimeout(publicResultsRefreshTimer);
+  publicResultsRefreshTimer = setTimeout(() => {
+    publicResultsRefreshTimer = null;
+    loadPublic().catch(error => console.error("Could not refresh public data (" + reason + "):", error));
+  }, 300);
+}
+
 function subscribeToPublicResultChanges() {
   if (!db || publicResultsRealtimeChannel) return;
   publicResultsRealtimeChannel = db
-    .channel("public-match-results-live-refresh")
+    .channel("public-teams-and-results-live-refresh")
     .on("postgres_changes", { event: "*", schema: "public", table: "match_results" }, () => {
-      if (publicResultsRefreshTimer) clearTimeout(publicResultsRefreshTimer);
-      publicResultsRefreshTimer = setTimeout(() => {
-        publicResultsRefreshTimer = null;
-        loadPublic().catch(error => console.error("Could not refresh public match results:", error));
-      }, 250);
+      schedulePublicRefresh("match results");
+    })
+    .on("postgres_changes", { event: "*", schema: "public", table: "teams" }, payload => {
+      const row = payload?.new || payload?.old || {};
+      if (!row.status || row.status === "approved" || payload.eventType === "DELETE") {
+        schedulePublicRefresh("team approval/registration");
+      }
     })
     .subscribe((status, error) => {
       if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
-        console.error("Public match result live updates unavailable:", error);
+        console.error("Public live updates unavailable:", error);
       }
     });
+
+  // Fallback if the teams table is not enabled in Supabase Realtime.
+  if (!publicFallbackRefreshTimer) {
+    publicFallbackRefreshTimer = setInterval(() => {
+      if (document.visibilityState === "visible") schedulePublicRefresh("periodic team sync");
+    }, 15000);
+  }
 }
 /* STATISTICS */
 
