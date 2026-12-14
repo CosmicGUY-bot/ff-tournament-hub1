@@ -897,3 +897,71 @@ footer>span:first-child{color:var(--accent)}
   #standings .table-wrap{border-radius:12px}
   #standings .table-wrap thead th{font-size:6.5px;letter-spacing:0}
 }
+
+
+/* NEXT GEN x FREE FIRE — poster-style overall leaderboard */
+#standings{position:relative;overflow:hidden;padding:clamp(14px,2.8vw,30px);background:
+  radial-gradient(ellipse at 50% 0%,rgba(12,57,111,.28),transparent 48%),
+  linear-gradient(145deg,#030711 0%,#071326 48%,#02050c 100%);
+  border:1px solid rgba(255,210,0,.48);border-radius:18px;
+  box-shadow:0 18px 55px rgba(0,0,0,.38),inset 0 0 45px rgba(15,70,130,.12)}
+#standings:before,#standings:after{content:"";position:absolute;pointer-events:none;width:180px;height:3px;background:#fbd000;opacity:.85;transform:rotate(-42deg)}
+#standings:before{top:28px;left:-68px}#standings:after{right:-68px;bottom:30px}
+#standings .ng-point-poster-head{display:grid;grid-template-columns:1fr 2fr 1fr;align-items:center;gap:12px;margin:0 0 20px;position:relative;z-index:1}
+#standings .ng-poster-game{font-size:clamp(17px,3vw,32px);font-weight:1000;font-style:italic;letter-spacing:-1.5px;color:#fff;text-shadow:2px 3px 0 #111}
+#standings .ng-poster-game span{color:#ffd400}
+#standings .ng-poster-title{text-align:center;display:grid;gap:2px}
+#standings .ng-poster-title span{font-size:clamp(27px,5vw,58px);line-height:.95;font-weight:1000;letter-spacing:-2px;color:#fff;text-shadow:0 3px 0 #536074}
+#standings .ng-poster-title strong{display:block;background:#ffd400;color:#05080e;font-size:clamp(19px,3.7vw,43px);font-weight:1000;font-style:italic;line-height:1.12;letter-spacing:-1px;padding:4px 12px;transform:skew(-5deg)}
+#standings .ng-poster-brand{justify-self:end;display:grid;justify-items:center;gap:1px;color:#fff;text-align:center}
+#standings .ng-poster-brand img{width:clamp(42px,6vw,72px);height:clamp(42px,6vw,72px);object-fit:contain;filter:drop-shadow(0 2px 6px #000)}
+#standings .ng-poster-brand b{font-size:clamp(12px,1.8vw,20px);font-weight:1000;line-height:1}
+#standings .ng-poster-brand small{font-size:8px;letter-spacing:2px;color:#ffd400;font-weight:900}
+#standings .ng-poster-actions{display:flex;justify-content:flex-end;margin:-8px 0 10px;position:relative;z-index:2}
+#standings .ng-poster-actions .btn{border-color:#ffd400;color:#ffd400;background:#111827}
+#standings .table-wrap{position:relative;z-index:1;border:2px solid #f5ca00;border-radius:15px;background:#030914;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+#standings .table-wrap:before{display:none}
+#standings .table-wrap table{width:100%;min-width:0;border-collapse:separate;border-spacing:0;table-layout:fixed}
+#standings .table-wrap thead th{background:#ffd400!important;color:#05080e!important;border-right:1px solid rgba(0,0,0,.35);border-bottom:2px solid #d6a900;font-size:clamp(9px,1.15vw,15px);font-weight:1000;text-transform:uppercase;letter-spacing:.2px;padding:12px 5px;text-shadow:none}
+#standings .table-wrap thead th:last-child{border-right:0}
+#standings .table-wrap tbody tr{background:#071326!important}
+#standings .table-wrap tbody tr:nth-child(even){background:#0a192c!important}
+#standings .table-wrap tbody tr:first-child{background:linear-gradient(90deg,rgba(255,204,0,.22),rgba(255,204,0,.06))!important}
+#standings .table-wrap tbody td{color:#f5f7fb!important;border-right:1px solid rgba(118,149,190,.25);border-bottom:1px solid rgba(118,149,190,.28);padding:9px 6px;font-size:clamp(10px,1.35vw,17px);font-weight:800;text-align:center}
+#standings .table-wrap tbody td:last-child{border-right:0;color:#ffd400!important;font-size:clamp(14px,1.8vw,22px);font-weight:1000;text-shadow:0 0 12px rgba(255,212,0,.2)}
+#standings .table-wrap tbody td:first-child{color:#fff!important;font-weight:1000}
+#standings .standings-team-cell{color:#fff!important;display:flex!important;align-items:center;justify-content:flex-start;gap:8px;width:100%!important;min-width:0;max-width:100%!important;white-space:nowrap!important;overflow:hidden}
+#standings .standings-team-cell>span{color:#fff!important;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap!important;font-weight:900}
+#standings .standings-team-logo{width:30px;height:30px;flex:0 0 30px;border:1px solid rgba(255,212,0,.35);border-radius:50%;background:#0b1728}
+#standings .standings-champion-crown{margin-left:4px!important;filter:drop-shadow(0 0 4px #ffcc00)}
+#standings .ng-poster-footer{display:flex;align-items:center;justify-content:center;gap:14px;margin:18px 0 0;color:#fff;position:relative;z-index:1}
+#standings .ng-poster-footer span{height:2px;flex:1;max-width:240px;background:linear-gradient(90deg,transparent,#fbd000)}
+#standings .ng-poster-footer span:last-child{transform:scaleX(-1)}
+#standings .ng-poster-footer b{font-size:clamp(9px,1.4vw,15px);letter-spacing:clamp(2px,.45vw,5px);white-space:nowrap}
+@media(max-width:600px){
+ #standings{padding:10px 8px;border-radius:12px}
+ #standings .ng-point-poster-head{grid-template-columns:.75fr 1.8fr .75fr;gap:4px;margin-bottom:12px}
+ #standings .ng-poster-game{font-size:12px;letter-spacing:-.8px}
+ #standings .ng-poster-title span{font-size:clamp(20px,6vw,30px);letter-spacing:-1px}
+ #standings .ng-poster-title strong{font-size:clamp(14px,4.2vw,22px);padding:4px 3px}
+ #standings .ng-poster-brand img{width:38px;height:38px}
+ #standings .ng-poster-brand b{font-size:10px}
+ #standings .ng-poster-brand small{font-size:6px;letter-spacing:1px}
+ #standings .ng-poster-actions{margin:-2px 0 7px}
+ #standings .table-wrap{border-radius:10px}
+ #standings .table-wrap thead th{font-size:6.3px;padding:8px 1px;letter-spacing:-.2px}
+ #standings .table-wrap tbody td{font-size:8px;padding:7px 1px}
+ #standings .table-wrap tbody td:last-child{font-size:10px}
+ #standings .table-wrap th:nth-child(1),#standings .table-wrap td:nth-child(1){width:7%}
+ #standings .table-wrap th:nth-child(2),#standings .table-wrap td:nth-child(2){width:30%}
+ #standings .table-wrap th:nth-child(3),#standings .table-wrap td:nth-child(3){width:10%}
+ #standings .table-wrap th:nth-child(4),#standings .table-wrap td:nth-child(4){width:10%}
+ #standings .table-wrap th:nth-child(5),#standings .table-wrap td:nth-child(5){width:21%}
+ #standings .table-wrap th:nth-child(6),#standings .table-wrap td:nth-child(6){width:22%}
+ #standings .standings-team-cell{gap:3px!important}
+ #standings .standings-team-logo{width:15px;height:15px;flex-basis:15px}
+ #standings .standings-team-cell>span{font-size:7.2px;letter-spacing:-.3px}
+ #standings .ng-poster-footer{gap:6px;margin-top:12px}
+ #standings .ng-poster-footer b{font-size:7px;letter-spacing:1.3px}
+}
+@media print{#standings .ng-poster-actions{display:none!important}}
