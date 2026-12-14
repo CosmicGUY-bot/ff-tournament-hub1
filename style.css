@@ -764,3 +764,63 @@ footer>span:first-child{color:var(--accent)}
   #standings .table-wrap td:nth-child(2){min-width:170px!important}
   #standings .table-wrap th,#standings .table-wrap td{white-space:nowrap!important}
 }
+
+
+/* MOBILE: fit the complete point table inside the phone viewport */
+@media(max-width:600px){
+  #standings .table-wrap{
+    width:100%!important;
+    max-width:100%!important;
+    overflow-x:hidden!important;
+    padding:0!important;
+  }
+  #standings .table-wrap table{
+    width:100%!important;
+    min-width:0!important;
+    max-width:100%!important;
+    table-layout:fixed!important;
+  }
+  #standings .table-wrap th,
+  #standings .table-wrap td{
+    padding:6px 2px!important;
+    font-size:8px!important;
+    line-height:1.2!important;
+    white-space:normal!important;
+    overflow-wrap:normal!important;
+    word-break:normal!important;
+  }
+  #standings .table-wrap th{font-size:6.5px!important;letter-spacing:0!important}
+  #standings .table-wrap th:nth-child(1),
+  #standings .table-wrap td:nth-child(1){width:7%}
+  #standings .table-wrap th:nth-child(2),
+  #standings .table-wrap td:nth-child(2){width:27%}
+  #standings .table-wrap th:nth-child(3),
+  #standings .table-wrap td:nth-child(3){width:11%}
+  #standings .table-wrap th:nth-child(4),
+  #standings .table-wrap td:nth-child(4){width:11%}
+  #standings .table-wrap th:nth-child(5),
+  #standings .table-wrap td:nth-child(5){width:21%}
+  #standings .table-wrap th:nth-child(6),
+  #standings .table-wrap td:nth-child(6){width:23%}
+  #standings .standings-team-cell{
+    display:inline-flex!important;
+    width:100%!important;
+    max-width:100%!important;
+    min-width:0!important;
+    gap:3px!important;
+    flex-wrap:nowrap!important;
+    white-space:nowrap!important;
+    overflow:hidden!important;
+    font-size:8px!important;
+  }
+  #standings .standings-team-cell>span{
+    min-width:0!important;
+    white-space:nowrap!important;
+    font-size:8px!important;
+    letter-spacing:-.25px!important;
+  }
+  #standings .standings-team-logo{
+    width:15px!important;height:15px!important;flex:0 0 15px!important;
+  }
+  #standings .standings-champion-crown{margin-left:2px!important}
+}
