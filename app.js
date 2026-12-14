@@ -760,6 +760,73 @@ function pdfText(doc, value, x, y, maxWidth) {
   const text = String(value ?? "—");
   return doc.splitTextToSize(text, maxWidth);
 }
+async function loadHtml2Canvas() {
+  if (window.html2canvas) return window.html2canvas;
+  if (window.html2CanvasPromise) return window.html2CanvasPromise;
+  window.html2CanvasPromise = (async () => {
+    const sources = [
+      "https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js",
+      "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"
+    ];
+    for (const src of sources) {
+      try {
+        await new Promise((resolve, reject) => {
+          const script = document.createElement("script");
+          script.src = src;
+          script.async = true;
+          script.crossOrigin = "anonymous";
+          script.onload = () => window.html2canvas ? resolve() : reject(new Error("Screenshot library did not initialize."));
+          script.onerror = () => { script.remove(); reject(new Error("Could not load screenshot library.")); };
+          document.head.appendChild(script);
+        });
+        if (window.html2canvas) return window.html2canvas;
+      } catch (error) { console.warn("Screenshot library CDN unavailable:", src, error); }
+    }
+    throw new Error("Could not load the page-to-PDF renderer. Please try again.");
+  })();
+  return window.html2CanvasPromise;
+}
+
+async function createOverallVisualPdf(mobilePdfWindow = null) {
+  const section = document.querySelector("#standings");
+  if (!section) throw new Error("Overall Point Table section was not found.");
+  const html2canvas = await loadHtml2Canvas();
+  const JsPDF = await loadPdfLibrary();
+  if (document.fonts?.ready) await document.fonts.ready;
+
+  // Export the actual page section so its real styling and team logos are retained.
+  const canvas = await html2canvas(section, {
+    backgroundColor: getComputedStyle(document.body).backgroundColor || "#10131d",
+    scale: Math.min(2, (window.devicePixelRatio || 1) * 1.5),
+    useCORS: true,
+    allowTaint: false,
+    logging: false,
+    scrollX: 0,
+    scrollY: -window.scrollY
+  });
+
+  const doc = new JsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const margin = 5;
+  const maxWidth = pageWidth - margin * 2;
+  const maxHeight = pageHeight - margin * 2;
+  const ratio = Math.min(maxWidth / canvas.width, maxHeight / canvas.height);
+  const width = canvas.width * ratio;
+  const height = canvas.height * ratio;
+  const x = (pageWidth - width) / 2;
+  const y = (pageHeight - height) / 2;
+  doc.addImage(canvas.toDataURL("image/png"), "PNG", x, y, width, height, undefined, "FAST");
+
+  if (mobilePdfWindow && !mobilePdfWindow.closed) {
+    const pdfUrl = URL.createObjectURL(doc.output("blob"));
+    mobilePdfWindow.location.replace(pdfUrl);
+    setTimeout(() => URL.revokeObjectURL(pdfUrl), 120000);
+  } else {
+    doc.save("NEXT-GEN-Overall-Leaderboard.pdf");
+  }
+}
+
 async function createLeaderboardPdf(kind, mobilePdfWindow = null) {
   const isMvp = kind === "mvp";
   const tournamentName = activeTournament?.tournament_name || "NEXT GEN Tournament";
@@ -911,7 +978,7 @@ function openPdfExport(kind) {
     return;
   }
 
-  createLeaderboardPdf(kind, mobilePdfWindow).catch(error => {
+  const exportTask = kind === "overall"\n    ? createOverallVisualPdf(mobilePdfWindow)\n    : createLeaderboardPdf(kind, mobilePdfWindow);\n  exportTask.catch(error => {
     console.error("Leaderboard PDF export failed:", error);
     if (mobilePdfWindow && !mobilePdfWindow.closed) mobilePdfWindow.close();
     alert(error.message || "Could not create leaderboard PDF.");
