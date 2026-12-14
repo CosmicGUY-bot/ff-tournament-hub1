@@ -726,3 +726,41 @@ footer>span:first-child{color:var(--accent)}
     white-space:nowrap;
   }
 }
+
+
+/* FINAL FIX: keep every team name on one line in screen and exported leaderboard */
+#standings .table-wrap table{
+  min-width:700px;
+  table-layout:auto;
+}
+#standings .table-wrap td:nth-child(2){
+  min-width:170px;
+  white-space:nowrap!important;
+}
+#standings .standings-team-cell{
+  display:inline-flex!important;
+  flex-wrap:nowrap!important;
+  align-items:center;
+  justify-content:flex-start;
+  gap:8px;
+  width:max-content!important;
+  max-width:none!important;
+  white-space:nowrap!important;
+  word-break:keep-all!important;
+  overflow-wrap:normal!important;
+}
+#standings .standings-team-cell>span{
+  display:inline-flex!important;
+  flex:0 0 auto!important;
+  align-items:center;
+  white-space:nowrap!important;
+  word-break:keep-all!important;
+  overflow-wrap:normal!important;
+}
+#standings .standings-champion-crown{margin-left:5px!important}
+@media(max-width:600px){
+  #standings .table-wrap{overflow-x:auto!important}
+  #standings .table-wrap table{min-width:700px!important}
+  #standings .table-wrap td:nth-child(2){min-width:170px!important}
+  #standings .table-wrap th,#standings .table-wrap td{white-space:nowrap!important}
+}
