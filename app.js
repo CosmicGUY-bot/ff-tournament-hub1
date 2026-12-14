@@ -802,7 +802,12 @@ async function createOverallVisualPdf(mobilePdfWindow = null) {
     allowTaint: false,
     logging: false,
     scrollX: 0,
-    scrollY: -window.scrollY
+    scrollY: -window.scrollY,
+    onclone: clonedDocument => {
+      // Keep the PDF image focused on the leaderboard, not the webpage controls.
+      clonedDocument.querySelectorAll("#standings .leaderboard-download, #standings .section-actions")
+        .forEach(element => { element.style.display = "none"; });
+    }
   });
 
   const doc = new JsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
