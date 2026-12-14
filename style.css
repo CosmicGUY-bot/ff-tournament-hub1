@@ -824,3 +824,76 @@ footer>span:first-child{color:var(--accent)}
   }
   #standings .standings-champion-crown{margin-left:2px!important}
 }
+
+
+/* NEXT GEN esports leaderboard visual polish */
+#standings .section-head{position:relative}
+#standings .section-head .eyebrow{
+  color:#c7ff3d;
+  font-weight:900;
+  letter-spacing:3px;
+  text-transform:uppercase;
+  text-shadow:0 0 14px rgba(199,255,61,.28);
+}
+#standings .section-head h2{
+  text-transform:uppercase;
+  letter-spacing:-.6px;
+  font-weight:950;
+  text-shadow:0 3px 0 rgba(0,0,0,.25);
+}
+#standings .table-wrap{
+  position:relative;
+  overflow:hidden;
+  border:1px solid rgba(199,255,61,.28);
+  border-radius:16px;
+  background:linear-gradient(145deg,#111d31 0%,#0b1220 58%,#101a2b 100%);
+  box-shadow:0 12px 32px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.05);
+}
+#standings .table-wrap:before{
+  content:"";
+  display:block;
+  height:3px;
+  background:linear-gradient(90deg,#c7ff3d 0%,#21d4fd 48%,#8b5cf6 100%);
+}
+#standings .table-wrap table{border-collapse:separate;border-spacing:0}
+#standings .table-wrap thead th{
+  color:#c7ff3d;
+  background:#172943;
+  font-size:10px;
+  font-weight:900;
+  letter-spacing:.65px;
+  text-transform:uppercase;
+  border-bottom:1px solid rgba(199,255,61,.24);
+}
+#standings .table-wrap tbody tr{
+  background:rgba(17,29,49,.72);
+  transition:background .2s ease;
+}
+#standings .table-wrap tbody tr:nth-child(even){background:rgba(25,40,63,.62)}
+#standings .table-wrap tbody td{
+  border-bottom:1px solid rgba(145,170,205,.12);
+  color:#e8eef9;
+  font-weight:650;
+}
+#standings .table-wrap tbody tr:last-child td{border-bottom:0}
+#standings .table-wrap tbody td:first-child{
+  color:#c7ff3d;
+  font-weight:950;
+}
+#standings .table-wrap tbody td:last-child{
+  color:#fff;
+  font-weight:950;
+  text-shadow:0 0 10px rgba(199,255,61,.12);
+}
+#standings .standings-team-cell{color:#c7ff3d;font-weight:900}
+#standings .standings-team-logo{
+  border:1px solid rgba(199,255,61,.22);
+  box-shadow:0 2px 8px rgba(0,0,0,.25);
+}
+#standings .standings-champion-crown{filter:drop-shadow(0 0 4px rgba(255,210,65,.35))}
+@media(max-width:600px){
+  #standings .section-head h2{font-size:clamp(20px,5.6vw,28px);letter-spacing:-.5px}
+  #standings .section-head .eyebrow{font-size:10px;letter-spacing:2.2px}
+  #standings .table-wrap{border-radius:12px}
+  #standings .table-wrap thead th{font-size:6.5px;letter-spacing:0}
+}
