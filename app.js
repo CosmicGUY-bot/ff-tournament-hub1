@@ -978,7 +978,10 @@ function openPdfExport(kind) {
     return;
   }
 
-  const exportTask = kind === "overall"\n    ? createOverallVisualPdf(mobilePdfWindow)\n    : createLeaderboardPdf(kind, mobilePdfWindow);\n  exportTask.catch(error => {
+  const exportTask = kind === "overall"
+    ? createOverallVisualPdf(mobilePdfWindow)
+    : createLeaderboardPdf(kind, mobilePdfWindow);
+  exportTask.catch(error => {
     console.error("Leaderboard PDF export failed:", error);
     if (mobilePdfWindow && !mobilePdfWindow.closed) mobilePdfWindow.close();
     alert(error.message || "Could not create leaderboard PDF.");
