@@ -694,3 +694,35 @@ footer>span:first-child{color:var(--accent)}
   #standings .standings-team-logo{width:19px;height:19px;flex:0 0 19px;border-radius:4px}
   #standings .standings-champion-crown{margin-left:2px}
 }
+
+
+/* Keep team names on one line in the public point table */
+#standings .standings-team-cell{
+  display:inline-flex;
+  flex-wrap:nowrap;
+  align-items:center;
+  white-space:nowrap;
+  width:max-content;
+  max-width:none;
+}
+#standings .standings-team-cell>span{
+  display:inline-block;
+  white-space:nowrap;
+  overflow-wrap:normal;
+  word-break:normal;
+  flex:0 0 auto;
+}
+#standings .table-wrap{
+  overflow-x:auto;
+}
+@media(max-width:600px){
+  #standings .table-wrap table{
+    min-width:620px;
+    width:100%;
+    table-layout:auto;
+  }
+  #standings .table-wrap th,
+  #standings .table-wrap td{
+    white-space:nowrap;
+  }
+}
