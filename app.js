@@ -496,7 +496,7 @@ function subscribeToPublicResultChanges() {
 }
 /* STATISTICS */
 
-function aggregate(rows) {
+function aggregate(rows, killPointValue = Number(activeTournament?.kill_point_value ?? 1)) {
   const a = {
     matches: rows.length,
     kills: 0,
@@ -511,7 +511,7 @@ function aggregate(rows) {
   rows.forEach(r => {
     a.kills += Number(r.team_kills || 0);
     a.placementPoints += Number(r.placement_points || 0);
-    a.points += Number(r.placement_points || 0) + Number(r.team_kills || 0);
+    a.points += Number(r.placement_points || 0) + Number(r.team_kills || 0) * (Number.isFinite(killPointValue) ? killPointValue : 1);
     a.placementTotal += Number(r.placement || 0);
     if (Number(r.placement) === 1) a.booyah++;
   });
