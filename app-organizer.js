@@ -1434,6 +1434,29 @@ function openTournamentEditor(tournament = null) {
           </select>
           <small class="muted">This identifies the tournament category. It does not start/stop the actual broadcast.</small>
         </label>
+        <label class="full">Competition Format
+          <select name="formatType" required>
+            <option value="daily_scrims" ${(tournament?.format_type||"daily_scrims")==="daily_scrims"?"selected":""}>Daily Scrims</option>
+            <option value="champion_rush" ${tournament?.format_type==="champion_rush"?"selected":""}>Champion Rush · Target Points</option>
+            <option value="qualifiers" ${tournament?.format_type==="qualifiers"?"selected":""}>Qualifiers</option>
+            <option value="multi_stage" ${tournament?.format_type==="multi_stage"?"selected":""}>Multi-Stage League</option>
+          </select>
+        </label>
+        <label class="format-target-field" ${tournament?.format_type==="champion_rush"?"":"hidden"}>Target Points
+          <input name="targetPoints" type="number" min="1" step="1" value="${value("target_points",0)}" placeholder="e.g. 80">
+          <small class="muted">Champion Rush ends when a team reaches the target and then wins a Booyah.</small>
+        </label>
+        <label class="format-stages-field" ${["qualifiers","multi_stage"].includes(tournament?.format_type)?"":"hidden"}>Stage Names
+          <textarea name="stageNames" rows="3" placeholder="Qualifier 1&#10;Qualifier 2&#10;Grand Final">${esc((Array.isArray(tournament?.stage_config)?tournament.stage_config:[]).map(x=>typeof x==="string"?x:x.name||"").join("\n"))}</textarea>
+          <small class="muted">One stage per line. You can manage each stage's matches separately.</small>
+        </label>
+        <label>Kill Points per Elimination
+          <input name="killPointValue" type="number" min="0" step="1" value="${value("kill_point_value",1)}">
+        </label>
+        <label class="full">Placement Points · 1st to 10th
+          <input name="placementPoints" value="${esc(Array.from({length:10},(_,i)=>(tournament?.placement_points_config||{})[String(i+1)] ?? [12,9,8,7,6,5,4,3,2,1][i]).join(", "))}" placeholder="12, 9, 8, 7, 6, 5, 4, 3, 2, 1">
+          <small class="muted">Comma-separated scoring values. These values will be used for automatic placement scoring.</small>
+        </label>
         <label class="full">Payment Instructions<textarea name="instructions" rows="2" placeholder="Send Money and submit TrxID.">${value("payment_instructions", "Send Money and submit TrxID.")}</textarea></label>
         <div class="full tournament-editor-actions">
           <button class="btn" type="submit">${editing ? "Save Changes" : "Create Tournament"}</button>
@@ -1468,7 +1491,7 @@ function openTournamentEditor(tournament = null) {
   const originalFields = [...editorForm.children].filter(el => el !== stepContainers[0] && !el.classList.contains("ng-wizard-step"));
   const fieldFor = name => originalFields.find(el => el.matches("label") && el.querySelector('[name="' + name + '"]'));
   ["name","fee","prize"].forEach(name => { const el=fieldFor(name); if(el) stepContainers[0].append(el); });
-  ["mode","eventType"].forEach(name => { const el=fieldFor(name); if(el) stepContainers[1].append(el); });
+  ["mode","eventType","formatType","targetPoints","stageNames","killPointValue","placementPoints"].forEach(name => { const el=fieldFor(name); if(el) stepContainers[1].append(el); });
   [".map-picker",".tournament-optional-schedule"].forEach(selector => { const el=originalFields.find(x=>x.matches(selector)); if(el) stepContainers[2].append(el); });
   ["slots","bkash"].forEach(name => { const el=fieldFor(name); if(el) stepContainers[3].append(el); });
   const instructionsField = originalFields.find(el => el.matches("label") && el.querySelector('[name="instructions"]'));
@@ -1510,6 +1533,9 @@ function openTournamentEditor(tournament = null) {
   wizardNav.querySelector(".ng-wizard-next").addEventListener("click", () => { if(!validateWizardStep()) return; currentWizardStep=Math.min(3,currentWizardStep+1); renderWizardStep(); });
   renderWizardStep();
 
+  const formatSelect=editorForm.querySelector('[name="formatType"]');
+  const syncFormatFields=()=>{const format=formatSelect?.value;const target=editorForm.querySelector(".format-target-field");const stages=editorForm.querySelector(".format-stages-field");if(target)target.hidden=format!=="champion_rush";if(stages)stages.hidden=!["qualifiers","multi_stage"].includes(format);};
+  formatSelect?.addEventListener("change",syncFormatFields);syncFormatFields();
   const close = () => overlay.remove();
   const mapScheduleHost = overlay.querySelector("#mapScheduleFields");
   const createMapScheduleRow = (mapName) => {
@@ -1606,8 +1632,19 @@ function openTournamentEditor(tournament = null) {
       total_slots: slots,
       bkash_number: String(fd.get("bkash") || "").trim(),
       payment_instructions: String(fd.get("instructions") || "").trim(),
-      event_type: fd.get("eventType") === "live" ? "live" : "regular"
+      event_type: fd.get("eventType") === "live" ? "live" : "regular",
+      format_type: String(fd.get("formatType")||"daily_scrims"),
+      target_points: Number(fd.get("targetPoints")||0),
+      kill_point_value: Number(fd.get("killPointValue")||1),
+      placement_points_config: Object.fromEntries(String(fd.get("placementPoints")||"12,9,8,7,6,5,4,3,2,1").split(",").map(x=>Number(x.trim())).map((points,index)=>[String(index+1),points])),
+      stage_config: String(fd.get("stageNames")||"").split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean).map((name,index)=>({stage_no:index+1,name}))
     };
+    const placementInput=String(fd.get("placementPoints")||"").split(",").map(x=>Number(x.trim()));
+    if(!["daily_scrims","champion_rush","qualifiers","multi_stage"].includes(payload.format_type))throw new Error("Choose a valid competition format.");
+    if(!Number.isInteger(payload.kill_point_value)||payload.kill_point_value<0)throw new Error("Kill points must be a non-negative whole number.");
+    if(placementInput.length!==10||placementInput.some(x=>!Number.isInteger(x)||x<0))throw new Error("Enter exactly 10 non-negative placement point values.");
+    if(payload.format_type==="champion_rush"&&(!Number.isInteger(payload.target_points)||payload.target_points<1))throw new Error("Enter a valid Champion Rush target point value.");
+    if(["qualifiers","multi_stage"].includes(payload.format_type)&&!payload.stage_config.length)throw new Error("Add at least one stage name.");
     const rawLiveUrl = String(fd.get("liveStreamUrl") || "").trim();
     const liveStreamUrl = rawLiveUrl ? safeHttpUrl(rawLiveUrl) : null;
     if (rawLiveUrl && !liveStreamUrl) {
