@@ -241,7 +241,7 @@ async function loadActiveTournament() {
 
   activeTournamentsCache = data || [];
   const scheduleEntries = await Promise.all(activeTournamentsCache.map(async t => {
-    const result = await db.from("tournament_match_schedule").select("id,match_no,map_name,scheduled_at,notes,status").eq("tournament_id",t.id).neq("status","cancelled").order("scheduled_at");
+    const result = await db.from("tournament_match_schedule").select("id,match_no,map_name,scheduled_at,notes,status,stage_name").eq("tournament_id",t.id).neq("status","cancelled").order("scheduled_at");
     if (result.error) { console.error(result.error.message); return [t.id, []]; }
     return [t.id, result.data || []];
   }));
@@ -1558,7 +1558,14 @@ function openTournamentEditor(tournament = null) {
       label.append(input);
       return label;
     };
-    inputs.append(
+    const stageLabel=document.createElement("label");
+    stageLabel.append(document.createTextNode("Stage"));
+    const stageSelect=document.createElement("select");
+    stageSelect.className="map-schedule-stage";
+    const stageList=String(editorForm.querySelector('[name="stageNames"]')?.value||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+    (stageList.length?stageList:["Main Stage"]).forEach(stage=>{const option=document.createElement("option");option.value=stage;option.textContent=stage;stageSelect.append(option);});
+    stageLabel.append(stageSelect);
+    inputs.append(stageLabel,
       makeField("Match Number", "map-schedule-match", "number", "e.g. 1"),
       makeField("Date & time", "map-schedule-time", "datetime-local", ""),
       makeField("Schedule Notes (optional)", "map-schedule-notes", "text", "এই Map-এর জন্য note", 250)
@@ -1587,6 +1594,14 @@ function openTournamentEditor(tournament = null) {
     }
   };
   overlay.querySelectorAll('input[name="tournamentMaps"]').forEach(input => input.addEventListener("change", renderMapScheduleFields));
+  editorForm.querySelector('[name="stageNames"]')?.addEventListener("input",()=>{
+    const names=String(editorForm.querySelector('[name="stageNames"]').value||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+    mapScheduleHost.querySelectorAll(".map-schedule-stage").forEach(select=>{
+      const current=select.value;select.innerHTML="";
+      (names.length?names:["Main Stage"]).forEach(stage=>{const option=document.createElement("option");option.value=stage;option.textContent=stage;select.append(option);});
+      if(names.includes(current))select.value=current;
+    });
+  });
   renderMapScheduleFields();
   overlay.querySelector(".tournament-editor-close").addEventListener("click", close);
   overlay.querySelector(".tournament-editor-cancel").addEventListener("click", close);
@@ -1602,7 +1617,7 @@ function openTournamentEditor(tournament = null) {
       map_name: row.dataset.mapName,
       match_no: Number(row.querySelector(".map-schedule-match").value),
       date_time: String(row.querySelector(".map-schedule-time").value || ""),
-      notes: String(row.querySelector(".map-schedule-notes").value || "").trim() || null
+      notes: String(row.querySelector(".map-schedule-notes").value || "").trim() || null, stage_name: String(row.querySelector(".map-schedule-stage")?.value||"Main Stage")
     }));
     const schedulesToAdd = mapScheduleRows.filter(row => row.date_time || row.match_no);
     const addSchedule = schedulesToAdd.length > 0;
@@ -1621,7 +1636,7 @@ function openTournamentEditor(tournament = null) {
       if (!parts) { msg(msgBox, row.map_name + ": valid Date & Time দাও।", true); return; }
       const stamp = new Date(row.date_time).toISOString();
       if (!Number.isFinite(Date.parse(stamp))) { msg(msgBox, row.map_name + ": valid Date & Time দাও।", true); return; }
-      scheduleRows.push({ map_name: row.map_name, match_no: row.match_no, scheduled_at: stamp, notes: row.notes, status: "published" });
+      scheduleRows.push({ map_name: row.map_name, match_no: row.match_no, scheduled_at: stamp, notes: row.notes, stage_name: row.stage_name, status: "published" });
     }
     const payload = {
       tournament_name: name,
@@ -2185,8 +2200,8 @@ window.loadTournamentRoomDirector = async () => {
   const tournament = tournamentsCache.find(t => t.id === selectedTournamentId);
   const [teamRes, scheduleRes, resultRes] = await Promise.all([
     db.from("teams").select("id,team_name,captain_name,whatsapp,logo_url,players,status,payment_status,created_at").eq("tournament_id",selectedTournamentId).order("created_at",{ascending:true}),
-    db.from("tournament_match_schedule").select("id,match_no,map_name,scheduled_at,status,notes").eq("tournament_id",selectedTournamentId).order("scheduled_at"),
-    db.from("match_results").select("id,match_no,map_name,team_id,placement,team_kills,placement_points,is_published,is_locked").eq("tournament_id",selectedTournamentId)
+    db.from("tournament_match_schedule").select("id,match_no,map_name,scheduled_at,status,notes,stage_name").eq("tournament_id",selectedTournamentId).order("scheduled_at"),
+    db.from("match_results").select("id,match_no,map_name,stage_name,team_id,placement,team_kills,placement_points,is_published,is_locked").eq("tournament_id",selectedTournamentId)
   ]);
   const error = teamRes.error || scheduleRes.error || resultRes.error;
   if (error) {
@@ -3333,6 +3348,7 @@ $('#resultFixtureSelect')?.addEventListener('change', e => {
  if (!fixture) return;
  $('#resultMatchNo').value = fixture.match_no;
  $('#resultMapSelect').value = fixture.map_name;
+ $('#matchForm').elements.stageName.value = fixture.stage_name||"Main Stage";
 });
 
 
@@ -3385,9 +3401,11 @@ $("#matchForm").addEventListener("submit", async e => {
 
   const payload = {
     tournament_id: selectedTournamentId,
+    stage_name: String(fd.get("stageName")||"Main Stage"),
     match_no: Number(fd.get("matchNo")),
     map_name: fd.get("map"),
     fixture_id: fd.get("fixtureId") || null,
+    stage_name: scheduleCache.find(x=>x.id===fd.get("fixtureId"))?.stage_name || "Main Stage",
     team_id: team.id,
     placement: Number(fd.get("placement")),
     team_kills: teamKills,
@@ -3520,7 +3538,7 @@ window.openBulkResultEntry = () => {
     button.disabled=true;
     try {
       const fd=new FormData(e.currentTarget);
-      const matchNo=Number(fd.get("matchNo")), mapName=String(fd.get("map")||"");
+      const matchNo=Number(fd.get("matchNo")), mapName=String(fd.get("map")||""), stageName=String(fd.get("stageName")||"Main Stage");
       if(!Number.isInteger(matchNo)||matchNo<1)throw new Error("Enter a valid match number.");
       const fixtureId=String(fd.get("fixtureId")||"");
       if(fixtureId){const fixture=scheduleCache.find(x=>x.id===fixtureId&&x.status==="published");if(!fixture||fixture.match_no!==matchNo||fixture.map_name!==mapName)throw new Error("Fixture, match number and map do not match.");}
@@ -3536,7 +3554,7 @@ window.openBulkResultEntry = () => {
         if(player_kills.some(p=>!Number.isInteger(p.kills)||p.kills<0))throw new Error("Player kills must be non-negative whole numbers.");
         const sum=player_kills.reduce((n,p)=>n+p.kills,0);
         if(sum!==teamKills)throw new Error(team.team_name+": player kills total ("+sum+") must equal team kills ("+teamKills+"). Add the player roster before entering team kills.");
-        return {tournament_id:selectedTournamentId,match_no:matchNo,map_name:mapName,fixture_id:fixtureId||null,team_id:team.id,placement,team_kills:teamKills,placement_points:placementPoints,player_kills,is_published:false};
+        return {tournament_id:selectedTournamentId,match_no:matchNo,map_name:mapName,stage_name:stageName,fixture_id:fixtureId||null,team_id:team.id,placement,team_kills:teamKills,placement_points:placementPoints,player_kills,is_published:false};
       });
       const placements=payloads.map(p=>p.placement);
       if(new Set(placements).size!==placements.length)throw new Error("Each team must have a unique placement.");
