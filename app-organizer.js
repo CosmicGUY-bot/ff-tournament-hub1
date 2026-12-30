@@ -1687,7 +1687,7 @@ function openTournamentEditor(tournament = null) {
       }
       if (addSchedule) {
         const rowsToInsert = scheduleRows.map(row => ({ ...row, tournament_id: editing ? tournament.id : selectedTournamentId }));
-        const scheduleResult = await db.from("tournament_match_schedule").upsert(rowsToInsert, { onConflict: "tournament_id,match_no,map_name" });
+        const scheduleResult = await db.from("tournament_match_schedule").upsert(rowsToInsert, { onConflict: "tournament_id,stage_name,match_no,map_name" });
         if (scheduleResult.error) {
           console.error("Tournament saved, optional schedule failed:", scheduleResult.error.message);
           close();
@@ -3031,7 +3031,8 @@ async function validateUniqueMatchResult(payload, excludeId = null) {
     .select("id, team_id, placement")
     .eq("tournament_id", payload.tournament_id)
     .eq("match_no", payload.match_no)
-    .eq("map_name", payload.map_name);
+    .eq("map_name", payload.map_name)
+    .eq("stage_name", payload.stage_name || "Main Stage");
 
   if (excludeId) query = query.neq("id", excludeId);
 
@@ -3418,7 +3419,7 @@ $("#matchForm").addEventListener("submit", async e => {
 
   if (payload.fixture_id) {
     const fixture = scheduleCache.find(x => x.id === payload.fixture_id && x.status === "published");
-    if (!fixture || fixture.tournament_id !== selectedTournamentId || fixture.match_no !== payload.match_no || fixture.map_name !== payload.map_name) {
+    if (!fixture || fixture.tournament_id !== selectedTournamentId || fixture.match_no !== payload.match_no || fixture.map_name !== payload.map_name || (fixture.stage_name||"Main Stage") !== (payload.stage_name||"Main Stage")) {
       msg($("#matchMsg"), "Selected fixture does not match the Match Number and Map.", true);
       return;
     }
@@ -3543,7 +3544,7 @@ window.openBulkResultEntry = () => {
       const matchNo=Number(fd.get("matchNo")), mapName=String(fd.get("map")||""), stageName=String(fd.get("stageName")||"Main Stage");
       if(!Number.isInteger(matchNo)||matchNo<1)throw new Error("Enter a valid match number.");
       const fixtureId=String(fd.get("fixtureId")||"");
-      if(fixtureId){const fixture=scheduleCache.find(x=>x.id===fixtureId&&x.status==="published");if(!fixture||fixture.match_no!==matchNo||fixture.map_name!==mapName)throw new Error("Fixture, match number and map do not match.");}
+      if(fixtureId){const fixture=scheduleCache.find(x=>x.id===fixtureId&&x.status==="published");if(!fixture||fixture.match_no!==matchNo||fixture.map_name!==mapName||(fixture.stage_name||"Main Stage")!==stageName)throw new Error("Fixture, match number and map do not match.");}
       const rows=[...modal.querySelectorAll("tbody tr")];
       const payloads=rows.map(row=>{
         const team=teams.find(t=>t.id===row.dataset.teamId);
@@ -3560,7 +3561,7 @@ window.openBulkResultEntry = () => {
       });
       const placements=payloads.map(p=>p.placement);
       if(new Set(placements).size!==placements.length)throw new Error("Each team must have a unique placement.");
-      const existing=await db.from("match_results").select("team_id,placement").eq("tournament_id",selectedTournamentId).eq("match_no",matchNo).eq("map_name",mapName);
+      const existing=await db.from("match_results").select("team_id,placement").eq("tournament_id",selectedTournamentId).eq("match_no",matchNo).eq("map_name",mapName).eq("stage_name",stageName);
       if(existing.error)throw existing.error;
       if((existing.data||[]).length)throw new Error("Results already exist for this match and map. Use the existing result editor instead of bulk creating duplicates.");
       const {error}=await db.from("match_results").insert(payloads);
