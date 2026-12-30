@@ -640,6 +640,21 @@ window.showPlayerProfile = key => {
 };
 
 function renderAll() {
+  const publicMatchHost = $("#publicMatchResults");
+  if (publicMatchHost) {
+    const groups = new Map();
+    resultsCache.forEach(result => {
+      const key = String(result.match_no) + "::" + String(result.map_name);
+      if (!groups.has(key)) groups.set(key,{matchNo:Number(result.match_no),mapName:result.map_name,rows:[]});
+      groups.get(key).rows.push(result);
+    });
+    const orderedGroups = [...groups.values()].sort((x,y)=>x.matchNo-y.matchNo||x.mapName.localeCompare(y.mapName));
+    publicMatchHost.innerHTML = orderedGroups.length ? orderedGroups.map(group => {
+      const rows=[...group.rows].sort((x,y)=>Number(x.placement)-Number(y.placement)||Number(y.team_kills)-Number(x.team_kills));
+      return '<article class="ng-public-match-card"><header><div><p class="eyebrow">OFFICIAL RESULTS</p><h3>MATCH '+group.matchNo+'</h3></div><span class="ng-public-match-map">'+esc(group.mapName)+'</span></header><div class="ng-public-match-table"><table><thead><tr><th>RANK</th><th>TEAM</th><th>PLACE</th><th>KILLS</th><th>POINTS</th></tr></thead><tbody>'+rows.map((r,i)=>'<tr><td class="ng-public-rank">'+(i+1)+'</td><td><button class="table-profile-link" onclick="showTeamProfile(\''+esc(r.team_id)+'\')">'+esc(r.teams?.team_name||"Team")+'</button></td><td>'+Number(r.placement)+'</td><td>'+Number(r.team_kills)+'</td><td><b>'+ (Number(r.placement_points||0)+Number(r.team_kills||0))+'</b></td></tr>').join("")+'</tbody></table></div><footer><span>'+rows.length+' teams scored</span><span>Published by NEXT GEN</span></footer></article>';
+    }).join("") : '<div class="card empty">No published match results yet. Official results will appear here after the organizer publishes a match.</div>';
+  }
+
   const stats = teamsCache.map(t => ({
     team: t,
     ...aggregate(resultsCache.filter(r => r.team_id === t.id))
