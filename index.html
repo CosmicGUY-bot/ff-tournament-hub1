@@ -38,17 +38,17 @@
   </a>
 
   <nav>
-    <a href="#register">Register</a>
-    <a class="btn live-nav-btn" href="#live-match-center">LIVE MATCH</a>
-    <a href="#standings">Points</a>
-    <a href="#mvp">MVP</a>
+    <a href="#home">Home</a>
+    <a href="#tournaments">Tournaments</a>
+    <a href="#live-match-center">Live</a>
+    <a href="#standings">Standings</a>
     <a href="#teams">Teams</a>
     <a href="#player-profiles">Players</a>
     <button id="adminOpen" class="btn btn-outline">Admin</button>
   </nav>
 </header>
 
-<section class="hero">
+<section class="hero" id="home">
   <div class="hero-copy">
     <p class="eyebrow">COMPETE • DOMINATE • WIN</p>
     <h1>YOUR BATTLE.<br><span>YOUR LEGACY.</span></h1>
@@ -76,16 +76,23 @@
   </div>
 </section>
 
+<section class="ng-overview-strip" aria-label="Tournament platform highlights">
+  <div class="ng-overview-item"><span class="ng-overview-icon">01</span><span><b>COMPETE</b><small>Join official events</small></span></div>
+  <div class="ng-overview-item"><span class="ng-overview-icon">02</span><span><b>TRACK</b><small>Follow every match</small></span></div>
+  <div class="ng-overview-item"><span class="ng-overview-icon">03</span><span><b>DOMINATE</b><small>Climb the leaderboard</small></span></div>
+  <div class="ng-overview-brand"><img src="ng-logo.webp" alt="NEXT GEN"><span>NEXT GEN <small>ESPORTS ORGANIZATION</small></span></div>
+</section>
+
 <main>
 
   <!-- ACTIVE TOURNAMENTS -->
-  <section class="section" id="tournaments">
+  <section class="section ng-section-featured" id="tournaments">
     <div class="section-head">
       <div>
         <p class="eyebrow">CHOOSE YOUR EVENT</p>
         <h2>Active Tournaments</h2>
       </div>
-      <span class="section-note">Select a tournament to view its teams and leaderboard</span>
+      <span class="section-note">Explore events, check schedules and enter the competition</span>
     </div>
     <div id="activeTournamentCards" class="tournament-grid">
       <p class="empty">Loading tournaments…</p>
@@ -94,7 +101,7 @@
   <section class="section" id="live-match-center"><div class="section-head"><div><p class="eyebrow">LIVE BATTLE TRACKER</p><h2>Live Match Center</h2></div><span class="section-note">Tournament broadcast & all map updates</span></div><div id="liveTournamentStatus"></div><div id="liveMatchPublic"><div class="card live-empty">Loading live match…</div></div></section>
   <!-- TEAM REGISTRATION -->
 
-  <section class="section" id="register">
+  <section class="section ng-registration-section" id="register">
     <div class="section-head">
       <div>
         <p class="eyebrow">JOIN THE BATTLE</p>
@@ -179,7 +186,7 @@
 
   <!-- OVERALL POINT TABLE -->
 
-  <section class="section" id="standings">
+  <section class="section ng-standings-section" id="standings">
     <div class="ng-point-poster-head">
       <div class="ng-poster-game">FREE<span>FIRE</span></div>
       <div class="ng-poster-title"><span>OVERALL</span><strong>POINT TABLE</strong></div>
@@ -329,7 +336,7 @@
 <!-- FOOTER -->
 
 <footer>
-  <span>FF TOURNAMENT HUB</span>
+  <span>NEXT GEN ESPORTS · TOURNAMENT HUB</span>
   <span class="muted">
     Made by - Enamul Haque Rifat
   </span>
@@ -554,7 +561,7 @@
 <!-- SCRIPTS -->
 
 <script src="config.js"></script>
-<script src="app.js?v=76"></script>
+<script src="app.js?v=77"></script>
 
 </body>
 </html>
