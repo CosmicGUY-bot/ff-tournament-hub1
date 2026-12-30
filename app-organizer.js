@@ -1640,11 +1640,11 @@ function openTournamentEditor(tournament = null) {
       stage_config: String(fd.get("stageNames")||"").split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean).map((name,index)=>({stage_no:index+1,name}))
     };
     const placementInput=String(fd.get("placementPoints")||"").split(",").map(x=>Number(x.trim()));
-    if(!["daily_scrims","champion_rush","qualifiers","multi_stage"].includes(payload.format_type))throw new Error("Choose a valid competition format.");
-    if(!Number.isInteger(payload.kill_point_value)||payload.kill_point_value<0)throw new Error("Kill points must be a non-negative whole number.");
-    if(placementInput.length!==10||placementInput.some(x=>!Number.isInteger(x)||x<0))throw new Error("Enter exactly 10 non-negative placement point values.");
-    if(payload.format_type==="champion_rush"&&(!Number.isInteger(payload.target_points)||payload.target_points<1))throw new Error("Enter a valid Champion Rush target point value.");
-    if(["qualifiers","multi_stage"].includes(payload.format_type)&&!payload.stage_config.length)throw new Error("Add at least one stage name.");
+    if(!["daily_scrims","champion_rush","qualifiers","multi_stage"].includes(payload.format_type)){msg(msgBox,"Choose a valid competition format.",true);return;}
+    if(!Number.isInteger(payload.kill_point_value)||payload.kill_point_value<0){msg(msgBox,"Kill points must be a non-negative whole number.",true);return;}
+    if(placementInput.length!==10||placementInput.some(x=>!Number.isInteger(x)||x<0)){msg(msgBox,"Enter exactly 10 non-negative placement point values.",true);return;}
+    if(payload.format_type==="champion_rush"&&(!Number.isInteger(payload.target_points)||payload.target_points<1)){msg(msgBox,"Enter a valid Champion Rush target point value.",true);return;}
+    if(["qualifiers","multi_stage"].includes(payload.format_type)&&!payload.stage_config.length){msg(msgBox,"Add at least one stage name.",true);return;}
     const rawLiveUrl = String(fd.get("liveStreamUrl") || "").trim();
     const liveStreamUrl = rawLiveUrl ? safeHttpUrl(rawLiveUrl) : null;
     if (rawLiveUrl && !liveStreamUrl) {
@@ -3448,6 +3448,12 @@ window.openBulkResultEntry = () => {
   modal.querySelector(".modal-close").onclick=close;
   modal.querySelector(".ng-bulk-cancel").onclick=close;
   modal.addEventListener("click",e=>{if(e.target===modal)close();});
+  const currentTournament=tournamentsCache.find(t=>t.id===selectedTournamentId);
+  const placementConfig=currentTournament?.placement_points_config||{"1":12,"2":9,"3":8,"4":7,"5":6,"6":5,"7":4,"8":3,"9":2,"10":1};
+  modal.querySelectorAll("tbody tr").forEach(row=>row.querySelector(".ng-bulk-placement")?.addEventListener("input",()=>{
+    const place=Number(row.querySelector(".ng-bulk-placement").value);
+    if(Number.isInteger(place)&&place>=1)row.querySelector(".ng-bulk-points").value=String(Number(placementConfig[String(place)]||0));
+  }));
   const fixtureSelect=modal.querySelector('[name="fixtureId"]');
   fixtureSelect.addEventListener("change",()=>{
     const opt=fixtureSelect.selectedOptions[0];
