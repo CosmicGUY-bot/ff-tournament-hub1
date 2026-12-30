@@ -1251,6 +1251,73 @@ function openTournamentEditor(tournament = null) {
       </form>
     </section>`;
   document.body.appendChild(overlay);
+
+  // Guided four-step tournament setup. Existing Supabase fields and save logic remain unchanged.
+  const editorForm = overlay.querySelector("#tournamentEditorForm");
+  editorForm.noValidate = true;
+  const wizardSteps = [
+    { title: "Identity", hint: "Name your event and set its entry fee." },
+    { title: "Game setup", hint: "Choose the game mode and event category." },
+    { title: "Maps & schedule", hint: "Select maps and optionally add match times." },
+    { title: "Registration", hint: "Set team slots and payment instructions." }
+  ];
+  const wizardHeader = document.createElement("div");
+  wizardHeader.className = "ng-wizard-head";
+  wizardHeader.innerHTML = '<div class="ng-wizard-progress"></div><div class="ng-wizard-caption" aria-live="polite"></div>';
+  editorForm.before(wizardHeader);
+  const stepContainers = wizardSteps.map((step, index) => {
+    const section = document.createElement("section");
+    section.className = "ng-wizard-step";
+    section.dataset.step = String(index);
+    section.setAttribute("aria-label", step.title);
+    editorForm.append(section);
+    return section;
+  });
+  const originalFields = [...editorForm.children].filter(el => el !== stepContainers[0] && !el.classList.contains("ng-wizard-step"));
+  const fieldFor = name => originalFields.find(el => el.matches("label") && el.querySelector('[name="' + name + '"]'));
+  ["name","fee","prize"].forEach(name => { const el=fieldFor(name); if(el) stepContainers[0].append(el); });
+  ["mode","eventType"].forEach(name => { const el=fieldFor(name); if(el) stepContainers[1].append(el); });
+  [".map-picker",".tournament-optional-schedule"].forEach(selector => { const el=originalFields.find(x=>x.matches(selector)); if(el) stepContainers[2].append(el); });
+  ["slots","bkash"].forEach(name => { const el=fieldFor(name); if(el) stepContainers[3].append(el); });
+  const instructionsField = originalFields.find(el => el.matches("label") && el.querySelector('[name="instructions"]'));
+  if(instructionsField) stepContainers[3].append(instructionsField);
+  originalFields.filter(el => !el.parentElement || el.parentElement === editorForm).forEach(el => stepContainers[3].append(el));
+
+  const wizardNav = document.createElement("div");
+  wizardNav.className = "ng-wizard-nav";
+  wizardNav.innerHTML = '<button class="btn btn-outline ng-wizard-back" type="button">Back</button><span class="ng-wizard-count">STEP 1 OF 4</span><button class="btn ng-wizard-next" type="button">Continue</button>';
+  editorForm.append(wizardNav);
+  let currentWizardStep = 0;
+  const renderWizardStep = () => {
+    stepContainers.forEach((section, index) => { section.hidden = index !== currentWizardStep; });
+    const progress = wizardHeader.querySelector(".ng-wizard-progress");
+    progress.innerHTML = wizardSteps.map((step,index) => '<span class="' + (index===currentWizardStep?'current':index<currentWizardStep?'complete':'') + '"><i>'+(index+1)+'</i><b>'+step.title+'</b></span>').join("");
+    wizardHeader.querySelector(".ng-wizard-caption").textContent = wizardSteps[currentWizardStep].hint;
+    wizardNav.querySelector(".ng-wizard-back").disabled = currentWizardStep === 0;
+    wizardNav.querySelector(".ng-wizard-count").textContent = "STEP " + (currentWizardStep+1) + " OF 4";
+    wizardNav.querySelector(".ng-wizard-next").hidden = currentWizardStep === 3;
+    editorForm.querySelector('button[type="submit"]').closest(".full").hidden = currentWizardStep !== 3;
+  };
+  const validateWizardStep = () => {
+    const requiredNames = [["name","fee"],["mode","eventType"],[],["slots"]];
+    for (const name of requiredNames[currentWizardStep]) {
+      const input = editorForm.querySelector('[name="' + name + '"]');
+      if (!input || !String(input.value).trim() || (input.type === "number" && (!Number.isFinite(Number(input.value)) || Number(input.value) < Number(input.min || 0)))) {
+        input?.focus();
+        msg(editorForm.querySelector("#tournamentEditorMsg"), "Please complete the required fields on this step.", true);
+        return false;
+      }
+    }
+    if (currentWizardStep === 2 && !editorForm.querySelector('input[name="tournamentMaps"]:checked')) {
+      msg(editorForm.querySelector("#tournamentEditorMsg"), "Select at least one tournament map to continue.", true);
+      return false;
+    }
+    return true;
+  };
+  wizardNav.querySelector(".ng-wizard-back").addEventListener("click", () => { currentWizardStep=Math.max(0,currentWizardStep-1); renderWizardStep(); });
+  wizardNav.querySelector(".ng-wizard-next").addEventListener("click", () => { if(!validateWizardStep()) return; currentWizardStep=Math.min(3,currentWizardStep+1); renderWizardStep(); });
+  renderWizardStep();
+
   const close = () => overlay.remove();
   const mapScheduleHost = overlay.querySelector("#mapScheduleFields");
   const createMapScheduleRow = (mapName) => {
