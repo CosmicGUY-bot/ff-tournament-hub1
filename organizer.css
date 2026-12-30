@@ -19,3 +19,25 @@
 .organizer-portal .form-msg{min-height:18px}
 .organizer-portal .admin-list,.organizer-portal .card{max-width:100%}
 @media(max-width:700px){.organizer-portal .modal-card{padding:16px}.organizer-portal #adminLogin,.organizer-portal #forgotPasswordForm,.organizer-portal #newAdminPasswordForm{margin:13vh auto 0;padding:22px}.organizer-portal .portal-public-link{top:12px;right:14px;font-size:11px}.organizer-portal .admin-head{align-items:flex-start}}
+
+/* Organizer workspace: persistent left navigation and separate content canvas */
+.organizer-portal #adminPanel{display:grid;grid-template-columns:250px minmax(0,1fr);column-gap:26px;align-items:start}
+.organizer-portal #ngAdminOverview,.organizer-portal .admin-head{grid-column:1/-1}
+.organizer-portal .admin-head{margin-bottom:10px}
+.organizer-portal .admin-tabs{grid-column:1;grid-row:3;position:sticky;top:18px;align-self:start;display:flex;flex-direction:column;align-items:stretch;gap:7px;padding:12px;background:#0e1a2b;border:1px solid #203b58;border-radius:14px;max-height:calc(100vh - 36px);overflow:auto}
+.organizer-portal .admin-tabs button{text-align:left;white-space:normal;width:100%;padding:12px 14px;border:1px solid transparent;border-radius:9px;background:transparent;color:#b9cce0;font-weight:700}
+.organizer-portal .admin-tabs button:hover{background:#142943;border-color:#28527a;color:#fff}
+.organizer-portal .admin-tabs button.active{background:linear-gradient(100deg,#123f70,#155a92);border-color:#3287c7;color:#fff;box-shadow:inset 3px 0 #65c5ff}
+.organizer-portal .admin-tab{grid-column:2;grid-row:3;min-width:0;padding:0 0 28px}
+.organizer-portal .admin-tab h3{margin-top:0}
+.organizer-portal .ng-admin-kpis{gap:12px}
+.organizer-portal .ng-admin-kpis>div{border-color:#244563;background:linear-gradient(145deg,#13243a,#0d1b2d)}
+.organizer-portal .admin-head>div{min-width:0}
+.organizer-portal #organizerAccountLabel{margin:4px 0 0;font-size:12px}
+@media(max-width:900px){
+ .organizer-portal #adminPanel{grid-template-columns:1fr;gap:14px}
+ .organizer-portal #ngAdminOverview,.organizer-portal .admin-head,.organizer-portal .admin-tabs,.organizer-portal .admin-tab{grid-column:1;grid-row:auto}
+ .organizer-portal .admin-tabs{position:sticky;top:0;z-index:40;flex-direction:row;max-height:none;overflow-x:auto;overflow-y:hidden;padding:8px}
+ .organizer-portal .admin-tabs button{width:auto;min-width:max-content;text-align:center;padding:10px 13px}
+ .organizer-portal .admin-tab{padding-top:8px}
+}
