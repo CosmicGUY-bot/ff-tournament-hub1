@@ -1211,6 +1211,61 @@ $("#loginForm").addEventListener("submit", async e => {
   await showAdmin();
 });
 
+$("#forgotPasswordForm")?.addEventListener("submit", async e => {
+  e.preventDefault();
+  if (!ready()) return;
+  const email = String(new FormData(e.currentTarget).get("email") || "").trim();
+  if (!email) {
+    msg($("#forgotPasswordMsg"), "Enter the email address for your admin account.", true);
+    return;
+  }
+  const button = e.currentTarget.querySelector('button[type="submit"]');
+  button.disabled = true;
+  msg($("#forgotPasswordMsg"), "Sending recovery email…");
+  try {
+    const { error } = await db.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin + window.location.pathname
+    });
+    if (error) throw error;
+    msg($("#forgotPasswordMsg"), "If an account exists for that address, a password recovery email has been sent. Check your inbox and spam folder.");
+  } catch (error) {
+    msg($("#forgotPasswordMsg"), "Could not send recovery email: " + (error?.message || String(error)), true);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+$("#newAdminPasswordForm")?.addEventListener("submit", async e => {
+  e.preventDefault();
+  if (!ready()) return;
+  const fd = new FormData(e.currentTarget);
+  const password = String(fd.get("newPassword") || "");
+  const confirm = String(fd.get("confirmPassword") || "");
+  if (password.length < 8) {
+    msg($("#newAdminPasswordMsg"), "Use at least 8 characters for the new password.", true);
+    return;
+  }
+  if (password !== confirm) {
+    msg($("#newAdminPasswordMsg"), "The passwords do not match.", true);
+    return;
+  }
+  const button = e.currentTarget.querySelector('button[type="submit"]');
+  button.disabled = true;
+  msg($("#newAdminPasswordMsg"), "Updating password…");
+  try {
+    const { error } = await db.auth.updateUser({ password });
+    if (error) throw error;
+    e.currentTarget.reset();
+    $("#newAdminPasswordForm").classList.add("hidden");
+    $("#adminLogin").classList.remove("hidden");
+    msg($("#loginMsg"), "Password updated. Sign in with your new password.");
+  } catch (error) {
+    msg($("#newAdminPasswordMsg"), "Could not update password: " + (error?.message || String(error)), true);
+  } finally {
+    button.disabled = false;
+  }
+});
+
 async function isAdmin() {
   const { data: { user }, error: userError } = await db.auth.getUser();
   if (userError) throw userError;
@@ -3397,8 +3452,16 @@ async function init() {
           msg($("#loginMsg"), "Admin session found, but the panel could not load: " + (error?.message || String(error)), true);
         }), 0);
       }
+    } else if (event === "PASSWORD_RECOVERY") {
+      $("#adminPanel").classList.add("hidden");
+      $("#adminLogin").classList.add("hidden");
+      $("#forgotPasswordForm")?.classList.add("hidden");
+      $("#newAdminPasswordForm")?.classList.remove("hidden");
+      $("#adminModal").classList.remove("hidden");
+      msg($("#newAdminPasswordMsg"), "Choose a new password for your admin account.");
     } else if (event === "SIGNED_OUT") {
       $("#adminPanel").classList.add("hidden");
+      $("#newAdminPasswordForm")?.classList.add("hidden");
       $("#adminLogin").classList.remove("hidden");
     }
   });
