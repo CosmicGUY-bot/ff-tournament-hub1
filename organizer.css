@@ -1,0 +1,21 @@
+
+/* NEXT GEN separate organizer portal */
+.organizer-portal{background:#070d19;min-height:100vh}
+.organizer-portal body{min-height:100vh;background:radial-gradient(ellipse at 12% 10%,rgba(18,103,190,.22),transparent 40%),#070d19}
+.organizer-portal .topbar,.organizer-portal .hero,.organizer-portal .ng-overview-strip,.organizer-portal main,.organizer-portal footer{display:none!important}
+.organizer-portal .modal{position:fixed;inset:0;z-index:10000;display:flex!important;align-items:stretch;justify-content:center;overflow:auto;padding:0;background:transparent;backdrop-filter:none}
+.organizer-portal .modal-card{width:100%;max-width:none;min-height:100vh;margin:0;padding:28px clamp(16px,3vw,48px);border:0;border-radius:0;background:#0b1423;box-shadow:none;overflow:visible}
+.organizer-portal #adminLogin,.organizer-portal #forgotPasswordForm,.organizer-portal #newAdminPasswordForm{max-width:460px;margin:8vh auto 0;padding:34px;background:linear-gradient(145deg,#12243b,#0c1728);border:1px solid #24496c;border-radius:18px;box-shadow:0 24px 80px #0008}
+.organizer-portal #adminLogin h2,.organizer-portal #newAdminPasswordForm h2{font-size:clamp(28px,4vw,42px)}
+.organizer-portal #adminLogin:before{content:"NEXT GEN";display:block;color:#eaf6ff;font:900 13px 'Barlow Condensed',sans-serif;letter-spacing:4px;margin-bottom:18px}
+.organizer-portal #adminPanel{max-width:1440px;margin:0 auto}
+.organizer-portal .ng-admin-overview{margin:0 0 24px}
+.organizer-portal .admin-head{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.organizer-portal .admin-tabs{position:sticky;top:0;z-index:30;background:#0b1423;padding:12px 0;display:flex;gap:8px;overflow-x:auto}
+.organizer-portal .admin-tabs button{white-space:nowrap}
+.organizer-portal .admin-tab{padding:20px 0}
+.organizer-portal .portal-public-link{position:fixed;top:18px;right:26px;z-index:10002;color:#9dd5ff;text-decoration:none;font-size:13px}
+.organizer-portal .modal-close{display:none}
+.organizer-portal .form-msg{min-height:18px}
+.organizer-portal .admin-list,.organizer-portal .card{max-width:100%}
+@media(max-width:700px){.organizer-portal .modal-card{padding:16px}.organizer-portal #adminLogin,.organizer-portal #forgotPasswordForm,.organizer-portal #newAdminPasswordForm{margin:13vh auto 0;padding:22px}.organizer-portal .portal-public-link{top:12px;right:14px;font-size:11px}.organizer-portal .admin-head{align-items:flex-start}}
