@@ -1850,6 +1850,7 @@ async function loadAdmin() {
               ${group.rows.length ? "" : "disabled"}>${publish ? "Publish match" : "Unpublish match"}</button>
             <button class="btn btn-outline mini result-lock-toggle" type="button"
               data-group-index="${index}" data-lock="${lock ? "true" : "false"}">${lock ? "Lock match" : "Unlock match"}</button>
+            <button class="btn btn-outline mini result-card-open" type="button" data-group-index="${index}">Result card</button>
             <button class="btn btn-outline mini result-lock-history" type="button"
               data-group-index="${index}">Lock history</button>
           </div>
@@ -1865,6 +1866,12 @@ async function loadAdmin() {
         button.addEventListener("click", () => {
           const group = groups[Number(button.dataset.groupIndex)];
           if (group) window.setMatchResultsLocked(group.matchNo, group.mapName, button.dataset.lock === "true");
+        });
+      });
+      controls.querySelectorAll(".result-card-open").forEach(button => {
+        button.addEventListener("click", () => {
+          const group = groups[Number(button.dataset.groupIndex)];
+          if (group) window.openMatchResultCard(group.matchNo, group.mapName);
         });
       });
       controls.querySelectorAll(".result-lock-history").forEach(button => {
@@ -1900,6 +1907,34 @@ async function loadAdmin() {
 }
 
 
+
+
+/* MATCH RESULT CARD STUDIO — print-ready share graphic using saved match results */
+window.openMatchResultCard = async (matchNo, mapName) => {
+  if (!ready() || !selectedTournamentId) return;
+  const [resultRes, teamRes] = await Promise.all([
+    db.from("match_results").select("*").eq("tournament_id",selectedTournamentId).eq("match_no",Number(matchNo)).eq("map_name",mapName).eq("is_published",true).order("placement"),
+    db.from("teams").select("id,team_name,logo_url").eq("tournament_id",selectedTournamentId)
+  ]);
+  if (resultRes.error || teamRes.error) { alert("Could not prepare result card: "+(resultRes.error?.message||teamRes.error?.message)); return; }
+  const teamMap = new Map((teamRes.data||[]).map(t=>[t.id,t]));
+  const rows = resultRes.data||[];
+  if (!rows.length) { alert("Publish this match's results before creating a public result card."); return; }
+  const ordered = [...rows].sort((x,y)=>Number(x.placement)-Number(y.placement)||Number(y.team_kills)-Number(x.team_kills));
+  const htmlRows = ordered.map((r,i)=>{
+    const t=teamMap.get(r.team_id)||{};
+    const points=Number(r.placement_points||0)+Number(r.team_kills||0);
+    return '<tr><td class="ng-card-rank">'+(i+1).toString().padStart(2,"0")+'</td><td><div class="ng-card-team">'+(t.logo_url?'<img src="'+esc(t.logo_url)+'" alt="">':'<span class="ng-card-team-mark">NG</span>')+'<b>'+esc(t.team_name||"Team")+'</b></div></td><td>'+Number(r.placement)+'</td><td>'+Number(r.team_kills)+'</td><td class="ng-card-points">'+points+'</td></tr>';
+  }).join("");
+  document.querySelector("#ngMatchResultCardModal")?.remove();
+  const modal=document.createElement("div");
+  modal.id="ngMatchResultCardModal";
+  modal.className="ng-result-card-modal";
+  modal.innerHTML='<div class="ng-result-card-toolbar"><span>RESULT CARD STUDIO · NEXT GEN</span><button type="button" class="btn btn-outline mini" data-close>Close</button><button type="button" class="btn mini" data-print>Print / Save PDF</button></div><article class="ng-result-card"><header><div class="ng-result-brand"><img src="ng-logo.webp" alt="NEXT GEN"><span><b>NEXT GEN</b><small>ESPORTS ORGANIZATION</small></span></div><span class="ng-result-label">OFFICIAL MATCH RESULTS</span></header><div class="ng-result-card-title"><p>FREE FIRE · TOURNAMENT RESULTS</p><h2>MATCH '+Number(matchNo)+'</h2><b>'+esc(mapName)+'</b></div><table><thead><tr><th>RANK</th><th>TEAM</th><th>PLACE</th><th>KILLS</th><th>POINTS</th></tr></thead><tbody>'+htmlRows+'</tbody></table><footer><span>YOUR BATTLE. YOUR LEGACY.</span><span>NEXT GEN · OFFICIAL</span></footer></article></div>';
+  document.body.appendChild(modal);
+  modal.querySelector("[data-close]").onclick=()=>modal.remove();
+  modal.querySelector("[data-print]").onclick=()=>{document.body.classList.add("ng-print-result-card");window.print();setTimeout(()=>document.body.classList.remove("ng-print-result-card"),500);};
+};
 
 /* ROOMS & ROSTERS DIRECTOR — powered by existing tournament/team/schedule/result tables */
 window.loadTournamentRoomDirector = async () => {
