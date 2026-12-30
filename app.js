@@ -80,11 +80,17 @@ function placeholder() {
 async function uploadImage(file, path) {
   if (!file || !file.size) return null;
 
-  const ext = (file.name.split(".").pop() || "jpg")
-    .replace(/[^a-z0-9]/gi, "")
-    .toLowerCase();
+  const allowedTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
+  const maxBytes = 5 * 1024 * 1024;
+  if (!allowedTypes.has(file.type)) {
+    throw new Error("Only JPG, PNG, and WebP images are accepted.");
+  }
+  if (file.size > maxBytes) {
+    throw new Error("Each uploaded image must be 5 MB or smaller.");
+  }
 
-  const name = `${path}/${crypto.randomUUID()}.${ext}`;
+  const ext = file.type === "image/jpeg" ? "jpg" : file.type.split("/")[1];
+  const name = path + "/" + crypto.randomUUID() + "." + ext;
 
   const { error } = await db.storage
     .from("tournament-media")
@@ -1086,6 +1092,15 @@ $("#registrationForm").addEventListener("submit", async e => {
     if (selectedIGLs.length > 1) throw new Error("Only one player in the squad can be IGL.");
     for (let i = 1; i <= 5; i++) {
       if (String(fd.get("role" + i) || "") === "IGL" && !String(fd.get("secondaryRole" + i) || "")) throw new Error("Please select a secondary role for the IGL.");
+    }
+
+    const rosterNames = Array.from({ length: 4 }, (_, i) => String(fd.get("player" + (i + 1)) || "").trim().toLocaleLowerCase()).filter(Boolean);
+    if (new Set(rosterNames).size !== rosterNames.length) {
+      throw new Error("Each main player must have a different in-game name.");
+    }
+    const rosterUids = Array.from({ length: 5 }, (_, i) => String(fd.get("uid" + (i + 1)) || "").trim()).filter(Boolean);
+    if (new Set(rosterUids.map(uid => uid.toLocaleLowerCase())).size !== rosterUids.length) {
+      throw new Error("The same player UID cannot be entered more than once.");
     }
 
     const players = [];
