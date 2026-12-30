@@ -3848,8 +3848,8 @@ window.loadTournamentPosterStudio = async () => {
     const [tournamentRes, teamRes, resultRes, scheduleRes] = await Promise.all([
       db.from("tournaments").select("*").eq("id", selectedTournamentId).single(),
       db.from("teams").select("id,team_name,logo_url,players,status").eq("tournament_id", selectedTournamentId).eq("status","approved"),
-      db.from("match_results").select("match_no,map_name,team_id,placement,team_kills,placement_points,player_kills,is_published").eq("tournament_id", selectedTournamentId).eq("is_published",true),
-      db.from("tournament_match_schedule").select("match_no,map_name,scheduled_at,status").eq("tournament_id", selectedTournamentId).neq("status","cancelled").order("scheduled_at")
+      db.from("match_results").select("match_no,map_name,stage_name,team_id,placement,team_kills,placement_points,player_kills,is_published").eq("tournament_id", selectedTournamentId).eq("is_published",true),
+      db.from("tournament_match_schedule").select("match_no,map_name,stage_name,scheduled_at,status").eq("tournament_id", selectedTournamentId).neq("status","cancelled").order("scheduled_at")
     ]);
     const error = tournamentRes.error || teamRes.error || resultRes.error || scheduleRes.error;
     if (error) throw error;
@@ -3857,9 +3857,9 @@ window.loadTournamentPosterStudio = async () => {
     const teams = teamRes.data || [];
     const results = resultRes.data || [];
     const schedules = scheduleRes.data || [];
-    const matchGroups = [...new Map(results.map(row => [String(row.match_no)+"::"+row.map_name,{matchNo:Number(row.match_no),mapName:row.map_name}])).values()].sort((a,b)=>a.matchNo-b.matchNo || a.mapName.localeCompare(b.mapName));
-    const teamStats = teams.map(team => ({team,...aggregate(results.filter(row=>row.team_id===team.id),Number(tournament.kill_point_value??1))})).sort((a,b)=>b.points-a.points || b.kills-a.kills);
-    const booyahStats = [...teamStats].sort((a,b)=>b.booyah-a.booyah || b.points-a.points);
+    const matchGroups = [...new Map(results.map(row => [String(row.stage_name||"Main Stage")+"::"+String(row.match_no)+"::"+row.map_name,{stageName:row.stage_name||"Main Stage",matchNo:Number(row.match_no),mapName:row.map_name}])).values()].sort((a,b)=>a.stageName.localeCompare(b.stageName)||a.matchNo-b.matchNo || a.mapName.localeCompare(b.mapName));
+    const teamStats = teams.map(team => ({team,...aggregate(results.filter(row=>row.team_id===team.id),Number(tournament.kill_point_value??1))})).sort((a,b)=>b.booyah-a.booyah || b.kills-a.kills || b.placementPoints-a.placementPoints || b.points-a.points);
+    const booyahStats = [...teamStats].sort((a,b)=>b.booyah-a.booyah || b.kills-a.kills || b.placementPoints-a.placementPoints || b.points-a.points);
     const playerStats = [];
     results.forEach(result => (Array.isArray(result.player_kills)?result.player_kills:[]).forEach(p=>{
       const identity={uid:p.player_uid||p.uid||"",name:p.player_name||p.name||""};
@@ -3869,7 +3869,7 @@ window.loadTournamentPosterStudio = async () => {
       item.kills+=Number(p.kills||0);item.matches++;
     }));
     playerStats.sort((a,b)=>b.kills-a.kills || a.name.localeCompare(b.name));
-    const matchOptions = matchGroups.map(g=>'<option value="'+esc(g.matchNo+'::'+g.mapName)+'">Match '+g.matchNo+' · '+esc(g.mapName)+'</option>').join("");
+    const matchOptions = matchGroups.map(g=>'<option value="'+esc(g.stageName+'::'+g.matchNo+'::'+g.mapName)+'">'+esc(g.stageName)+' · Match '+g.matchNo+' · '+esc(g.mapName)+'</option>').join("");
     host.innerHTML =
       '<div class="ng-poster-controls"><label>Poster format<select id="ngPosterType"><option value="event">Tournament announcement</option><option value="match">Match results</option><option value="standings">Overall point table</option><option value="booyah">Booyah leaderboard</option><option value="mvp">MVP leaderboard</option><option value="teams">Approved teams</option></select></label><label id="ngPosterMatchWrap" class="hidden">Select published match<select id="ngPosterMatch">'+matchOptions+'</select></label><div class="ng-poster-actions"><button class="btn btn-outline" id="ngPosterRefresh" type="button">Refresh preview</button><button class="btn" id="ngPosterDownload" type="button">Download PNG</button></div></div><p id="ngPosterMsg" class="form-msg" aria-live="polite"></p><div class="ng-poster-preview-shell"><div id="ngPosterPreview" class="ng-poster-preview"></div></div>';
     const typeSelect=$("#ngPosterType"), matchWrap=$("#ngPosterMatchWrap"), matchSelect=$("#ngPosterMatch"), preview=$("#ngPosterPreview");
@@ -3879,7 +3879,7 @@ window.loadTournamentPosterStudio = async () => {
     const booyahRows=booyahStats.filter(s=>s.booyah>0).slice(0,10).map((s,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(s.team.team_name)+'</td><td><b>'+s.booyah+'</b></td><td>'+s.kills+'</td></tr>').join("");
     const mvpRows=playerStats.slice(0,10).map((p,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(p.name)+'</td><td>'+esc(p.teamName)+'</td><td>'+p.kills+'</td></tr>').join("");
     const teamCards=teams.slice(0,12).map((team,i)=>'<div class="ng-poster-team-card"><span>'+(i+1).toString().padStart(2,"0")+'</span><b>'+esc(team.team_name)+'</b><small>'+(Array.isArray(team.players)?team.players.length:0)+' roster slots</small></div>').join("");
-    const scheduleText=schedules.slice(0,4).map(x=>'MATCH '+Number(x.match_no)+' · '+esc(x.map_name)+' · '+esc(formatScheduleDate(x.scheduled_at))).join('<br>');
+    const scheduleText=schedules.slice(0,4).map(x=>esc(x.stage_name||"Main Stage")+' · MATCH '+Number(x.match_no)+' · '+esc(x.map_name)+' · '+esc(formatScheduleDate(x.scheduled_at))).join('<br>');
     const render = () => {
       const type=typeSelect.value;
       matchWrap.classList.toggle("hidden",type!=="match");
@@ -3890,10 +3890,10 @@ window.loadTournamentPosterStudio = async () => {
         body='<div class="ng-poster-event-grid"><div><small>GAME MODE</small><b>'+esc(tournament.game_mode||"Squad")+'</b></div><div><small>TEAM SLOTS</small><b>'+Number(tournament.total_slots||0)+'</b></div><div><small>ENTRY FEE</small><b>'+(Number(tournament.entry_fee||0)>0?'৳'+esc(tournament.entry_fee):'FREE')+'</b></div><div><small>PRIZE POOL</small><b>'+(tournament.prize_pool?'৳'+esc(tournament.prize_pool):'TO BE ANNOUNCED')+'</b></div></div><div class="ng-poster-callout">REGISTRATION OPEN · JOIN THE BATTLE</div>'+(scheduleText?'<div class="ng-poster-schedule"><small>UPCOMING MATCHES</small><p>'+scheduleText+'</p></div>':'');
       } else if(type==="match"){
         const selected=matchSelect.value.split("::");
-        const rows=results.filter(r=>Number(r.match_no)===Number(selected[0])&&r.map_name===selected[1]).sort((a,b)=>Number(a.placement)-Number(b.placement)||Number(b.team_kills)-Number(a.team_kills));
-        heading='MATCH '+esc(selected[0]||'—');
-        subheading=esc(selected[1]||'MATCH RESULTS')+' · OFFICIAL RESULTS';
-        body=tableMarkup(["RANK","TEAM","PLACE","KILLS","POINTS"],rows.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(teams.find(t=>t.id===r.team_id)?.team_name||"Team")+'</td><td>'+Number(r.placement)+'</td><td>'+Number(r.team_kills)+'</td><td><b>'+(Number(r.placement_points||0)+Number(r.team_kills||0))+'</b></td></tr>').join("")||'<tr><td colspan="5">No published results for this match.</td></tr>');
+        const rows=results.filter(r=>(r.stage_name||"Main Stage")===selected[0]&&Number(r.match_no)===Number(selected[1])&&r.map_name===selected[2]).sort((a,b)=>Number(a.placement)-Number(b.placement)||Number(b.team_kills)-Number(a.team_kills));
+        heading='MATCH '+esc(selected[1]||'—');
+        subheading=esc(selected[0]||'Main Stage')+' · '+esc(selected[2]||'MATCH RESULTS')+' · OFFICIAL RESULTS';
+        body=tableMarkup(["RANK","TEAM","PLACE","KILLS","POINTS"],rows.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(teams.find(t=>t.id===r.team_id)?.team_name||"Team")+'</td><td>'+Number(r.placement)+'</td><td>'+Number(r.team_kills)+'</td><td><b>'+(Number(r.placement_points||0)+Number(r.team_kills||0)*Number(tournament.kill_point_value??1))+'</b></td></tr>').join("")||'<tr><td colspan="5">No published results for this match.</td></tr>');
       } else if(type==="standings"){
         heading="OVERALL POINT TABLE";subheading=esc(tournament.tournament_name||"NEXT GEN TOURNAMENT");
         body=tableMarkup(["RANK","TEAM","BOOYAH","KILLS","POINTS"],teamTableRows||'<tr><td colspan="5">No standings available yet.</td></tr>');
