@@ -3390,6 +3390,73 @@ $("#matchForm").addEventListener("submit", async e => {
 });
 
 
+/* BULK MATCH RESULT ENTRY */
+window.openBulkResultEntry = () => {
+  if (!ready() || !selectedTournamentId) return;
+  const teams = adminTeamsCache.filter(t => t.status === "approved");
+  if (!teams.length) { alert("No approved teams are available for this tournament."); return; }
+  const modal = document.createElement("div");
+  modal.className = "modal";
+  modal.id = "bulkResultModal";
+  const teamRows = teams.map((team, index) => {
+    const players = Array.isArray(team.players) ? team.players : [];
+    const playerFields = players.map((p, pi) => '<label class="ng-bulk-player">' + esc(p.name || ("Player " + (pi + 1))) + '<input type="number" min="0" step="1" value="0" data-player-index="' + pi + '" data-player-name="' + esc(p.name || ("Player " + (pi + 1))) + '" data-player-uid="' + esc(p.uid || p.player_uid || "") + '"></label>').join("");
+    return '<tr data-team-id="' + esc(team.id) + '"><td><b>' + esc(team.team_name) + '</b><div class="ng-bulk-player-grid">' + (playerFields || '<small>No player roster saved</small>') + '</div></td><td><input class="ng-bulk-placement" type="number" min="1" max="20" step="1" required placeholder="1"></td><td><input class="ng-bulk-kills" type="number" min="0" step="1" value="0" required></td><td><input class="ng-bulk-points" type="number" min="0" step="1" value="0" required></td></tr>';
+  }).join("");
+  modal.innerHTML = '<div class="modal-card ng-bulk-modal"><button class="modal-close" type="button">&times;</button><h2>Bulk Match Result Entry</h2><p class="muted">Enter one row per approved squad. Player kills must add up to each team kill total. Results are saved as drafts for review before publishing.</p><form id="ngBulkResultForm" class="form-grid"><label>Match number<input name="matchNo" type="number" min="1" step="1" required></label><label>Map<select name="map" required><option>Bermuda</option><option>Purgatory</option><option>Kalahari</option><option>Alpine</option><option>NexTerra</option><option>Solara</option></select></label><label class="full">Fixture (optional)<select name="fixtureId"><option value="">Manual entry</option>' + scheduleCache.filter(x=>x.status==="published").map(x=>'<option value="' + esc(x.id) + '" data-match="' + Number(x.match_no) + '" data-map="' + esc(x.map_name) + '">Match ' + Number(x.match_no) + ' · ' + esc(x.map_name) + '</option>').join("") + '</select></label><div class="full ng-bulk-table-wrap"><table class="ng-bulk-table"><thead><tr><th>Team / Player kills</th><th>Place</th><th>Team kills</th><th>Place pts</th></tr></thead><tbody>' + teamRows + '</tbody></table></div><p class="full form-msg" id="ngBulkResultMsg"></p><div class="full hero-actions"><button class="btn" type="submit">Save all results as drafts</button><button class="btn btn-outline ng-bulk-cancel" type="button">Cancel</button></div></form></div>';
+  document.body.appendChild(modal);
+  const close=()=>modal.remove();
+  modal.querySelector(".modal-close").onclick=close;
+  modal.querySelector(".ng-bulk-cancel").onclick=close;
+  modal.addEventListener("click",e=>{if(e.target===modal)close();});
+  const fixtureSelect=modal.querySelector('[name="fixtureId"]');
+  fixtureSelect.addEventListener("change",()=>{
+    const opt=fixtureSelect.selectedOptions[0];
+    if(opt?.dataset.match){modal.querySelector('[name="matchNo"]').value=opt.dataset.match;modal.querySelector('[name="map"]').value=opt.dataset.map;}
+  });
+  modal.querySelector("#ngBulkResultForm").addEventListener("submit",async e=>{
+    e.preventDefault();
+    const button=modal.querySelector('button[type="submit"]');
+    const status=modal.querySelector("#ngBulkResultMsg");
+    button.disabled=true;
+    try {
+      const fd=new FormData(e.currentTarget);
+      const matchNo=Number(fd.get("matchNo")), mapName=String(fd.get("map")||"");
+      if(!Number.isInteger(matchNo)||matchNo<1)throw new Error("Enter a valid match number.");
+      const fixtureId=String(fd.get("fixtureId")||"");
+      if(fixtureId){const fixture=scheduleCache.find(x=>x.id===fixtureId&&x.status==="published");if(!fixture||fixture.match_no!==matchNo||fixture.map_name!==mapName)throw new Error("Fixture, match number and map do not match.");}
+      const rows=[...modal.querySelectorAll("tbody tr")];
+      const payloads=rows.map(row=>{
+        const team=teams.find(t=>t.id===row.dataset.teamId);
+        const placement=Number(row.querySelector(".ng-bulk-placement").value);
+        const teamKills=Number(row.querySelector(".ng-bulk-kills").value);
+        const placementPoints=Number(row.querySelector(".ng-bulk-points").value);
+        const player_kills=[...row.querySelectorAll(".ng-bulk-player input")].map(input=>({player_name:input.dataset.playerName,player_uid:input.dataset.playerUid,kills:Number(input.value||0)}));
+        if(!Number.isInteger(placement)||placement<1||placement>20)throw new Error("Enter a valid placement for "+team.team_name+".");
+        if(!Number.isInteger(teamKills)||teamKills<0||!Number.isInteger(placementPoints)||placementPoints<0)throw new Error("Kills and placement points must be non-negative whole numbers.");
+        if(player_kills.some(p=>!Number.isInteger(p.kills)||p.kills<0))throw new Error("Player kills must be non-negative whole numbers.");
+        const sum=player_kills.reduce((n,p)=>n+p.kills,0);
+        if(player_kills.length&&sum!==teamKills)throw new Error(team.team_name+": player kills total ("+sum+") must equal team kills ("+teamKills+").");
+        return {tournament_id:selectedTournamentId,match_no:matchNo,map_name:mapName,fixture_id:fixtureId||null,team_id:team.id,placement,team_kills:teamKills,placement_points:placementPoints,player_kills,is_published:false};
+      });
+      const placements=payloads.map(p=>p.placement);
+      if(new Set(placements).size!==placements.length)throw new Error("Each team must have a unique placement.");
+      const existing=await db.from("match_results").select("team_id,placement").eq("tournament_id",selectedTournamentId).eq("match_no",matchNo).eq("map_name",mapName);
+      if(existing.error)throw existing.error;
+      if((existing.data||[]).length)throw new Error("Results already exist for this match and map. Use the existing result editor instead of bulk creating duplicates.");
+      const {error}=await db.from("match_results").insert(payloads);
+      if(error)throw error;
+      if(fixtureId){const {error:fixtureError}=await db.from("tournament_match_schedule").update({status:"completed"}).eq("id",fixtureId);if(fixtureError)console.error("Results saved but fixture status update failed:",fixtureError.message);}
+      msg(status,"Saved "+payloads.length+" team results as drafts. Review and publish them from Publish Control.");
+      await loadAdmin();
+      await loadPublic();
+      setTimeout(close,900);
+    } catch(error) {
+      msg(status,error.message||"Could not save bulk results.",true);
+    } finally {button.disabled=false;}
+  });
+};
+
 /* SETTINGS */
 
 $("#settingsForm").addEventListener("submit", async e => {
