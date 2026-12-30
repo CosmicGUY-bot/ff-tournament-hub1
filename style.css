@@ -1593,3 +1593,9 @@ footer>span:first-child{color:#8ed0ff}
 @media(prefers-reduced-motion:no-preference){
  .btn,.tournament-card,.profile-card,.player-profile-card,.team-profile-card{transition:transform .18s ease,border-color .18s ease,background .18s ease,box-shadow .18s ease}
 }
+
+/* Public multi-stage leaderboard controls */
+.stage-filter-label{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px;font-weight:700;flex-wrap:wrap}
+.stage-filter-label select{min-width:180px;background:#101d30;color:#eef7ff;border:1px solid #31577f;border-radius:8px;padding:10px 12px;font:inherit}
+.ng-standings-section>.section-head{align-items:center;margin-bottom:18px}
+@media(max-width:600px){.stage-filter-label{width:100%;justify-content:space-between}.stage-filter-label select{flex:1;min-width:0}.ng-standings-section>.section-head{align-items:flex-start;flex-direction:column}}
