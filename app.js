@@ -278,7 +278,7 @@ function renderTournamentCards() {
           <span class="tournament-status">ACTIVE</span>
           <span class="tournament-type-tag ${t.is_live === true ? "is-live-type" : ""}">${t.is_live === true ? "LIVE MATCH" : "REGULAR MATCH"}</span>
           <b>${esc(t.tournament_name || "Untitled Tournament")}</b>
-          <small>${esc(t.game_mode || "Squad")} • ${esc(t.map_name || "Map not set")} • ${esc(t.total_slots || "—")} slots</small>
+          <small>${esc(t.game_mode || "Squad")} • ${esc(t.map_name || "Map not set")} • ${esc(t.total_slots || "—")} slots • ${esc(({daily_scrims:"DAILY SCRIMS",champion_rush:"CHAMPION RUSH",qualifiers:"QUALIFIERS",multi_stage:"MULTI-STAGE"}[t.format_type||"daily_scrims"]))}${t.format_type==="champion_rush"&&Number(t.target_points)>0?" · TARGET "+Number(t.target_points)+" PTS":""}</small>
           <span class="tournament-prize-details"><span><small>ENTRY FEE</small><b>${Number(t.entry_fee || 0) > 0 ? "৳" + esc(t.entry_fee) : "FREE"}</b></span><span><small>PRIZE POOL</small><b>${t.prize_pool ? "৳" + esc(t.prize_pool) : "Not announced"}</b></span></span>
           <span class="tournament-inline-schedule"><small>MATCH SCHEDULE · BANGLADESH TIME</small>${(publicSchedulesByTournament[t.id] || []).length ? (publicSchedulesByTournament[t.id] || []).map(x => '<span class="tournament-inline-match"><b>Match ' + Number(x.match_no) + ' · ' + esc(x.map_name) + '</b><span>' + esc(formatScheduleDate(x.scheduled_at)) + '</span>' + (x.notes ? '<small>' + esc(x.notes) + '</small>' : '') + '</span>').join('') : '<span class="tournament-no-schedule">No schedule added yet</span>'}</span>
           <span class="tournament-open">${t.id === selectedPublicTournamentId ? "Selected tournament" : "Select tournament →"}</span>
