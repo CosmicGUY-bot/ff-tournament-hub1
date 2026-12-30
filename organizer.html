@@ -421,6 +421,8 @@
         <button data-tab="organizerProfileTab">Organizer Profile & League Setup</button>
         <button data-tab="teamsTab" class="active">Teams & payments</button>
         <button data-tab="roomDirectorTab">Rooms & Rosters</button>
+        <button data-tab="statsTab">Stats & Booyah</button>
+        <button data-tab="posterTab">Free Poster Studio</button>
         <button data-tab="rejectedTab">Rejected Teams</button>
         <button data-tab="eventManagerTab" class="event-manager-tab-btn">Event Manager · Tournament / Live</button>
         <button data-tab="matchTab">Add match result</button>
@@ -441,6 +443,16 @@
 
       <div id="roomDirectorTab" class="admin-tab hidden">
         <div id="roomDirectorContent"><p class="muted">Select a tournament to open its room and roster director.</p></div>
+      </div>
+
+      <div id="statsTab" class="admin-tab hidden">
+        <div class="ng-insights-head"><div><p class="eyebrow">COMPETITION PERFORMANCE</p><h3>Tournament Stats & Booyah Board</h3><p class="muted">Live calculations from this tournament’s saved match results.</p></div><button class="btn btn-outline" type="button" onclick="loadTournamentInsights()">Refresh stats</button></div>
+        <div id="ngTournamentInsights" class="ng-insights-content"><p class="muted">Open this tab to load tournament insights.</p></div>
+      </div>
+
+      <div id="posterTab" class="admin-tab hidden">
+        <div class="ng-poster-studio-head"><div><p class="eyebrow">NEXT GEN CREATIVE DESK</p><h3>Free Poster Studio</h3><p class="muted">Create share-ready tournament, match, standings, Booyah and MVP posters using saved tournament data.</p></div></div>
+        <div id="ngPosterStudioContent"><p class="muted">Open this tab to load poster templates.</p></div>
       </div>
 
       <div id="rejectedTab" class="admin-tab hidden">
