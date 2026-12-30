@@ -1412,3 +1412,73 @@ body.ng-print-result-card>#ngMatchResultCardModal{display:flex!important;positio
 body.ng-print-result-card .ng-result-card-toolbar{display:none!important}
 body.ng-print-result-card .ng-result-card{width:100%;box-shadow:none;border-radius:0;print-color-adjust:exact;-webkit-print-color-adjust:exact}
 @media print{body.ng-print-result-card{background:#fff!important}body.ng-print-result-card .ng-result-card-modal{display:flex!important}}
+
+
+/* COMPLETE NEXT GEN PUBLIC EXPERIENCE — BLUE / WHITE IDENTITY */
+:root{--bg:#050b16;--panel:#0c192b;--panel2:#11243c;--line:#203c5c;--text:#f5f9ff;--muted:#9aafc9;--accent:#16cfff;--accent2:#1688ef;color-scheme:dark}
+body{background:radial-gradient(ellipse at 12% 0%,rgba(0,177,255,.09),transparent 36rem),radial-gradient(ellipse at 95% 18%,rgba(20,105,220,.10),transparent 35rem),#050b16}
+.topbar{padding-inline:clamp(18px,5vw,76px);min-height:78px;background:rgba(4,10,20,.94);border-bottom:1px solid #183553}
+.brand{font-size:13px;letter-spacing:1.4px}.brand-logo{width:42px;height:42px;object-fit:contain}
+nav{gap:clamp(12px,1.8vw,25px)}nav a{font-size:11px;letter-spacing:.04em}
+.hero{min-height:510px;padding:clamp(54px,7vw,96px) clamp(22px,8vw,120px);background:radial-gradient(ellipse at 78% 42%,rgba(0,181,255,.2),transparent 38%),linear-gradient(115deg,#06101f,#07162a 55%,#06101c);border-bottom:1px solid #153a5e}
+.hero:after{opacity:.11;background-size:38px 38px}
+.hero h1 span{background:linear-gradient(90deg,#19d8ff,#5eabff 75%,#dff7ff);background-clip:text;-webkit-background-clip:text}
+.hero-panel{border-color:#1b527e;background:linear-gradient(145deg,rgba(12,35,59,.96),rgba(6,18,33,.97));box-shadow:0 28px 80px #0008}
+.panel-line{background:linear-gradient(90deg,#12d4ff,#147ee9);box-shadow:0 0 22px #12cfff66}
+.panel-tags span{border-color:#285176}
+.btn{background:linear-gradient(110deg,#19d6fa,#1689ed);color:#03111e;box-shadow:0 8px 24px #009de522}
+.btn:hover{background:linear-gradient(110deg,#80eaff,#78baff)}
+.btn-outline{background:#0b1c30;color:#eaf6ff;border-color:#315574;box-shadow:none}
+.btn-outline:hover{background:#0d2b46;border-color:#17cfff;color:#5ce2ff}
+.eyebrow{color:#39d9ff}
+.ng-overview-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:center;padding:19px clamp(22px,8vw,120px);border-bottom:1px solid #163451;background:#081426}
+.ng-overview-item{display:flex;align-items:center;gap:11px;min-width:0}
+.ng-overview-icon{display:grid;place-items:center;width:35px;height:35px;flex:0 0 35px;border:1px solid #1d6b9a;border-radius:8px;background:#0b2c48;color:#4edfff;font-size:11px;font-weight:900}
+.ng-overview-item b,.ng-overview-item small,.ng-overview-brand small{display:block}
+.ng-overview-item b{font-size:10px;letter-spacing:.14em}
+.ng-overview-item small{margin-top:4px;color:#91a9c3;font-size:10px}
+.ng-overview-brand{display:flex;align-items:center;justify-content:flex-end;gap:10px;font-size:11px;font-weight:900;letter-spacing:.12em}
+.ng-overview-brand img{width:42px;height:42px;object-fit:contain}
+.ng-overview-brand small{margin-top:4px;color:#829bb7;font-size:8px;letter-spacing:.13em}
+.section{max-width:1500px;padding-inline:clamp(20px,6vw,88px)}
+.ng-section-featured{padding-top:62px}
+.tournament-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:16px}
+.active-tournament-item{min-width:0;display:flex;flex-direction:column;gap:0;border:1px solid #1c3b5c;border-radius:14px;overflow:hidden;background:linear-gradient(150deg,#0d2138,#081426);transition:border-color .2s,transform .2s,box-shadow .2s}
+.active-tournament-item:hover{transform:translateY(-3px);border-color:#17bfe9;box-shadow:0 16px 42px #00182c99}
+.active-tournament-item .tournament-card{height:100%;border:0;border-radius:0;background:transparent;box-shadow:none}
+.tournament-card:hover,.tournament-card.selected{background:linear-gradient(145deg,#102b48,#0a1b30)}
+.tournament-card b{font-size:28px}
+.ng-tournament-details-btn{display:flex;justify-content:space-between;align-items:center;width:100%;padding:13px 20px;border:0;border-top:1px solid #1a3b5c;background:#09182a;color:#54dcff;font-size:9px;font-weight:900;letter-spacing:.13em;cursor:pointer}
+.ng-tournament-details-btn:hover{background:#0d2945;color:#fff}
+.ng-tournament-details-btn span{font-size:16px}
+.card{background:linear-gradient(145deg,#0d1c30,#091526);border-color:#1b3858}
+.section h2{letter-spacing:-.5px}
+.ng-registration-section .form-grid{border-radius:16px}
+.ng-registration-section .player-input,.ng-registration-section .payment-box{background:#09172a;border-color:#1c3b5c}
+.ng-standings-section .ng-point-poster-head{border-color:#1b5680}
+table{min-width:650px}th{background:#0a2037;color:#9fc3e3}td{border-color:#1a3552}tbody tr:hover{background:#102744}
+footer{background:#050c17;border-color:#17324e;color:#dcecff}
+.ng-public-detail-overlay{position:fixed;inset:0;z-index:10050;display:grid;place-items:center;padding:18px;background:#020711eF;backdrop-filter:blur(12px);overflow:auto}
+.ng-public-detail{position:relative;width:min(100%,900px);max-height:94vh;overflow:auto;border:1px solid #21618d;border-radius:18px;background:#071426;box-shadow:0 35px 100px #000;color:#f5faff}
+.ng-public-detail-close{position:absolute;right:17px;top:14px;z-index:2;width:38px;height:38px;border:1px solid #3a6687;border-radius:50%;background:#061326;color:white;font-size:25px;cursor:pointer}
+.ng-public-detail-cover{min-height:150px;display:flex;align-items:center;gap:18px;padding:30px;background:radial-gradient(ellipse at 70% 30%,#087ebc55,transparent 45%),linear-gradient(110deg,#0b2b4b,#071426);border-bottom:1px solid #1a4b70}
+.ng-public-detail-cover img{width:76px;height:76px;object-fit:contain}
+.ng-public-detail-kicker{font-size:13px;font-weight:900;letter-spacing:.17em}
+.ng-public-detail-status{margin-left:auto;padding:7px 11px;border:1px solid #2675a1;border-radius:30px;color:#50dfff;font-size:9px;font-weight:900;letter-spacing:.1em}
+.ng-public-detail-body{padding:clamp(20px,4vw,38px)}
+.ng-public-detail-body h2{margin:0 0 20px;font:900 clamp(30px,5vw,46px)/1.05 'Barlow Condensed';overflow-wrap:anywhere}
+.ng-detail-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:20px 0 26px}
+.ng-detail-stats>div{padding:13px;border:1px solid #1c3c5d;border-radius:9px;background:#0b1d32}
+.ng-detail-stats small,.ng-detail-stats b{display:block}
+.ng-detail-stats small{font-size:9px;color:#91abc6;letter-spacing:.1em}
+.ng-detail-stats b{margin-top:7px;font-size:17px;color:#eaf8ff;overflow-wrap:anywhere}
+.ng-detail-columns{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.ng-detail-columns>section{padding:16px;border:1px solid #1b3a59;border-radius:10px;background:#091a2d}
+.ng-detail-columns h3{margin:0 0 12px;font:800 20px 'Barlow Condensed'}
+.ng-detail-fixture{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;padding:10px 0;border-bottom:1px solid #183450;font-size:11px}
+.ng-detail-fixture b{grid-row:span 2;color:#42dfff}
+.ng-detail-fixture small{color:#91abc6}
+.ng-detail-payment{padding:10px;border-radius:7px;background:#0d2943;color:#c8e9ff;font-size:11px}
+.ng-public-detail-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
+@media(max-width:760px){.ng-overview-strip{grid-template-columns:repeat(2,minmax(0,1fr));padding:16px 20px}.ng-overview-brand{justify-content:flex-start}.ng-detail-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.ng-detail-columns{grid-template-columns:1fr}.ng-public-detail-cover{gap:12px;padding:22px 16px}.ng-public-detail-cover img{width:55px;height:55px}.ng-public-detail-kicker{font-size:10px}.ng-public-detail-status{font-size:8px}.ng-public-detail-body{padding:20px 16px}}
+@media(max-width:480px){.ng-overview-strip{gap:15px 8px}.ng-overview-item small{font-size:9px}.ng-overview-brand{font-size:9px}.topbar nav{justify-content:flex-start;overflow-x:auto;flex-wrap:nowrap;width:100%;padding:8px 0 2px}.topbar nav a{white-space:nowrap}.topbar{padding:12px 16px}.hero{min-height:unset;padding:55px 22px}.hero h1{font-size:clamp(48px,15vw,76px)}}
