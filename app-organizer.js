@@ -298,7 +298,7 @@ window.openPublicTournamentDetails = id => {
   const modal=document.createElement("div");
   modal.id="ngPublicTournamentDetails";
   modal.className="ng-public-detail-overlay";
-  const scheduleHtml=schedules.length?schedules.map(s=>'<div class="ng-detail-fixture"><b>MATCH '+Number(s.match_no)+'</b><span>'+esc(s.map_name)+'</span><small>'+esc(formatScheduleDate(s.scheduled_at))+'</small></div>').join(""):'<p class="muted">Schedule will be announced by the organizer.</p>';
+  const scheduleHtml=schedules.length?schedules.map(s=>'<div class="ng-detail-fixture"><b>'+esc(s.stage_name||"Main Stage")+' · MATCH '+Number(s.match_no)+'</b><span>'+esc(s.map_name)+'</span><small>'+esc(formatScheduleDate(s.scheduled_at))+'</small></div>').join(""):'<p class="muted">Schedule will be announced by the organizer.</p>';
   modal.innerHTML='<section class="ng-public-detail" role="dialog" aria-modal="true" aria-labelledby="ngPublicDetailTitle"><button class="ng-public-detail-close" type="button" aria-label="Close">×</button><div class="ng-public-detail-cover"><img src="ng-logo.webp" alt="NEXT GEN"><span class="ng-public-detail-kicker">NEXT GEN OFFICIAL EVENT</span><span class="ng-public-detail-status">'+(t.is_live?'● LIVE NOW':'REGISTRATION / EVENT')+'</span></div><div class="ng-public-detail-body"><p class="eyebrow">TOURNAMENT OVERVIEW</p><h2 id="ngPublicDetailTitle">'+esc(t.tournament_name||"NEXT GEN Tournament")+'</h2><div class="ng-detail-stats"><div><small>GAME MODE</small><b>'+esc(t.game_mode||"Squad")+'</b></div><div><small>ENTRY FEE</small><b>'+(Number(t.entry_fee||0)?"৳"+esc(t.entry_fee):"FREE")+'</b></div><div><small>PRIZE POOL</small><b>'+(t.prize_pool ? "৳"+esc(t.prize_pool) : "TBA")+'</b></div><div><small>TEAM SLOTS</small><b>'+Number(t.total_slots||0)+'</b></div></div><div class="ng-detail-columns"><section><h3>Maps & schedule</h3><p class="muted">'+esc(t.map_name||"To be announced")+'</p><div class="ng-detail-fixtures">'+scheduleHtml+'</div></section><section><h3>Registration & payment</h3><p class="muted">'+esc(t.payment_instructions||"Follow the registration form instructions.")+'</p><p class="ng-detail-payment">Payment number: <b>'+esc(t.bkash_number||"To be announced")+'</b></p><p class="muted small">Payment verification is handled by the NEXT GEN admin team.</p></section></div><div class="ng-public-detail-actions"><button class="btn" type="button" data-register>REGISTER YOUR TEAM</button><button class="btn btn-outline" type="button" data-standings>VIEW STANDINGS</button></div></div></section>';
   document.body.appendChild(modal);
   const close=()=>modal.remove();
@@ -2242,6 +2242,7 @@ window.openResultForFixture = fixtureId => {
     select.appendChild(option);
   }
   select.value = fixture.id;
+  if($("#resultStageSelect"))$("#resultStageSelect").value=fixture.stage_name||"Main Stage";
   $("#resultMatchNo").value = fixture.match_no;
   $("#resultMapSelect").value = fixture.map_name;
   document.querySelector('[data-tab="matchTab"]')?.click();
