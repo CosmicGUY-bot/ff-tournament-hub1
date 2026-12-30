@@ -1436,7 +1436,8 @@ function openTournamentEditor(tournament = null) {
       }
       const parts = row.date_time.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/);
       if (!parts) { msg(msgBox, row.map_name + ": valid Date & Time দাও।", true); return; }
-      const stamp = new Date(Date.UTC(+parts[1], +parts[2]-1, +parts[3], +parts[4]-6, +parts[5])).toISOString();
+      const stamp = new Date(row.date_time).toISOString();
+      if (!Number.isFinite(Date.parse(stamp))) { msg(msgBox, row.map_name + ": valid Date & Time দাও।", true); return; }
       scheduleRows.push({ map_name: row.map_name, match_no: row.match_no, scheduled_at: stamp, notes: row.notes, status: "published" });
     }
     const payload = {
@@ -1477,7 +1478,7 @@ function openTournamentEditor(tournament = null) {
       }
       if (addSchedule) {
         const rowsToInsert = scheduleRows.map(row => ({ ...row, tournament_id: editing ? tournament.id : selectedTournamentId }));
-        const scheduleResult = await db.from("tournament_match_schedule").insert(rowsToInsert);
+        const scheduleResult = await db.from("tournament_match_schedule").upsert(rowsToInsert, { onConflict: "tournament_id,match_no" });
         if (scheduleResult.error) {
           console.error("Tournament saved, optional schedule failed:", scheduleResult.error.message);
           close();
