@@ -685,7 +685,7 @@ function renderAll() {
   const stats = teamsCache.map(t => ({
     team: t,
     ...aggregate(stageResults.filter(r => r.team_id === t.id),Number(activeTournament?.kill_point_value??1))
-  })).sort((a, b) => b.points - a.points || b.kills - a.kills);
+  })).sort((a, b) => b.booyah - a.booyah || b.kills - a.kills || b.placementPoints - a.placementPoints || b.points - a.points);
 
   $("#standingsBody").innerHTML = stats.length
     ? stats.map((s, i) => `
@@ -915,7 +915,7 @@ async function createLeaderboardPdf(kind, mobilePdfWindow = null) {
     : teamsCache.map(team => ({
         team,
         ...aggregate(resultsCache.filter(result => result.team_id === team.id))
-      })).sort((a, b) => b.points - a.points || b.kills - a.kills);
+      })).sort((a, b) => b.booyah - a.booyah || b.kills - a.kills || b.placementPoints - a.placementPoints || b.points - a.points);
   const headers = isMvp
     ? ["RANK", "PLAYER", "TEAM", "MATCHES", "KILLS", "AVG KILLS"]
     : ["RANK", "TEAM", "BOOYAH", "KILLS", "PLACEMENT PTS", "TOTAL PTS", "MATCHES"];
@@ -1077,7 +1077,7 @@ function renderMap() {
     id,
     name: rows.find(r => r.team_id === id)?.teams?.team_name || "Team",
     ...aggregate(rows.filter(r => r.team_id === id))
-  })).sort((a, b) => b.points - a.points || b.kills - a.kills);
+  })).sort((a, b) => b.booyah - a.booyah || b.kills - a.kills || b.placementPoints - a.placementPoints || b.points - a.points);
 
   $("#mapStatsBody").innerHTML = stats.length
     ? stats.map((s, i) => `
