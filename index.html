@@ -373,11 +373,32 @@
           <input name="password" type="password" required>
         </label>
 
-        <button class="btn">Sign in</button>
-
+        <button class="btn" type="submit">Sign in</button>
         <p id="loginMsg" class="form-msg"></p>
+        <button class="admin-recovery-link" type="button" id="showForgotPassword">Forgot password?</button>
+      </form>
+      <form id="forgotPasswordForm" class="hidden">
+        <p class="muted small">Enter your admin account email. A secure recovery link will be sent if the account exists.</p>
+        <label>Email
+          <input name="email" type="email" autocomplete="email" required>
+        </label>
+        <button class="btn" type="submit">Send recovery link</button>
+        <button class="admin-recovery-link" type="button" id="backToAdminLogin">Back to sign in</button>
+        <p id="forgotPasswordMsg" class="form-msg" aria-live="polite"></p>
       </form>
     </div>
+    <form id="newAdminPasswordForm" class="hidden">
+      <p class="eyebrow">SECURE ACCOUNT RECOVERY</p>
+      <h2>Set a new password</h2>
+      <label>New password
+        <input name="newPassword" type="password" minlength="8" autocomplete="new-password" required>
+      </label>
+      <label>Confirm new password
+        <input name="confirmPassword" type="password" minlength="8" autocomplete="new-password" required>
+      </label>
+      <button class="btn" type="submit">Update password</button>
+      <p id="newAdminPasswordMsg" class="form-msg" aria-live="polite"></p>
+    </form>
 
     <!-- ADMIN DASHBOARD -->
 
@@ -571,7 +592,7 @@
 <!-- SCRIPTS -->
 
 <script src="config.js"></script>
-<script src="app.js?v=ng-validation-20261230c"></script>
+<script src="app.js?v=ng-admin-recovery-20261230a"></script>
 
 </body>
 </html>
