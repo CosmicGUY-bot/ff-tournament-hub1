@@ -1301,3 +1301,30 @@ footer span:first-child{color:#27d4ff}
 @media(max-width:760px){
  .admin-tabs button.active{border-left-color:rgba(8,201,245,.2);border-bottom-color:#08c9f5}
 }
+
+
+/* GUIDED TOURNAMENT SETUP — NEXT GEN BLUE/WHITE */
+.ng-wizard-head{margin:18px 0 22px;padding:16px;background:linear-gradient(135deg,#0b1d34,#071323);border:1px solid #1d4b75;border-radius:10px}
+.ng-wizard-progress{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.ng-wizard-progress span{display:flex;align-items:center;gap:8px;min-width:0;color:#718aa7;font-size:11px;font-weight:700;letter-spacing:.04em}
+.ng-wizard-progress i{display:grid;place-items:center;flex:0 0 27px;width:27px;height:27px;border:1px solid #315477;border-radius:50%;font-style:normal;color:#a9c3df}
+.ng-wizard-progress span.current{color:#fff}
+.ng-wizard-progress span.current i,.ng-wizard-progress span.complete i{background:linear-gradient(135deg,#18d5fa,#087fe8);border-color:#08c9f5;color:#03101d}
+.ng-wizard-progress span.complete{color:#8edfff}
+.ng-wizard-caption{margin-top:13px;color:#9bb1cc;font-size:13px}
+.ng-wizard-step{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-content:start;min-height:160px}
+.ng-wizard-step[hidden]{display:none!important}
+.ng-wizard-step>.full,.ng-wizard-step>.map-picker,.ng-wizard-step>.tournament-optional-schedule{grid-column:1/-1}
+.ng-wizard-step .map-picker{width:100%}
+.ng-wizard-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:20px;padding-top:16px;border-top:1px solid #1c3b60}
+.ng-wizard-count{color:#9bb1cc;font-size:11px;font-weight:800;letter-spacing:.12em}
+.ng-wizard-nav button:disabled{opacity:.4;cursor:not-allowed}
+@media(max-width:600px){
+ .ng-wizard-head{padding:12px}
+ .ng-wizard-progress{gap:4px}
+ .ng-wizard-progress span{flex-direction:column;gap:5px;text-align:center;font-size:9px}
+ .ng-wizard-progress i{flex-basis:25px;width:25px;height:25px}
+ .ng-wizard-step{grid-template-columns:1fr;gap:12px}
+ .ng-wizard-step>.full,.ng-wizard-step>.map-picker,.ng-wizard-step>.tournament-optional-schedule{grid-column:1}
+ .ng-wizard-nav{position:sticky;bottom:0;background:#081426;padding:12px 0;z-index:2}
+}
