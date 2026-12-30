@@ -669,6 +669,7 @@ function renderAll() {
   if (publicMatchHost) {
     const groups = new Map();
     resultsCache.forEach(result => {
+      if(selectedStageFilter!=="All"&&(result.stage_name||"Main Stage")!==selectedStageFilter)return;
       const key = String(result.stage_name||"Main Stage") + "::" + String(result.match_no) + "::" + String(result.map_name);
       if (!groups.has(key)) groups.set(key,{stageName:result.stage_name||"Main Stage",matchNo:Number(result.match_no),mapName:result.map_name,rows:[]});
       groups.get(key).rows.push(result);
