@@ -69,3 +69,57 @@
 .ng-bulk-player{font-size:.75rem;color:var(--muted,#aebbd0)}
 .ng-bulk-player input{margin-top:3px;min-width:0}
 @media(max-width:650px){.ng-bulk-modal{padding:14px}.ng-bulk-player-grid{grid-template-columns:1fr}.ng-bulk-table td:first-child{min-width:190px}}
+
+
+/* Tournament insights and free poster studio */
+.ng-insights-head,.ng-poster-studio-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:18px}
+.ng-insights-head h3,.ng-poster-studio-head h3{margin:3px 0 6px}
+.ng-insights-loading{padding:24px;border:1px solid #244563;border-radius:12px;background:#0d1b2d;color:#b9cce0}
+.ng-insights-title{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:14px;padding:14px 16px;background:#10243b;border:1px solid #244563;border-radius:12px}
+.ng-insights-title span{font-size:12px;color:#9eb4ca}
+.ng-insights-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.ng-insights-kpis>div{padding:15px;border:1px solid #244563;border-radius:12px;background:linear-gradient(145deg,#13243a,#0d1b2d)}
+.ng-insights-kpis small{display:block;color:#92abc4;font-size:10px;letter-spacing:.08em;font-weight:800}
+.ng-insights-kpis b{display:block;margin-top:7px;font-size:25px;color:#fff}
+.ng-insights-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.ng-insights-grid>.card{min-width:0;padding:16px}
+.ng-insights-grid h4{margin:0 0 12px}
+.ng-insights-grid .table-wrap{overflow-x:auto}
+.ng-insights-grid table{min-width:520px}
+.ng-poster-controls{display:flex;align-items:end;gap:12px;flex-wrap:wrap;padding:15px;border:1px solid #244563;border-radius:13px;background:#0e1b2c;margin-bottom:14px}
+.ng-poster-controls label{min-width:220px;flex:1}
+.ng-poster-actions{display:flex;gap:8px;flex-wrap:wrap}
+.ng-poster-preview-shell{display:flex;justify-content:center;padding:18px;background:#091321;border:1px solid #203c59;border-radius:14px;overflow:auto}
+.ng-poster-preview{width:100%;display:flex;justify-content:center}
+.ng-poster-art{width:540px;max-width:100%;aspect-ratio:4/5;min-height:600px;box-sizing:border-box;padding:30px 28px 22px;display:flex;flex-direction:column;overflow:hidden;color:#f3f8ff;background:radial-gradient(circle at 80% 8%,rgba(38,151,226,.35),transparent 30%),linear-gradient(150deg,#0b1d32 0%,#0b3154 54%,#07172a 100%);border:1px solid #3a86bd;border-radius:18px;box-shadow:0 22px 60px #0008;position:relative}
+.ng-poster-art:before{content:"";position:absolute;inset:12px;border:1px solid rgba(159,216,255,.24);border-radius:12px;pointer-events:none}
+.ng-poster-brand{display:flex;align-items:center;gap:10px;position:relative;z-index:1}
+.ng-poster-brand img{width:46px;height:46px;object-fit:contain}
+.ng-poster-brand b{display:block;font-size:17px;letter-spacing:.12em}
+.ng-poster-brand small{display:block;font-size:9px;letter-spacing:.2em;color:#9ed7ff}
+.ng-poster-eyebrow{margin-top:34px;color:#8fd1ff;font-size:10px;font-weight:900;letter-spacing:.22em}
+.ng-poster-art h2{font-size:clamp(28px,5vw,42px);line-height:1.02;margin:10px 0 8px;text-transform:uppercase;overflow-wrap:anywhere}
+.ng-poster-subtitle{font-size:11px;letter-spacing:.1em;color:#b9dfff;margin:0}
+.ng-poster-rule{height:3px;width:100%;margin:18px 0;background:linear-gradient(90deg,#4bb8ff,#d9f2ff,transparent)}
+.ng-poster-body{flex:1;min-height:0;overflow:hidden;position:relative;z-index:1}
+.ng-poster-table{width:100%;border-collapse:collapse;font-size:11px}
+.ng-poster-table th{padding:9px 7px;text-align:left;color:#9bd8ff;font-size:9px;letter-spacing:.08em;border-bottom:1px solid #3c7198}
+.ng-poster-table td{padding:9px 7px;border-bottom:1px solid rgba(169,215,247,.18);color:#f3f8ff}
+.ng-poster-table tr:nth-child(even){background:rgba(255,255,255,.045)}
+.ng-poster-event-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.ng-poster-event-grid>div{padding:15px;border:1px solid rgba(164,220,255,.32);background:rgba(7,25,44,.65);border-radius:10px}
+.ng-poster-event-grid small{display:block;color:#94cfff;font-size:9px;letter-spacing:.12em}
+.ng-poster-event-grid b{display:block;margin-top:7px;font-size:20px;overflow-wrap:anywhere}
+.ng-poster-callout{margin-top:18px;padding:13px;text-align:center;border-radius:8px;background:#d9f2ff;color:#0b2b48;font-weight:950;letter-spacing:.12em;font-size:11px}
+.ng-poster-schedule{margin-top:18px;padding:13px;border:1px solid rgba(164,220,255,.28);border-radius:10px;background:rgba(7,25,44,.6)}
+.ng-poster-schedule small{color:#94cfff;font-weight:900;letter-spacing:.12em}
+.ng-poster-schedule p{font-size:11px;line-height:1.8;color:#e7f5ff}
+.ng-poster-team-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.ng-poster-team-card{padding:12px;background:rgba(7,25,44,.72);border:1px solid rgba(164,220,255,.25);border-radius:9px;min-width:0}
+.ng-poster-team-card span{display:block;color:#8fd1ff;font-size:10px;font-weight:900}
+.ng-poster-team-card b{display:block;margin:5px 0;overflow-wrap:anywhere}
+.ng-poster-team-card small{color:#a8c8e1;font-size:9px}
+.ng-poster-art footer{display:flex;justify-content:space-between;gap:10px;margin-top:20px;padding-top:12px;border-top:1px solid rgba(164,220,255,.3);font-size:8px;letter-spacing:.1em;color:#a8c8e1;position:relative;z-index:1}
+.ng-poster-art footer b{color:#eaf7ff}
+@media(max-width:900px){.ng-insights-grid{grid-template-columns:1fr}}
+@media(max-width:600px){.ng-insights-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ng-insights-kpis b{font-size:21px}.ng-insights-head{flex-direction:column}.ng-poster-preview-shell{padding:8px}.ng-poster-art{padding:22px 18px 18px;min-height:560px}.ng-poster-table{font-size:9px}.ng-poster-table th,.ng-poster-table td{padding:7px 4px}.ng-poster-art h2{font-size:29px}}
