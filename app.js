@@ -1777,6 +1777,14 @@ async function loadAdmin() {
   }
 
   adminTeamsCache = data || [];
+  const overview = document.querySelector("#ngAdminOverview");
+  if (overview) {
+    const put = (id, value) => { const node=document.getElementById(id); if(node) node.textContent=String(value); };
+    put("ngAdminTournamentCount", visibleTournaments.length);
+    put("ngAdminTeamCount", adminTeamsCache.length);
+    put("ngAdminApprovedCount", adminTeamsCache.filter(team=>team.status==="approved").length);
+    put("ngAdminPendingCount", adminTeamsCache.filter(team=>team.status==="pending").length);
+  }
 
   $("#adminTeams").innerHTML = `
     <div style="margin-bottom:15px">
