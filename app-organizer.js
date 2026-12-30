@@ -3439,7 +3439,7 @@ window.openBulkResultEntry = () => {
       const result=await window.Tesseract.recognize(file,"eng");
       const text=String(result?.data?.text||"");
       output.textContent=text||"No readable text detected.";
-      const lines=text.split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);
+      const lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
       let matched=0, skipped=0;
       const rowEls=[...modal.querySelectorAll("tbody tr")];
       for(const row of rowEls){
@@ -3449,7 +3449,7 @@ window.openBulkResultEntry = () => {
         const line=lines.find(x=>x.toLocaleLowerCase().includes(name.toLocaleLowerCase()));
         if(!line){skipped++;continue;}
         const tail=line.slice(line.toLocaleLowerCase().indexOf(name.toLocaleLowerCase())+name.length);
-        const nums=(tail.match(/\\b\\d{1,2}\\b/g)||[]).map(Number);
+        const nums=(tail.match(/\b\d{1,2}\b/g)||[]).map(Number);
         if(nums.length<2){skipped++;continue;}
         const placement=row.querySelector(".ng-bulk-placement");
         const kills=row.querySelector(".ng-bulk-kills");
