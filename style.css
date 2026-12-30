@@ -1482,3 +1482,38 @@ footer{background:#050c17;border-color:#17324e;color:#dcecff}
 .ng-public-detail-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
 @media(max-width:760px){.ng-overview-strip{grid-template-columns:repeat(2,minmax(0,1fr));padding:16px 20px}.ng-overview-brand{justify-content:flex-start}.ng-detail-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.ng-detail-columns{grid-template-columns:1fr}.ng-public-detail-cover{gap:12px;padding:22px 16px}.ng-public-detail-cover img{width:55px;height:55px}.ng-public-detail-kicker{font-size:10px}.ng-public-detail-status{font-size:8px}.ng-public-detail-body{padding:20px 16px}}
 @media(max-width:480px){.ng-overview-strip{gap:15px 8px}.ng-overview-item small{font-size:9px}.ng-overview-brand{font-size:9px}.topbar nav{justify-content:flex-start;overflow-x:auto;flex-wrap:nowrap;width:100%;padding:8px 0 2px}.topbar nav a{white-space:nowrap}.topbar{padding:12px 16px}.hero{min-height:unset;padding:55px 22px}.hero h1{font-size:clamp(48px,15vw,76px)}}
+
+
+/* FULL-SCREEN ADMIN COMMAND CENTER */
+#adminModal{padding:0;background:rgba(1,5,13,.96);backdrop-filter:blur(16px);z-index:9990;display:block;overflow:hidden}
+#adminModal.hidden{display:none!important}
+#adminModal .modal-card{width:100%;height:100%;max-width:none;max-height:none;overflow:auto;border:0;border-radius:0;padding:clamp(16px,2.5vw,34px);background:radial-gradient(ellipse at 0 0,#0b2b4a55,transparent 35rem),#050c17}
+#adminModal .modal-close{position:fixed;top:16px;right:22px;z-index:20;width:38px;height:38px;border:1px solid #315574;border-radius:10px;background:#0a1b2e;color:#d9f4ff}
+#adminLogin{width:min(100%,460px);margin:10vh auto;padding:clamp(22px,4vw,38px);border:1px solid #1b4c72;border-radius:18px;background:linear-gradient(145deg,#0d2037,#071426);box-shadow:0 30px 90px #0009}
+#adminLogin h2{font:900 38px 'Barlow Condensed'}
+#adminPanel{max-width:1600px;margin:0 auto}
+#adminPanel>.admin-head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 0 20px;border-bottom:1px solid #1a3856}
+#adminPanel>.admin-head h2{font:900 34px 'Barlow Condensed'}
+.ng-admin-overview{display:grid;grid-template-columns:minmax(240px,.8fr) minmax(0,1.7fr);gap:18px;align-items:end;padding:24px;margin:0 0 20px;border:1px solid #1d4b70;border-radius:16px;background:radial-gradient(ellipse at 90% 0,#087fc044,transparent 40%),linear-gradient(125deg,#0c2540,#071426)}
+.ng-admin-welcome h2{font:900 clamp(30px,4vw,44px)/1 'Barlow Condensed';margin:0 0 8px}
+.ng-admin-welcome p{margin:0;font-size:12px}
+.ng-admin-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.ng-admin-kpis>div{padding:13px;border:1px solid #285477;border-radius:10px;background:#071a2d}
+.ng-admin-kpis small,.ng-admin-kpis b{display:block}
+.ng-admin-kpis small{font-size:8px;letter-spacing:.1em;color:#94b6d2}
+.ng-admin-kpis b{margin-top:8px;font-size:25px;color:#50dfff}
+.admin-tabs{display:flex;flex-direction:column;align-items:stretch;gap:5px;width:215px;float:left;margin:0 20px 20px 0;padding:10px;border:1px solid #1c3a58;border-radius:12px;background:#08172a;position:sticky;top:12px;max-height:calc(100vh - 150px);overflow:auto}
+.admin-tabs button{text-align:left;display:flex;align-items:center;gap:10px;padding:12px;border:1px solid transparent;border-radius:8px;color:#a8bdd3;font-size:11px;font-weight:700}
+.admin-tabs button:hover{background:#0e2943;color:#eafaff}
+.admin-tabs button.active{background:linear-gradient(100deg,#0d3c60,#0b2943);border-color:#1d6b9a;color:#54dfff}
+.admin-tab{margin-left:235px;min-height:400px;padding:clamp(14px,2vw,24px);border:1px solid #1a3856;border-radius:14px;background:linear-gradient(145deg,#0a182a,#071321)}
+.admin-tab.hidden{display:none!important}
+.admin-tab h3{font:800 25px 'Barlow Condensed';letter-spacing:.02em}
+.admin-row{background:#0b1c30;border-color:#1c3b5a;border-radius:9px}
+.admin-list{gap:9px}
+#tournamentManagement>.card{background:#0d2036;border-color:#1e4b70}
+#adminModal input,#adminModal select,#adminModal textarea{background:#071426;border-color:#254765}
+#adminModal input:focus,#adminModal select:focus,#adminModal textarea:focus{border-color:#18cfff;box-shadow:0 0 0 3px #12bde51b}
+#adminModal .notice{background:#142b43;color:#b9dcf5;border:1px solid #285478}
+@media(max-width:900px){.ng-admin-overview{grid-template-columns:1fr}.ng-admin-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-tabs{position:static;float:none;width:100%;max-height:none;flex-direction:row;overflow-x:auto;white-space:nowrap}.admin-tabs button{flex:0 0 auto}.admin-tab{margin-left:0;min-height:unset}}
+@media(max-width:520px){#adminModal .modal-card{padding:14px}#adminPanel>.admin-head{padding-right:48px}.ng-admin-overview{padding:17px}.ng-admin-kpis>div{padding:10px}.ng-admin-kpis small{font-size:7px}.ng-admin-kpis b{font-size:21px}.admin-tabs button{font-size:10px;padding:10px}.admin-tab{padding:12px}}
