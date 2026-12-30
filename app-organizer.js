@@ -1195,6 +1195,8 @@ $$(".admin-tabs button").forEach(b => {
     if (b.dataset.tab === "eventManagerTab") { loadAdminSchedule(); }
     if (b.dataset.tab === "activityTab") loadTournamentActivity();
     if (b.dataset.tab === "roomDirectorTab") loadTournamentRoomDirector();
+    if (b.dataset.tab === "statsTab") loadTournamentInsights();
+    if (b.dataset.tab === "posterTab") loadTournamentPosterStudio();
   };
 });
 
@@ -3609,6 +3611,174 @@ $("#liveSessionForm")?.addEventListener("submit",async e=>{
 });
 /* END LIVE MATCH CENTER */
 
+
+
+
+/* TOURNAMENT INSIGHTS — standings, Booyah and player performance */
+window.loadTournamentInsights = async () => {
+  const host = $("#ngTournamentInsights");
+  if (!host) return;
+  if (!selectedTournamentId) {
+    host.innerHTML = '<div class="card"><b>No tournament selected</b><p class="muted">Create or select a tournament in Event Manager first.</p></div>';
+    return;
+  }
+  host.innerHTML = '<div class="ng-insights-loading">Loading tournament statistics…</div>';
+  try {
+    const [teamRes, resultRes, tournamentRes] = await Promise.all([
+      db.from("teams").select("id,team_name,status,players,logo_url").eq("tournament_id", selectedTournamentId),
+      db.from("match_results").select("match_no,map_name,team_id,placement,team_kills,placement_points,player_kills,is_published").eq("tournament_id", selectedTournamentId),
+      db.from("tournaments").select("tournament_name").eq("id", selectedTournamentId).maybeSingle()
+    ]);
+    const error = teamRes.error || resultRes.error || tournamentRes.error;
+    if (error) throw error;
+    const teams = teamRes.data || [];
+    const results = resultRes.data || [];
+    const teamStats = teams.map(team => {
+      const rows = results.filter(row => row.team_id === team.id);
+      return { team, ...aggregate(rows), published: rows.filter(row => row.is_published).length, drafts: rows.filter(row => !row.is_published).length };
+    }).sort((a,b) => b.points-a.points || b.kills-a.kills || a.team.team_name.localeCompare(b.team.team_name));
+    const booyah = [...teamStats].sort((a,b) => b.booyah-a.booyah || b.points-a.points || b.kills-a.kills);
+    const matchKeys = new Set(results.map(row => String(row.match_no) + "::" + String(row.map_name)));
+    const totalKills = results.reduce((sum,row) => sum + Number(row.team_kills || 0), 0);
+    const totalBooyahs = results.filter(row => Number(row.placement) === 1).length;
+    const players = [];
+    results.forEach(result => (Array.isArray(result.player_kills) ? result.player_kills : []).forEach(p => {
+      const identity = { uid: p.player_uid || p.uid || "", name: p.player_name || p.name || "" };
+      if (!identity.uid && !identity.name) return;
+      let stat = players.find(item => samePlayer(item.identity, identity));
+      if (!stat) {
+        stat = { identity, name: identity.name || ("UID " + identity.uid), uid: identity.uid, teamName: teams.find(t => t.id === result.team_id)?.team_name || "Team", kills: 0, matches: 0 };
+        players.push(stat);
+      }
+      stat.kills += Number(p.kills || 0);
+      stat.matches += 1;
+    }));
+    players.sort((a,b) => b.kills-a.kills || (b.kills/Math.max(1,b.matches))-(a.kills/Math.max(1,a.matches)) || a.name.localeCompare(b.name));
+    const mapStats = [...new Set(results.map(row => row.map_name))].map(mapName => {
+      const rows = results.filter(row => row.map_name === mapName);
+      return { mapName, matches: new Set(rows.map(row => row.match_no)).size, kills: rows.reduce((n,row) => n+Number(row.team_kills||0),0), booyah: rows.filter(row => Number(row.placement)===1).length, points: rows.reduce((n,row)=>n+Number(row.team_kills||0)+Number(row.placement_points||0),0) };
+    }).sort((a,b) => b.points-a.points);
+    const tournamentName = tournamentRes.data?.tournament_name || "Selected tournament";
+    const teamRows = teamStats.slice(0,12).map((s,i) => '<tr><td>'+(i+1)+'</td><td>'+esc(s.team.team_name)+'</td><td>'+s.matches+'</td><td>'+s.booyah+'</td><td>'+s.kills+'</td><td><b>'+s.points+'</b></td></tr>').join("");
+    const booyahRows = booyah.filter(s=>s.booyah>0).slice(0,10).map((s,i) => '<tr><td>'+(i+1)+'</td><td>'+esc(s.team.team_name)+'</td><td><b>'+s.booyah+'</b></td><td>'+s.kills+'</td><td>'+s.points+'</td></tr>').join("");
+    const playerRows = players.slice(0,10).map((p,i) => '<tr><td>'+(i+1)+'</td><td>'+esc(p.name)+'</td><td>'+esc(p.teamName)+'</td><td>'+p.matches+'</td><td><b>'+p.kills+'</b></td></tr>').join("");
+    const mapRows = mapStats.map((m,i) => '<tr><td>'+(i+1)+'</td><td>'+esc(m.mapName)+'</td><td>'+m.matches+'</td><td>'+m.kills+'</td><td>'+m.booyah+'</td><td>'+m.points+'</td></tr>').join("");
+    host.innerHTML =
+      '<div class="ng-insights-title"><b>'+esc(tournamentName)+'</b><span>'+matchKeys.size+' match/map sets recorded</span></div>'+
+      '<div class="ng-insights-kpis"><div><small>REGISTERED TEAMS</small><b>'+teams.length+'</b></div><div><small>APPROVED TEAMS</small><b>'+teams.filter(t=>t.status==="approved").length+'</b></div><div><small>RESULT ROWS</small><b>'+results.length+'</b></div><div><small>PUBLISHED / DRAFT</small><b>'+results.filter(r=>r.is_published).length+' / '+results.filter(r=>!r.is_published).length+'</b></div><div><small>TOTAL TEAM KILLS</small><b>'+totalKills+'</b></div><div><small>BOOYAHS</small><b>'+totalBooyahs+'</b></div></div>'+
+      '<div class="ng-insights-grid">'+
+        '<section class="card"><h4>Overall standings</h4><div class="table-wrap"><table><thead><tr><th>#</th><th>Team</th><th>Matches</th><th>Booyah</th><th>Kills</th><th>Points</th></tr></thead><tbody>'+(teamRows||'<tr><td colspan="6" class="empty">No teams yet.</td></tr>')+'</tbody></table></div></section>'+
+        '<section class="card"><h4>Booyah board</h4><p class="muted small">Teams ranked by first-place finishes.</p><div class="table-wrap"><table><thead><tr><th>#</th><th>Team</th><th>Wins</th><th>Kills</th><th>Points</th></tr></thead><tbody>'+(booyahRows||'<tr><td colspan="5" class="empty">No Booyah recorded yet.</td></tr>')+'</tbody></table></div></section>'+
+        '<section class="card"><h4>Top fraggers</h4><div class="table-wrap"><table><thead><tr><th>#</th><th>Player</th><th>Team</th><th>Matches</th><th>Kills</th></tr></thead><tbody>'+(playerRows||'<tr><td colspan="5" class="empty">No player kill data yet.</td></tr>')+'</tbody></table></div></section>'+
+        '<section class="card"><h4>Map performance</h4><div class="table-wrap"><table><thead><tr><th>#</th><th>Map</th><th>Matches</th><th>Kills</th><th>Booyah</th><th>Points</th></tr></thead><tbody>'+(mapRows||'<tr><td colspan="6" class="empty">No map results yet.</td></tr>')+'</tbody></table></div></section>'+
+      '</div>';
+  } catch (error) {
+    host.innerHTML = '<div class="card"><b>Statistics could not load</b><p class="form-msg">'+esc(error.message || String(error))+'</p><button class="btn btn-outline" type="button" onclick="loadTournamentInsights()">Retry</button></div>';
+  }
+};
+
+/* FREE POSTER STUDIO — dynamic tournament assets from published data */
+window.loadTournamentPosterStudio = async () => {
+  const host = $("#ngPosterStudioContent");
+  if (!host) return;
+  if (!selectedTournamentId) {
+    host.innerHTML = '<div class="card"><b>No tournament selected</b><p class="muted">Select a tournament in Event Manager first.</p></div>';
+    return;
+  }
+  host.innerHTML = '<div class="ng-insights-loading">Preparing poster templates…</div>';
+  try {
+    const [tournamentRes, teamRes, resultRes, scheduleRes] = await Promise.all([
+      db.from("tournaments").select("*").eq("id", selectedTournamentId).single(),
+      db.from("teams").select("id,team_name,logo_url,players,status").eq("tournament_id", selectedTournamentId).eq("status","approved"),
+      db.from("match_results").select("match_no,map_name,team_id,placement,team_kills,placement_points,player_kills,is_published").eq("tournament_id", selectedTournamentId).eq("is_published",true),
+      db.from("tournament_match_schedule").select("match_no,map_name,scheduled_at,status").eq("tournament_id", selectedTournamentId).neq("status","cancelled").order("scheduled_at")
+    ]);
+    const error = tournamentRes.error || teamRes.error || resultRes.error || scheduleRes.error;
+    if (error) throw error;
+    const tournament = tournamentRes.data;
+    const teams = teamRes.data || [];
+    const results = resultRes.data || [];
+    const schedules = scheduleRes.data || [];
+    const matchGroups = [...new Map(results.map(row => [String(row.match_no)+"::"+row.map_name,{matchNo:Number(row.match_no),mapName:row.map_name}])).values()].sort((a,b)=>a.matchNo-b.matchNo || a.mapName.localeCompare(b.mapName));
+    const teamStats = teams.map(team => ({team,...aggregate(results.filter(row=>row.team_id===team.id))})).sort((a,b)=>b.points-a.points || b.kills-a.kills);
+    const booyahStats = [...teamStats].sort((a,b)=>b.booyah-a.booyah || b.points-a.points);
+    const playerStats = [];
+    results.forEach(result => (Array.isArray(result.player_kills)?result.player_kills:[]).forEach(p=>{
+      const identity={uid:p.player_uid||p.uid||"",name:p.player_name||p.name||""};
+      if(!identity.uid&&!identity.name)return;
+      let item=playerStats.find(x=>samePlayer(x.identity,identity));
+      if(!item){item={identity,name:identity.name||("UID "+identity.uid),teamName:teams.find(t=>t.id===result.team_id)?.team_name||"Team",kills:0,matches:0};playerStats.push(item);}
+      item.kills+=Number(p.kills||0);item.matches++;
+    }));
+    playerStats.sort((a,b)=>b.kills-a.kills || a.name.localeCompare(b.name));
+    const matchOptions = matchGroups.map(g=>'<option value="'+esc(g.matchNo+'::'+g.mapName)+'">Match '+g.matchNo+' · '+esc(g.mapName)+'</option>').join("");
+    host.innerHTML =
+      '<div class="ng-poster-controls"><label>Poster format<select id="ngPosterType"><option value="event">Tournament announcement</option><option value="match">Match results</option><option value="standings">Overall point table</option><option value="booyah">Booyah leaderboard</option><option value="mvp">MVP leaderboard</option><option value="teams">Approved teams</option></select></label><label id="ngPosterMatchWrap" class="hidden">Select published match<select id="ngPosterMatch">'+matchOptions+'</select></label><div class="ng-poster-actions"><button class="btn btn-outline" id="ngPosterRefresh" type="button">Refresh preview</button><button class="btn" id="ngPosterDownload" type="button">Download PNG</button></div></div><p id="ngPosterMsg" class="form-msg" aria-live="polite"></p><div class="ng-poster-preview-shell"><div id="ngPosterPreview" class="ng-poster-preview"></div></div>';
+    const typeSelect=$("#ngPosterType"), matchWrap=$("#ngPosterMatchWrap"), matchSelect=$("#ngPosterMatch"), preview=$("#ngPosterPreview");
+    const logoMarkup='<div class="ng-poster-brand"><img src="/ng-logo.webp" alt="NEXT GEN"><span><b>NEXT GEN</b><small>ESPORTS ORGANIZATION</small></span></div>';
+    const tableMarkup=(headers,rows)=>'<table class="ng-poster-table"><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join("")+'</tr></thead><tbody>'+rows+'</tbody></table>';
+    const teamTableRows=teamStats.slice(0,10).map((s,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(s.team.team_name)+'</td><td>'+s.booyah+'</td><td>'+s.kills+'</td><td><b>'+s.points+'</b></td></tr>').join("");
+    const booyahRows=booyahStats.filter(s=>s.booyah>0).slice(0,10).map((s,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(s.team.team_name)+'</td><td><b>'+s.booyah+'</b></td><td>'+s.kills+'</td></tr>').join("");
+    const mvpRows=playerStats.slice(0,10).map((p,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(p.name)+'</td><td>'+esc(p.teamName)+'</td><td>'+p.kills+'</td></tr>').join("");
+    const teamCards=teams.slice(0,12).map((team,i)=>'<div class="ng-poster-team-card"><span>'+(i+1).toString().padStart(2,"0")+'</span><b>'+esc(team.team_name)+'</b><small>'+(Array.isArray(team.players)?team.players.length:0)+' roster slots</small></div>').join("");
+    const scheduleText=schedules.slice(0,4).map(x=>'MATCH '+Number(x.match_no)+' · '+esc(x.map_name)+' · '+esc(formatScheduleDate(x.scheduled_at))).join('<br>');
+    const render = () => {
+      const type=typeSelect.value;
+      matchWrap.classList.toggle("hidden",type!=="match");
+      let heading="", subheading="", body="";
+      if(type==="event"){
+        heading=esc(tournament.tournament_name||"NEXT GEN TOURNAMENT");
+        subheading="REGISTRATION & EVENT INFORMATION";
+        body='<div class="ng-poster-event-grid"><div><small>GAME MODE</small><b>'+esc(tournament.game_mode||"Squad")+'</b></div><div><small>TEAM SLOTS</small><b>'+Number(tournament.total_slots||0)+'</b></div><div><small>ENTRY FEE</small><b>'+(Number(tournament.entry_fee||0)>0?'৳'+esc(tournament.entry_fee):'FREE')+'</b></div><div><small>PRIZE POOL</small><b>'+(tournament.prize_pool?'৳'+esc(tournament.prize_pool):'TO BE ANNOUNCED')+'</b></div></div><div class="ng-poster-callout">REGISTRATION OPEN · JOIN THE BATTLE</div>'+(scheduleText?'<div class="ng-poster-schedule"><small>UPCOMING MATCHES</small><p>'+scheduleText+'</p></div>':'');
+      } else if(type==="match"){
+        const selected=matchSelect.value.split("::");
+        const rows=results.filter(r=>Number(r.match_no)===Number(selected[0])&&r.map_name===selected[1]).sort((a,b)=>Number(a.placement)-Number(b.placement)||Number(b.team_kills)-Number(a.team_kills));
+        heading='MATCH '+esc(selected[0]||'—');
+        subheading=esc(selected[1]||'MATCH RESULTS')+' · OFFICIAL RESULTS';
+        body=tableMarkup(["RANK","TEAM","PLACE","KILLS","POINTS"],rows.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(teams.find(t=>t.id===r.team_id)?.team_name||"Team")+'</td><td>'+Number(r.placement)+'</td><td>'+Number(r.team_kills)+'</td><td><b>'+(Number(r.placement_points||0)+Number(r.team_kills||0))+'</b></td></tr>').join("")||'<tr><td colspan="5">No published results for this match.</td></tr>');
+      } else if(type==="standings"){
+        heading="OVERALL POINT TABLE";subheading=esc(tournament.tournament_name||"NEXT GEN TOURNAMENT");
+        body=tableMarkup(["RANK","TEAM","BOOYAH","KILLS","POINTS"],teamTableRows||'<tr><td colspan="5">No standings available yet.</td></tr>');
+      } else if(type==="booyah"){
+        heading="BOOYAH LEADERBOARD";subheading=esc(tournament.tournament_name||"NEXT GEN TOURNAMENT");
+        body=tableMarkup(["RANK","TEAM","WINS","KILLS"],booyahRows||'<tr><td colspan="4">No Booyah recorded yet.</td></tr>');
+      } else if(type==="mvp"){
+        heading="MVP LEADERBOARD";subheading=esc(tournament.tournament_name||"NEXT GEN TOURNAMENT");
+        body=tableMarkup(["RANK","PLAYER","TEAM","KILLS"],mvpRows||'<tr><td colspan="4">No player stats available yet.</td></tr>');
+      } else {
+        heading="APPROVED TEAMS";subheading=esc(tournament.tournament_name||"NEXT GEN TOURNAMENT");
+        body='<div class="ng-poster-team-grid">'+(teamCards||'<p>No approved teams yet.</p>')+'</div>';
+      }
+      preview.innerHTML='<article id="ngPosterArt" class="ng-poster-art">'+logoMarkup+'<div class="ng-poster-eyebrow">OFFICIAL NEXT GEN EVENT</div><h2>'+heading+'</h2><p class="ng-poster-subtitle">'+subheading+'</p><div class="ng-poster-rule"></div><div class="ng-poster-body">'+body+'</div><footer><span>YOUR BATTLE. YOUR LEGACY.</span><b>NEXT GEN · OFFICIAL</b></footer></article>';
+    };
+    typeSelect.addEventListener("change",render);
+    matchSelect.addEventListener("change",render);
+    $("#ngPosterRefresh").addEventListener("click",render);
+    $("#ngPosterDownload").addEventListener("click",async()=>{
+      const button=$("#ngPosterDownload"),status=$("#ngPosterMsg");
+      button.disabled=true;msg(status,"Rendering high-resolution poster…");
+      try{
+        const html2canvas=await loadHtml2Canvas();
+        const art=$("#ngPosterArt");
+        if(document.fonts?.ready)await document.fonts.ready;
+        const canvas=await html2canvas(art,{backgroundColor:"#07172a",scale:2,useCORS:true,allowTaint:false,logging:false});
+        const safeName=String(tournament.tournament_name||"NEXT-GEN").replace(/[^a-z0-9]+/gi,"-").replace(/^-|-$/g,"").toUpperCase();
+        const fileName="NEXT-GEN-"+typeSelect.value.toUpperCase()+"-"+safeName+".png";
+        canvas.toBlob(blob=>{
+          if(!blob){msg(status,"Could not create the PNG file.",true);return;}
+          const url=URL.createObjectURL(blob),link=document.createElement("a");
+          link.href=url;link.download=fileName;document.body.appendChild(link);link.click();link.remove();
+          setTimeout(()=>URL.revokeObjectURL(url),3000);
+          msg(status,"Poster downloaded: "+fileName);
+        },"image/png");
+      }catch(error){msg(status,"Poster export failed: "+(error.message||String(error)),true);}
+      finally{button.disabled=false;}
+    });
+    render();
+  } catch (error) {
+    host.innerHTML = '<div class="card"><b>Poster Studio could not load</b><p class="form-msg">'+esc(error.message || String(error))+'</p><button class="btn btn-outline" type="button" onclick="loadTournamentPosterStudio()">Retry</button></div>';
+  }
+};
 
 
 /* START */
