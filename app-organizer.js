@@ -1319,11 +1319,74 @@ async function showAdmin() {
   $("#adminPanel").classList.remove("hidden");
   document.body.classList.add("organizer-authenticated");
   const accountLabel = document.querySelector("#organizerAccountLabel");
-  if (accountLabel) accountLabel.textContent = (await db.auth.getUser()).data.user?.email || "Organizer";
+  if (accountLabel) { const u=(await db.auth.getUser()).data.user; const p=getOrganizerProfile(u); accountLabel.textContent=(u?.email||"Organizer")+(p.organization_name?" · "+p.organization_name:""); }
 
   await loadAdmin();
+  renderOrganizerProfile();
+  const profile=(await db.auth.getUser()).data.user?.user_metadata?.ng_organizer_profile;
+  if(!profile?.organization_name) document.querySelector('[data-tab="organizerProfileTab"]')?.click();
 }
 
+
+
+/* ORGANIZER PROFILE + LEAGUE ONBOARDING */
+const NG_PROFILE_DEFAULTS = {
+  organization_name:"", organizer_name:"", country:"Bangladesh", city:"",
+  bio:"", logo_url:"", league_format:"League", game_mode:"Squad",
+  team_slots:12, booyah_points:12, kill_points:1, placement_points:[9,6,5,4,3,2,1,0],
+  map_rotation:["Bermuda","Purgatory","Kalahari","NexTerra"]
+};
+function getOrganizerProfile(user){
+  return {...NG_PROFILE_DEFAULTS,...(user?.user_metadata?.ng_organizer_profile||{})};
+}
+function renderOrganizerProfile(){
+  const host=$("#organizerProfileContent");
+  if(!host)return;
+  db.auth.getUser().then(({data})=>{
+    const p=getOrganizerProfile(data.user);
+    host.innerHTML=`
+      <div class="ng-profile-intro"><p class="eyebrow">ORGANIZER IDENTITY · LEAGUE CONFIGURATION</p><h2>Set up your organizer workspace</h2><p class="muted">Create your organizer identity and define the default competition format, scoring and map rotation. These settings are saved to your signed-in organizer account.</p><div class="ng-profile-steps"><span class="active">01 Identity</span><span>02 League format</span><span>03 Points</span><span>04 Map rotation</span><span>05 Review</span></div></div>
+      <form id="ngOrganizerProfileForm" class="ng-profile-form">
+        <section class="ng-profile-step" data-profile-step="0"><p class="eyebrow">STEP 01 / IDENTITY</p><h3>Organizer identity</h3><div class="form-grid compact">
+          <label>Organization / league name<input name="organization_name" required maxlength="80" value="${esc(p.organization_name)}" placeholder="NEXT GEN ESPORTS"></label>
+          <label>Organizer name<input name="organizer_name" required maxlength="80" value="${esc(p.organizer_name)}" placeholder="Your display name"></label>
+          <label>Country<input name="country" value="${esc(p.country)}" required></label><label>City<input name="city" value="${esc(p.city)}" placeholder="e.g. Sylhet"></label>
+          <label class="full">Short description<textarea name="bio" rows="3" maxlength="300" placeholder="Tell players about your league…">${esc(p.bio)}</textarea></label>
+          <label class="full">Organization logo<input name="logo" type="file" accept="image/png,image/jpeg,image/webp"><small class="muted">JPG, PNG or WebP · up to 5 MB. ${p.logo_url?'A logo is already saved.':''}</small></label>
+        </div></section>
+        <section class="ng-profile-step hidden" data-profile-step="1"><p class="eyebrow">STEP 02 / LEAGUE FORMAT</p><h3>Competition format</h3><div class="form-grid compact">
+          <label>League format<select name="league_format"><option value="League" ${p.league_format==="League"?"selected":""}>League</option><option value="Tournament" ${p.league_format==="Tournament"?"selected":""}>Tournament</option><option value="Scrim Series" ${p.league_format==="Scrim Series"?"selected":""}>Scrim Series</option></select></label>
+          <label>Game mode<select name="game_mode"><option ${p.game_mode==="Solo"?"selected":""}>Solo</option><option ${p.game_mode==="Duo"?"selected":""}>Duo</option><option ${p.game_mode==="Squad"?"selected":""}>Squad</option></select></label>
+          <label>Default team slots<input name="team_slots" type="number" min="2" max="100" required value="${Number(p.team_slots)||12}"></label>
+        </div></section>
+        <section class="ng-profile-step hidden" data-profile-step="2"><p class="eyebrow">STEP 03 / POINT SYSTEM</p><h3>Scoring rules</h3><p class="muted">Set the default scoring template used when preparing a new competition. You can still edit tournament scoring separately.</p><div class="form-grid compact">
+          <label>Booyah points<input name="booyah_points" type="number" min="0" max="100" required value="${p.booyah_points}"></label>
+          <label>Points per kill<input name="kill_points" type="number" min="0" max="20" step="0.5" required value="${p.kill_points}"></label>
+          <label class="full">Placement points (1st to 8th, comma-separated)<input name="placement_points" required value="${(p.placement_points||[]).join(",")}" placeholder="9,6,5,4,3,2,1,0"></label>
+        </div></section>
+        <section class="ng-profile-step hidden" data-profile-step="3"><p class="eyebrow">STEP 04 / MAP ROTATION</p><h3>Choose your map pool</h3><p class="muted">Select the maps that your competitions may use.</p><div class="ng-map-picks">${["Bermuda","Purgatory","Kalahari","Alpine","NexTerra","Solara"].map(m=>`<label><input type="checkbox" name="map_rotation" value="${m}" ${p.map_rotation.includes(m)?"checked":""}><span>${m}</span></label>`).join("")}</div></section>
+        <section class="ng-profile-step hidden" data-profile-step="4"><p class="eyebrow">STEP 05 / REVIEW</p><h3>Review organizer setup</h3><div id="ngProfileReview" class="ng-profile-review"></div><p class="muted small">Saving updates your organizer account profile. It does not publish a tournament or change existing match results.</p></section>
+        <div class="ng-profile-actions"><button type="button" id="ngProfileBack" class="btn btn-outline" disabled>Back</button><span id="ngProfileStepLabel">Step 1 of 5</span><button type="button" id="ngProfileNext" class="btn">Continue</button><button type="submit" id="ngProfileSave" class="btn hidden">Save organizer profile</button></div>
+        <p id="ngProfileMsg" class="form-msg" aria-live="polite"></p>
+      </form>`;
+    let step=0;
+    const form=$("#ngOrganizerProfileForm"), steps=[...form.querySelectorAll("[data-profile-step]")], nav=[...host.querySelectorAll(".ng-profile-steps span")];
+    const show=()=>{steps.forEach((el,i)=>el.classList.toggle("hidden",i!==step));nav.forEach((el,i)=>el.classList.toggle("active",i<=step));$("#ngProfileBack").disabled=step===0;$("#ngProfileNext").classList.toggle("hidden",step===4);$("#ngProfileSave").classList.toggle("hidden",step!==4);$("#ngProfileStepLabel").textContent="Step "+(step+1)+" of 5";if(step===4)review();};
+    const review=()=>{const f=new FormData(form);$("#ngProfileReview").innerHTML=`<dl><dt>Organization</dt><dd>${esc(f.get("organization_name"))}</dd><dt>Organizer</dt><dd>${esc(f.get("organizer_name"))}</dd><dt>Format</dt><dd>${esc(f.get("league_format"))} · ${esc(f.get("game_mode"))}</dd><dt>Team slots</dt><dd>${esc(f.get("team_slots"))}</dd><dt>Scoring</dt><dd>${esc(f.get("booyah_points"))} Booyah · ${esc(f.get("kill_points"))} per kill</dd><dt>Maps</dt><dd>${esc(f.getAll("map_rotation").join(", ")||"None selected")}</dd></dl>`;};
+    $("#ngProfileBack").onclick=()=>{step=Math.max(0,step-1);show();};
+    $("#ngProfileNext").onclick=()=>{const current=steps[step];for(const field of current.querySelectorAll("input[required],select[required],textarea[required]"))if(!field.reportValidity())return;if(step===3&&!form.querySelectorAll('input[name="map_rotation"]:checked').length){msg($("#ngProfileMsg"),"Select at least one map.",true);return;}step=Math.min(4,step+1);show();};
+    form.onsubmit=async e=>{e.preventDefault();if(!ready())return;const button=$("#ngProfileSave");button.disabled=true;msg($("#ngProfileMsg"),"Saving organizer profile…");try{
+      const f=new FormData(form);let logo=p.logo_url;const file=f.get("logo");const {data:{user}}=await db.auth.getUser();
+      if(file&&file.size)logo=await uploadImage(file,"organizer/"+user.id);
+      const points=String(f.get("placement_points")).split(",").map(x=>Number(x.trim()));if(points.length!==8||points.some(x=>!Number.isFinite(x)||x<0))throw new Error("Enter exactly 8 valid non-negative placement point values.");
+      const profile={organization_name:String(f.get("organization_name")).trim(),organizer_name:String(f.get("organizer_name")).trim(),country:String(f.get("country")).trim(),city:String(f.get("city")).trim(),bio:String(f.get("bio")).trim(),logo_url:logo,league_format:f.get("league_format"),game_mode:f.get("game_mode"),team_slots:Number(f.get("team_slots")),booyah_points:Number(f.get("booyah_points")),kill_points:Number(f.get("kill_points")),placement_points:points,map_rotation:f.getAll("map_rotation")};
+      const {error}=await db.auth.updateUser({data:{ng_organizer_profile:profile}});if(error)throw error;
+      const label=$("#organizerAccountLabel");if(label)label.textContent=(user.email||"Organizer")+" · "+profile.organization_name;
+      msg($("#ngProfileMsg"),"Organizer profile saved successfully.");showAdminToast("Organizer profile saved","success");
+    }catch(error){msg($("#ngProfileMsg"),"Save failed: "+(error.message||String(error)),true);}finally{button.disabled=false;}};
+    show();
+  }).catch(error=>{host.innerHTML='<p class="form-msg">Could not load organizer profile: '+esc(error.message||String(error))+'</p>';});
+}
 
 /* TOURNAMENT CREATE / EDIT — SINGLE FORM */
 function openTournamentEditor(tournament = null) {
