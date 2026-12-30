@@ -41,3 +41,17 @@
  .organizer-portal .admin-tabs button{width:auto;min-width:max-content;text-align:center;padding:10px 13px}
  .organizer-portal .admin-tab{padding-top:8px}
 }
+
+.ng-profile-intro,.ng-profile-form{background:linear-gradient(145deg,#10243b,#0b1727);border:1px solid #234767;border-radius:16px;padding:22px;margin-bottom:16px}
+.ng-profile-intro h2{margin:5px 0 8px}.ng-profile-steps{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}
+.ng-profile-steps span{font-size:12px;font-weight:800;color:#8199b3;border:1px solid #27435f;border-radius:999px;padding:8px 11px}
+.ng-profile-steps span.active{color:#fff;background:#164d7d;border-color:#3a91ce}
+.ng-profile-step h3{margin:4px 0 18px}.ng-profile-actions{display:flex;align-items:center;gap:12px;margin-top:20px;flex-wrap:wrap}
+.ng-profile-actions span{color:#91a8c1;font-size:12px;margin-right:auto}
+.ng-profile-review{padding:16px;border:1px solid #254767;border-radius:12px;background:#091522}
+.ng-profile-review dl{display:grid;grid-template-columns:150px 1fr;gap:10px;margin:0}
+.ng-profile-review dt{color:#8ba5c0}.ng-profile-review dd{margin:0;color:#fff;font-weight:700}
+.ng-map-picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ng-map-picks label{display:flex;align-items:center;gap:10px;padding:14px;border:1px solid #2a4c6a;border-radius:10px;background:#0c1b2c;cursor:pointer}
+.ng-map-picks input{accent-color:#36aaff}
+@media(max-width:600px){.ng-profile-intro,.ng-profile-form{padding:15px}.ng-map-picks{grid-template-columns:repeat(2,minmax(0,1fr))}.ng-profile-review dl{grid-template-columns:1fr;gap:4px}.ng-profile-review dd{margin-bottom:10px}}
