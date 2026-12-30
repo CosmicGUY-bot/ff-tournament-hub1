@@ -1181,8 +1181,8 @@ $("#downloadMvp")?.addEventListener("click", exportPublicMvp);
 $("#adminOpen").onclick = () =>
   $("#adminModal").classList.remove("hidden");
 
-$("#adminClose").onclick = () =>
-  $("#adminModal").classList.add("hidden");
+$("#adminClose")?.addEventListener("click", () =>
+  $("#adminModal")?.classList.add("hidden"));
 
 $$(".admin-tabs button").forEach(b => {
   b.onclick = () => {
