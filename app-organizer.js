@@ -3436,7 +3436,7 @@ window.openBulkResultEntry = () => {
         if(!Number.isInteger(teamKills)||teamKills<0||!Number.isInteger(placementPoints)||placementPoints<0)throw new Error("Kills and placement points must be non-negative whole numbers.");
         if(player_kills.some(p=>!Number.isInteger(p.kills)||p.kills<0))throw new Error("Player kills must be non-negative whole numbers.");
         const sum=player_kills.reduce((n,p)=>n+p.kills,0);
-        if(player_kills.length&&sum!==teamKills)throw new Error(team.team_name+": player kills total ("+sum+") must equal team kills ("+teamKills+").");
+        if(sum!==teamKills)throw new Error(team.team_name+": player kills total ("+sum+") must equal team kills ("+teamKills+"). Add the player roster before entering team kills.");
         return {tournament_id:selectedTournamentId,match_no:matchNo,map_name:mapName,fixture_id:fixtureId||null,team_id:team.id,placement,team_kills:teamKills,placement_points:placementPoints,player_kills,is_published:false};
       });
       const placements=payloads.map(p=>p.placement);
