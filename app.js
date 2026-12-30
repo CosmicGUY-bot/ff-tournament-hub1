@@ -275,13 +275,32 @@ function renderTournamentCards() {
           <small>${esc(t.game_mode || "Squad")} • ${esc(t.map_name || "Map not set")} • ${esc(t.total_slots || "—")} slots</small>
           <span class="tournament-prize-details"><span><small>ENTRY FEE</small><b>${Number(t.entry_fee || 0) > 0 ? "৳" + esc(t.entry_fee) : "FREE"}</b></span><span><small>PRIZE POOL</small><b>${t.prize_pool ? "৳" + esc(t.prize_pool) : "Not announced"}</b></span></span>
           <span class="tournament-inline-schedule"><small>MATCH SCHEDULE · BANGLADESH TIME</small>${(publicSchedulesByTournament[t.id] || []).length ? (publicSchedulesByTournament[t.id] || []).map(x => '<span class="tournament-inline-match"><b>Match ' + Number(x.match_no) + ' · ' + esc(x.map_name) + '</b><span>' + esc(formatScheduleDate(x.scheduled_at)) + '</span>' + (x.notes ? '<small>' + esc(x.notes) + '</small>' : '') + '</span>').join('') : '<span class="tournament-no-schedule">No schedule added yet</span>'}</span>
-          <span class="tournament-open">${t.id === selectedPublicTournamentId ? "Selected tournament" : "View tournament →"}</span>
+          <span class="tournament-open">${t.id === selectedPublicTournamentId ? "Selected tournament" : "Select tournament →"}</span>
         </button>
+        <button class="ng-tournament-details-btn" type="button" onclick="openPublicTournamentDetails('${t.id}')">VIEW TOURNAMENT DETAILS <span>↗</span></button>
       </div>
     `).join("")
     : '<p class="empty">There are no active tournaments right now.</p>';
 }
 
+
+window.openPublicTournamentDetails = id => {
+  const t=activeTournamentsCache.find(item=>item.id===id);
+  if(!t)return;
+  const schedules=publicSchedulesByTournament[id]||[];
+  document.querySelector("#ngPublicTournamentDetails")?.remove();
+  const modal=document.createElement("div");
+  modal.id="ngPublicTournamentDetails";
+  modal.className="ng-public-detail-overlay";
+  const scheduleHtml=schedules.length?schedules.map(s=>'<div class="ng-detail-fixture"><b>MATCH '+Number(s.match_no)+'</b><span>'+esc(s.map_name)+'</span><small>'+esc(formatScheduleDate(s.scheduled_at))+'</small></div>').join(""):'<p class="muted">Schedule will be announced by the organizer.</p>';
+  modal.innerHTML='<section class="ng-public-detail" role="dialog" aria-modal="true" aria-labelledby="ngPublicDetailTitle"><button class="ng-public-detail-close" type="button" aria-label="Close">×</button><div class="ng-public-detail-cover"><img src="ng-logo.webp" alt="NEXT GEN"><span class="ng-public-detail-kicker">NEXT GEN OFFICIAL EVENT</span><span class="ng-public-detail-status">'+(t.is_live?'● LIVE NOW':'REGISTRATION / EVENT')+'</span></div><div class="ng-public-detail-body"><p class="eyebrow">TOURNAMENT OVERVIEW</p><h2 id="ngPublicDetailTitle">'+esc(t.tournament_name||"NEXT GEN Tournament")+'</h2><div class="ng-detail-stats"><div><small>GAME MODE</small><b>'+esc(t.game_mode||"Squad")+'</b></div><div><small>ENTRY FEE</small><b>'+(Number(t.entry_fee||0)?"৳"+esc(t.entry_fee):"FREE")+'</b></div><div><small>PRIZE POOL</small><b>'+esc(t.prize_pool||"TBA")+'</b></div><div><small>TEAM SLOTS</small><b>'+Number(t.total_slots||0)+'</b></div></div><div class="ng-detail-columns"><section><h3>Maps & schedule</h3><p class="muted">'+esc(t.map_name||"To be announced")+'</p><div class="ng-detail-fixtures">'+scheduleHtml+'</div></section><section><h3>Registration & payment</h3><p class="muted">'+esc(t.payment_instructions||"Follow the registration form instructions.")+'</p><p class="ng-detail-payment">Payment number: <b>'+esc(t.bkash_number||"To be announced")+'</b></p><p class="muted small">Payment verification is handled by the NEXT GEN admin team.</p></section></div><div class="ng-public-detail-actions"><button class="btn" type="button" data-register>REGISTER YOUR TEAM</button><button class="btn btn-outline" type="button" data-standings>VIEW STANDINGS</button></div></div></section>';
+  document.body.appendChild(modal);
+  const close=()=>modal.remove();
+  modal.querySelector(".ng-public-detail-close").onclick=close;
+  modal.addEventListener("click",e=>{if(e.target===modal)close();});
+  modal.querySelector("[data-register]").onclick=()=>{close();window.selectPublicTournament(id);document.querySelector("#register")?.scrollIntoView({behavior:"smooth"});};
+  modal.querySelector("[data-standings]").onclick=()=>{close();window.selectPublicTournament(id);document.querySelector("#standings")?.scrollIntoView({behavior:"smooth"});};
+};
 window.selectPublicTournament = async id => {
   if (!activeTournamentsCache.some(t => t.id === id)) return;
   selectedPublicTournamentId = id;
