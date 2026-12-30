@@ -496,7 +496,7 @@ function subscribeToPublicResultChanges() {
 }
 /* STATISTICS */
 
-function aggregate(rows) {
+function aggregate(rows, killPointValue = Number(activeTournament?.kill_point_value ?? 1)) {
   const a = {
     matches: rows.length,
     kills: 0,
@@ -511,7 +511,7 @@ function aggregate(rows) {
   rows.forEach(r => {
     a.kills += Number(r.team_kills || 0);
     a.placementPoints += Number(r.placement_points || 0);
-    a.points += Number(r.placement_points || 0) + Number(r.team_kills || 0);
+    a.points += Number(r.placement_points || 0) + Number(r.team_kills || 0) * (Number.isFinite(killPointValue) ? killPointValue : 1);
     a.placementTotal += Number(r.placement || 0);
     if (Number(r.placement) === 1) a.booyah++;
   });
@@ -1637,7 +1637,7 @@ function openTournamentEditor(tournament = null) {
       target_points: Number(fd.get("targetPoints")||0),
       kill_point_value: Number(fd.get("killPointValue")||1),
       placement_points_config: Object.fromEntries(String(fd.get("placementPoints")||"12,9,8,7,6,5,4,3,2,1").split(",").map(x=>Number(x.trim())).map((points,index)=>[String(index+1),points])),
-      stage_config: String(fd.get("stageNames")||"").split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean).map((name,index)=>({stage_no:index+1,name}))
+      stage_config: String(fd.get("stageNames")||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map((name,index)=>({stage_no:index+1,name}))
     };
     const placementInput=String(fd.get("placementPoints")||"").split(",").map(x=>Number(x.trim()));
     if(!["daily_scrims","champion_rush","qualifiers","multi_stage"].includes(payload.format_type)){msg(msgBox,"Choose a valid competition format.",true);return;}
@@ -3718,7 +3718,7 @@ window.loadTournamentInsights = async () => {
     const [teamRes, resultRes, tournamentRes] = await Promise.all([
       db.from("teams").select("id,team_name,status,players,logo_url").eq("tournament_id", selectedTournamentId),
       db.from("match_results").select("match_no,map_name,team_id,placement,team_kills,placement_points,player_kills,is_published").eq("tournament_id", selectedTournamentId),
-      db.from("tournaments").select("tournament_name").eq("id", selectedTournamentId).maybeSingle()
+      db.from("tournaments").select("tournament_name,format_type,target_points,kill_point_value,placement_points_config,stage_config").eq("id", selectedTournamentId).maybeSingle()
     ]);
     const error = teamRes.error || resultRes.error || tournamentRes.error;
     if (error) throw error;
@@ -3726,7 +3726,7 @@ window.loadTournamentInsights = async () => {
     const results = resultRes.data || [];
     const teamStats = teams.map(team => {
       const rows = results.filter(row => row.team_id === team.id);
-      return { team, ...aggregate(rows), published: rows.filter(row => row.is_published).length, drafts: rows.filter(row => !row.is_published).length };
+      return { team, ...aggregate(rows, Number(tournamentRes.data?.kill_point_value ?? 1)), published: rows.filter(row => row.is_published).length, drafts: rows.filter(row => !row.is_published).length };
     }).sort((a,b) => b.points-a.points || b.kills-a.kills || a.team.team_name.localeCompare(b.team.team_name));
     const booyah = [...teamStats].sort((a,b) => b.booyah-a.booyah || b.points-a.points || b.kills-a.kills);
     const matchKeys = new Set(results.map(row => String(row.match_no) + "::" + String(row.map_name)));
@@ -3747,8 +3747,27 @@ window.loadTournamentInsights = async () => {
     players.sort((a,b) => b.kills-a.kills || (b.kills/Math.max(1,b.matches))-(a.kills/Math.max(1,a.matches)) || a.name.localeCompare(b.name));
     const mapStats = [...new Set(results.map(row => row.map_name))].map(mapName => {
       const rows = results.filter(row => row.map_name === mapName);
-      return { mapName, matches: new Set(rows.map(row => row.match_no)).size, kills: rows.reduce((n,row) => n+Number(row.team_kills||0),0), booyah: rows.filter(row => Number(row.placement)===1).length, points: rows.reduce((n,row)=>n+Number(row.team_kills||0)+Number(row.placement_points||0),0) };
+      return { mapName, matches: new Set(rows.map(row => row.match_no)).size, kills: rows.reduce((n,row) => n+Number(row.team_kills||0),0), booyah: rows.filter(row => Number(row.placement)===1).length, points: rows.reduce((n,row)=>n+Number(row.team_kills||0)*Number(tournamentRes.data?.kill_point_value??1)+Number(row.placement_points||0),0) };
     }).sort((a,b) => b.points-a.points);
+    const tournament=tournamentRes.data||{};
+    let championRushHtml="";
+    if(tournament.format_type==="champion_rush"&&Number(tournament.target_points)>0){
+      const target=Number(tournament.target_points),killValue=Number(tournament.kill_point_value??1);
+      const totals=new Map(),qualifiedAt=new Map();let winner=null;
+      const groups=[...new Map(results.filter(r=>r.is_published).map(r=>[String(r.match_no)+"::"+r.map_name,{matchNo:Number(r.match_no),mapName:r.map_name}])).values()].sort((a,b)=>a.matchNo-b.matchNo||a.mapName.localeCompare(b.mapName));
+      for(const group of groups){
+        const rows=results.filter(r=>r.is_published&&Number(r.match_no)===group.matchNo&&r.map_name===group.mapName);
+        const alreadyQualified=new Set(qualifiedAt.keys());
+        rows.forEach(r=>totals.set(r.team_id,(totals.get(r.team_id)||0)+Number(r.placement_points||0)+Number(r.team_kills||0)*killValue));
+        const booyahRow=rows.find(r=>Number(r.placement)===1&&alreadyQualified.has(r.team_id));
+        if(booyahRow){winner={teamId:booyahRow.team_id,matchNo:group.matchNo,mapName:group.mapName};break;}
+        rows.forEach(r=>{const total=totals.get(r.team_id)||0;if(total>=target&&!qualifiedAt.has(r.team_id))qualifiedAt.set(r.team_id,{matchNo:group.matchNo,mapName:group.mapName});});
+      }
+      const qualified=[...qualifiedAt.keys()].map(id=>({name:teams.find(t=>t.id===id)?.team_name||"Team",...qualifiedAt.get(id)}));
+      championRushHtml='<section class="card" style="margin:16px 0;border-color:#3c83b9"><h4>Champion Rush · Target '+target+' points</h4>'+
+        (winner?'<p><b>Champion detected: '+esc(teams.find(t=>t.id===winner.teamId)?.team_name||"Team")+'</b> · Booyah in Match '+winner.matchNo+' ('+esc(winner.mapName)+')</p>':
+        '<p class="muted">'+(qualified.length?qualified.map(x=>esc(x.name)+" qualified after Match "+x.matchNo).join(" · "):"No team has reached the target yet.")+'</p><p class="small muted">Winner is detected when a previously qualified team earns a Booyah in a later match. Publish results to update this status.</p>')+'</section>';
+    }
     const tournamentName = tournamentRes.data?.tournament_name || "Selected tournament";
     const teamRows = teamStats.slice(0,12).map((s,i) => '<tr><td>'+(i+1)+'</td><td>'+esc(s.team.team_name)+'</td><td>'+s.matches+'</td><td>'+s.booyah+'</td><td>'+s.kills+'</td><td><b>'+s.points+'</b></td></tr>').join("");
     const booyahRows = booyah.filter(s=>s.booyah>0).slice(0,10).map((s,i) => '<tr><td>'+(i+1)+'</td><td>'+esc(s.team.team_name)+'</td><td><b>'+s.booyah+'</b></td><td>'+s.kills+'</td><td>'+s.points+'</td></tr>').join("");
@@ -3756,6 +3775,7 @@ window.loadTournamentInsights = async () => {
     const mapRows = mapStats.map((m,i) => '<tr><td>'+(i+1)+'</td><td>'+esc(m.mapName)+'</td><td>'+m.matches+'</td><td>'+m.kills+'</td><td>'+m.booyah+'</td><td>'+m.points+'</td></tr>').join("");
     host.innerHTML =
       '<div class="ng-insights-title"><b>'+esc(tournamentName)+'</b><span>'+matchKeys.size+' match/map sets recorded</span></div>'+
+      championRushHtml+
       '<div class="ng-insights-kpis"><div><small>REGISTERED TEAMS</small><b>'+teams.length+'</b></div><div><small>APPROVED TEAMS</small><b>'+teams.filter(t=>t.status==="approved").length+'</b></div><div><small>RESULT ROWS</small><b>'+results.length+'</b></div><div><small>PUBLISHED / DRAFT</small><b>'+results.filter(r=>r.is_published).length+' / '+results.filter(r=>!r.is_published).length+'</b></div><div><small>TOTAL TEAM KILLS</small><b>'+totalKills+'</b></div><div><small>BOOYAHS</small><b>'+totalBooyahs+'</b></div></div>'+
       '<div class="ng-insights-grid">'+
         '<section class="card"><h4>Overall standings</h4><div class="table-wrap"><table><thead><tr><th>#</th><th>Team</th><th>Matches</th><th>Booyah</th><th>Kills</th><th>Points</th></tr></thead><tbody>'+(teamRows||'<tr><td colspan="6" class="empty">No teams yet.</td></tr>')+'</tbody></table></div></section>'+
