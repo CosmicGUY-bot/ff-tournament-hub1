@@ -1191,6 +1191,17 @@ $$(".admin-tabs button").forEach(b => {
   };
 });
 
+$("#showForgotPassword")?.addEventListener("click", () => {
+  $("#loginForm").classList.add("hidden");
+  $("#forgotPasswordForm")?.classList.remove("hidden");
+  msg($("#loginMsg"), "");
+});
+$("#backToAdminLogin")?.addEventListener("click", () => {
+  $("#forgotPasswordForm")?.classList.add("hidden");
+  $("#loginForm").classList.remove("hidden");
+  msg($("#forgotPasswordMsg"), "");
+});
+
 $("#loginForm").addEventListener("submit", async e => {
   e.preventDefault();
   if (!ready()) return;
