@@ -3405,7 +3405,7 @@ window.openBulkResultEntry = () => {
     const playerFields = players.map((p, pi) => '<label class="ng-bulk-player">' + esc(p.name || ("Player " + (pi + 1))) + '<input type="number" min="0" step="1" value="0" data-player-index="' + pi + '" data-player-name="' + esc(p.name || ("Player " + (pi + 1))) + '" data-player-uid="' + esc(p.uid || p.player_uid || "") + '"></label>').join("");
     return '<tr data-team-id="' + esc(team.id) + '"><td><b>' + esc(team.team_name) + '</b><div class="ng-bulk-player-grid">' + (playerFields || '<small>No player roster saved</small>') + '</div></td><td><input class="ng-bulk-placement" type="number" min="1" max="20" step="1" required placeholder="1"></td><td><input class="ng-bulk-kills" type="number" min="0" step="1" value="0" required></td><td><input class="ng-bulk-points" type="number" min="0" step="1" value="0" required></td></tr>';
   }).join("");
-  modal.innerHTML = '<div class="modal-card ng-bulk-modal"><button class="modal-close" type="button">&times;</button><h2>Bulk Match Result Entry</h2><p class="muted">Enter one row per approved squad. Player kills must add up to each team kill total. Results are saved as drafts for review before publishing.</p><form id="ngBulkResultForm" class="form-grid"><label>Match number<input name="matchNo" type="number" min="1" step="1" required></label><label>Map<select name="map" required><option>Bermuda</option><option>Purgatory</option><option>Kalahari</option><option>Alpine</option><option>NexTerra</option><option>Solara</option></select></label><label class="full">Fixture (optional)<select name="fixtureId"><option value="">Manual entry</option>' + scheduleCache.filter(x=>x.status==="published").map(x=>'<option value="' + esc(x.id) + '" data-match="' + Number(x.match_no) + '" data-map="' + esc(x.map_name) + '">Match ' + Number(x.match_no) + ' · ' + esc(x.map_name) + '</option>').join("") + '</select></label><div class="full ng-bulk-table-wrap"><table class="ng-bulk-table"><thead><tr><th>Team / Player kills</th><th>Place</th><th>Team kills</th><th>Place pts</th></tr></thead><tbody>' + teamRows + '</tbody></table></div><p class="full form-msg" id="ngBulkResultMsg"></p><div class="full hero-actions"><button class="btn" type="submit">Save all results as drafts</button><button class="btn btn-outline ng-bulk-cancel" type="button">Cancel</button></div></form></div>';
+  modal.innerHTML = '<div class="modal-card ng-bulk-modal"><button class="modal-close" type="button">&times;</button><h2>Bulk Match Result Entry</h2><p class="muted">Enter one row per approved squad. Player kills must add up to each team kill total. Results are saved as drafts for review before publishing.</p><form id="ngBulkResultForm" class="form-grid"><label>Match number<input name="matchNo" type="number" min="1" step="1" required></label><label>Map<select name="map" required><option>Bermuda</option><option>Purgatory</option><option>Kalahari</option><option>Alpine</option><option>NexTerra</option><option>Solara</option></select></label><section class="full ng-result-ocr" style="padding:14px;border:1px solid #31577f;border-radius:10px;background:#0e1b2c"><b>Screenshot OCR Assistant</b><p class="muted small">Upload a clear result-table screenshot. OCR will try to identify team names, placement and kills. Review every value; placement points and player kills still need manual confirmation.</p><input id="ngResultScreenshot" type="file" accept="image/png,image/jpeg,image/webp"><button id="ngRunScreenshotOcr" class="btn btn-outline" type="button" style="margin-top:9px">Read screenshot</button><p id="ngOcrStatus" class="form-msg" aria-live="polite"></p><details><summary>Recognized text (check OCR)</summary><pre id="ngOcrText" style="white-space:pre-wrap;max-height:180px;overflow:auto;color:#dcecff;font-size:11px"></pre></details></section><label class="full">Fixture (optional)<select name="fixtureId"><option value="">Manual entry</option>' + scheduleCache.filter(x=>x.status==="published").map(x=>'<option value="' + esc(x.id) + '" data-match="' + Number(x.match_no) + '" data-map="' + esc(x.map_name) + '">Match ' + Number(x.match_no) + ' · ' + esc(x.map_name) + '</option>').join("") + '</select></label><div class="full ng-bulk-table-wrap"><table class="ng-bulk-table"><thead><tr><th>Team / Player kills</th><th>Place</th><th>Team kills</th><th>Place pts</th></tr></thead><tbody>' + teamRows + '</tbody></table></div><p class="full form-msg" id="ngBulkResultMsg"></p><div class="full hero-actions"><button class="btn" type="submit">Save all results as drafts</button><button class="btn btn-outline ng-bulk-cancel" type="button">Cancel</button></div></form></div>';
   document.body.appendChild(modal);
   const close=()=>modal.remove();
   modal.querySelector(".modal-close").onclick=close;
@@ -3415,6 +3415,54 @@ window.openBulkResultEntry = () => {
   fixtureSelect.addEventListener("change",()=>{
     const opt=fixtureSelect.selectedOptions[0];
     if(opt?.dataset.match){modal.querySelector('[name="matchNo"]').value=opt.dataset.match;modal.querySelector('[name="map"]').value=opt.dataset.map;}
+  });
+  modal.querySelector("#ngRunScreenshotOcr").addEventListener("click", async () => {
+    const file = modal.querySelector("#ngResultScreenshot").files?.[0];
+    const status = modal.querySelector("#ngOcrStatus");
+    const output = modal.querySelector("#ngOcrText");
+    const button = modal.querySelector("#ngRunScreenshotOcr");
+    if (!file) { msg(status, "Choose a result screenshot first.", true); return; }
+    if (!["image/png","image/jpeg","image/webp"].includes(file.type) || file.size > 8*1024*1024) {
+      msg(status, "Use a PNG, JPG or WebP image under 8 MB.", true); return;
+    }
+    button.disabled = true; button.textContent = "Reading screenshot…";
+    try {
+      if (!window.Tesseract) {
+        await new Promise((resolve,reject) => {
+          const script=document.createElement("script");
+          script.src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+          script.onload=()=>window.Tesseract?resolve():reject(new Error("OCR engine did not initialize."));
+          script.onerror=()=>reject(new Error("Could not load the OCR engine. Check your connection and retry."));
+          document.head.appendChild(script);
+        });
+      }
+      const result=await window.Tesseract.recognize(file,"eng");
+      const text=String(result?.data?.text||"");
+      output.textContent=text||"No readable text detected.";
+      const lines=text.split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);
+      let matched=0, skipped=0;
+      const rowEls=[...modal.querySelectorAll("tbody tr")];
+      for(const row of rowEls){
+        const team=teams.find(t=>t.id===row.dataset.teamId);
+        const name=String(team?.team_name||"").trim();
+        if(!name)continue;
+        const line=lines.find(x=>x.toLocaleLowerCase().includes(name.toLocaleLowerCase()));
+        if(!line){skipped++;continue;}
+        const tail=line.slice(line.toLocaleLowerCase().indexOf(name.toLocaleLowerCase())+name.length);
+        const nums=(tail.match(/\\b\\d{1,2}\\b/g)||[]).map(Number);
+        if(nums.length<2){skipped++;continue;}
+        const placement=row.querySelector(".ng-bulk-placement");
+        const kills=row.querySelector(".ng-bulk-kills");
+        if(nums[0]>=1&&nums[0]<=20)placement.value=String(nums[0]);
+        if(nums[1]>=0&&nums[1]<=99)kills.value=String(nums[1]);
+        matched++;
+      }
+      msg(status, matched+" team row(s) prefilled from screenshot. "+skipped+" row(s) need manual entry. Verify placement and kills; enter placement points and player kills yourself.");
+    } catch(error) {
+      msg(status,error.message||"Screenshot OCR failed.",true);
+    } finally {
+      button.disabled=false; button.textContent="Read screenshot";
+    }
   });
   modal.querySelector("#ngBulkResultForm").addEventListener("submit",async e=>{
     e.preventDefault();
