@@ -2441,7 +2441,9 @@ window.loadAdminSchedule = async () => {
  const fixtureSelect=$('#resultFixtureSelect');
  if(fixtureSelect){
   const previous=fixtureSelect.value;
-  fixtureSelect.innerHTML='<option value="">Manual entry (no fixture)</option>'+scheduleCache.filter(x=>x.status==='published').map(x=>'<option value="'+x.id+'">Match '+Number(x.match_no)+' • '+esc(x.map_name)+' • '+esc(formatScheduleDate(x.scheduled_at))+'</option>').join('');
+  fixtureSelect.innerHTML='<option value="">Manual entry (no fixture)</option>'+scheduleCache.filter(x=>x.status==='published').map(x=>'<option value="'+x.id+'" data-stage="'+esc(x.stage_name||"Main Stage")+'"> '+esc(x.stage_name||"Main Stage")+' • Match '+Number(x.match_no)+' • '+esc(x.map_name)+' • '+esc(formatScheduleDate(x.scheduled_at))+'</option>').join('');
+  const stageSelect=$('#resultStageSelect');
+  if(stageSelect){const names=[...new Set((tournamentsCache.find(t=>t.id===selectedTournamentId)?.stage_config||[]).map(x=>typeof x==="string"?x:x.name).filter(Boolean))];stageSelect.innerHTML=[...new Set(["Main Stage",...names,...scheduleCache.map(x=>x.stage_name).filter(Boolean)])].map(s=>'<option value="'+esc(s)+'">'+esc(s)+'</option>').join('');}
   if(scheduleCache.some(x=>x.id===previous&&x.status==='published'))fixtureSelect.value=previous;
  }
 };
@@ -3345,7 +3347,7 @@ $("#resultTeamSelect").addEventListener("change", () => {
 /* MATCH RESULT */
 $('#resultFixtureSelect')?.addEventListener('change', e => {
  const fixture = scheduleCache.find(x => x.id === e.target.value);
- if (!fixture) return;
+ if (!fixture) { $('#matchForm').elements.stageName.value="Main Stage"; return; }
  $('#resultMatchNo').value = fixture.match_no;
  $('#resultMapSelect').value = fixture.map_name;
  $('#matchForm').elements.stageName.value = fixture.stage_name||"Main Stage";
