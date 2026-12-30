@@ -1328,3 +1328,54 @@ footer span:first-child{color:#27d4ff}
  .ng-wizard-step>.full,.ng-wizard-step>.map-picker,.ng-wizard-step>.tournament-optional-schedule{grid-column:1}
  .ng-wizard-nav{position:sticky;bottom:0;background:#081426;padding:12px 0;z-index:2}
 }
+
+
+/* NEXT GEN — TOURNAMENT ROOM & ROSTERS DIRECTOR */
+.ng-room-hero{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:22px;border:1px solid #1c4c77;border-radius:12px;background:radial-gradient(ellipse at 90% 10%,rgba(0,190,255,.17),transparent 38%),linear-gradient(135deg,#0e2541,#071323);margin-bottom:16px}
+.ng-room-hero h2{font-size:clamp(24px,4vw,36px);margin:4px 0}
+.ng-room-hero-actions{display:flex;gap:8px;flex-wrap:wrap}
+.ng-room-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.ng-room-stats>div{padding:15px;border:1px solid #1c3b60;border-radius:9px;background:linear-gradient(145deg,#10243e,#081426)}
+.ng-room-stats small,.ng-room-result-grid small{display:block;color:#9bb1cc;font-size:11px}
+.ng-room-stats b{display:block;color:#f5f9ff;font-size:25px;margin-top:5px}
+.ng-room-stats b i{font-size:13px;color:#8ca8c5;font-style:normal}
+.ng-room-columns{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(250px,.8fr);gap:16px;align-items:start}
+.ng-room-section{min-width:0;padding:16px;border:1px solid #1c3b60;border-radius:10px;background:rgba(7,18,33,.88);margin-bottom:14px}
+.ng-room-section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:13px}
+.ng-room-section-head h3,.ng-room-result-summary h3{margin:2px 0;font-size:20px}
+.ng-room-count,.ng-room-pill{font-size:10px;letter-spacing:.07em;font-weight:800;color:#52dcff;border:1px solid #24557d;background:#0b2942;border-radius:20px;padding:5px 9px;text-transform:uppercase}
+.ng-room-pill.approved{color:#74e8bd;border-color:#24664f;background:#0b2a25}
+.ng-room-pill.pending{color:#ffd27c;border-color:#765a25;background:#30230e}
+.ng-room-pill.rejected{color:#ff9aab;border-color:#713345;background:#2b111c}
+.ng-room-search{width:100%;padding:11px 13px;margin-bottom:12px;border:1px solid #244365;border-radius:7px;background:#071323;color:#fff}
+.ng-room-team-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ng-room-team{min-width:0;padding:13px;border:1px solid #1d3c5d;border-radius:9px;background:linear-gradient(145deg,#10213a,#091426)}
+.ng-room-team[hidden]{display:none}
+.ng-room-team-top,.ng-room-team-identity{display:flex;align-items:center;gap:9px;min-width:0}
+.ng-room-team-top{justify-content:space-between}
+.ng-room-team-identity img,.ng-room-team-monogram{width:38px;height:38px;flex:0 0 38px;object-fit:cover;border:1px solid #315477;border-radius:8px}
+.ng-room-team-monogram{display:grid;place-items:center;background:#0a3453;color:#48dfff;font-weight:900}
+.ng-room-team-identity b,.ng-room-team-identity small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:190px}
+.ng-room-team-identity small,.ng-room-player small{color:#93abc5;font-size:10px;margin-top:3px}
+.ng-room-team-meta{display:flex;justify-content:space-between;gap:8px;padding:10px 0;margin-top:10px;border-top:1px solid #1c3552;border-bottom:1px solid #1c3552;color:#9bb1cc;font-size:10px}
+.ng-room-roster{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:10px 0}
+.ng-room-player{display:flex;align-items:center;gap:7px;min-width:0}
+.ng-room-player-no{display:grid;place-items:center;width:22px;height:22px;border-radius:6px;background:#0b2942;color:#48dfff;font-size:10px;font-weight:800}
+.ng-room-player b,.ng-room-player small{display:block;max-width:125px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ng-room-player b{font-size:11px}
+.ng-room-team-actions{display:flex;gap:6px;flex-wrap:wrap}
+.ng-room-team-actions .btn{font-size:10px;padding:7px 9px}
+.ng-room-fixture{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #1b3450}
+.ng-room-fixture:last-child{border-bottom:0}
+.ng-room-fixture-no{display:grid;place-items:center;width:35px;height:35px;border-radius:7px;background:#0b2942;color:#4bdcff;font-weight:900;font-size:11px}
+.ng-room-fixture-main{flex:1;min-width:0}
+.ng-room-fixture-main b,.ng-room-fixture-main small{display:block}
+.ng-room-fixture-main small{color:#9bb1cc;font-size:10px;margin-top:3px}
+.ng-room-fixture .ng-room-pill{font-size:8px}
+.ng-room-result-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.ng-room-result-grid>div{padding:10px;border:1px solid #1c3b60;border-radius:7px;background:#0c1c31}
+.ng-room-result-grid b{font-size:21px;color:#42d9ff}
+.ng-room-loading{display:flex;align-items:center;gap:12px;padding:35px;justify-content:center;color:#a8c7e6}
+.ng-room-spinner{width:20px;height:20px;border:2px solid #244365;border-top-color:#08c9f5;border-radius:50%;animation:ngRoomSpin .8s linear infinite}
+@keyframes ngRoomSpin{to{transform:rotate(360deg)}}
+@media(max-width:760px){.ng-room-hero{align-items:flex-start;flex-direction:column}.ng-room-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.ng-room-columns{grid-template-columns:1fr}.ng-room-team-grid{grid-template-columns:1fr}.ng-room-roster{grid-template-columns:repeat(2,minmax(0,1fr))}}
