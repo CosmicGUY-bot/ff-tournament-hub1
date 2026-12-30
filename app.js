@@ -73,7 +73,7 @@ function safeImage(url) {
 
 function placeholder() {
   return "data:image/svg+xml," + encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100%" height="100%" fill="#293348"/><text x="50%" y="55%" fill="#c7ff3d" font-size="28" text-anchor="middle">FF</text></svg>'
+    '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100%" height="100%" fill="#293348"/><text x="50%" y="55%" fill="#37a9ff" font-size="28" text-anchor="middle">FF</text></svg>'
   );
 }
 
@@ -901,9 +901,9 @@ async function createLeaderboardPdf(kind, mobilePdfWindow = null) {
   const drawHeader = () => {
     doc.setFillColor(13, 20, 34);
     doc.rect(0, 0, pageWidth, 43, "F");
-    doc.setFillColor(198, 255, 58);
+    doc.setFillColor(55, 169, 255);
     doc.rect(0, 43, pageWidth, 2, "F");
-    doc.setTextColor(198, 255, 58);
+    doc.setTextColor(55, 169, 255);
     doc.setFont("helvetica", "bold");
     doc.setFontSize(9);
     doc.text("NEXT GEN ESPORTS", margin, 13);
