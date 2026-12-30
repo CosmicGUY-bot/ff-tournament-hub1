@@ -965,3 +965,236 @@ footer>span:first-child{color:var(--accent)}
  #standings .ng-poster-footer b{font-size:7px;letter-spacing:1.3px}
 }
 @media print{#standings .ng-poster-actions{display:none!important}}
+
+
+/* =========================================================
+   NEXT GEN ARENA — premium dark/orange visual refresh
+   Preserves existing IDs, forms, data flow and Supabase logic.
+   ========================================================= */
+:root{
+  --bg:#08090d;
+  --panel:#111218;
+  --panel2:#191b24;
+  --line:#292b36;
+  --text:#f7f7fa;
+  --muted:#9295a3;
+  --accent:#ff7417;
+  --accent2:#ff9a3c;
+  --red:#ff5267;
+  --ng-glow:rgba(255,116,23,.18);
+}
+html{scroll-padding-top:92px}
+body{
+  background:
+    radial-gradient(ellipse at 78% -12%,rgba(255,116,23,.105),transparent 35%),
+    radial-gradient(ellipse at 0% 55%,rgba(83,46,24,.10),transparent 34%),
+    var(--bg);
+  color:var(--text);
+}
+::selection{background:#ff7417;color:#090909}
+.topbar{
+  min-height:72px;height:auto;padding:12px clamp(18px,5vw,76px);
+  background:rgba(8,9,13,.92);backdrop-filter:blur(18px);
+  border-bottom:1px solid rgba(255,255,255,.075);
+  box-shadow:0 12px 36px rgba(0,0,0,.2)
+}
+.brand{gap:13px;font-size:12px;letter-spacing:1.5px}
+.brand-mark{
+  background:linear-gradient(135deg,#ff9a3c,#ff5a0a);
+  color:#111;font-size:23px;padding:9px 13px;
+  box-shadow:0 5px 22px rgba(255,105,15,.24);
+  border-radius:5px
+}
+nav{gap:clamp(12px,1.7vw,25px);font-size:11px;font-weight:700}
+nav a{transition:color .2s ease}
+nav a:hover,nav a:focus-visible{color:var(--accent)}
+.btn{
+  background:linear-gradient(110deg,#ff8b2c,#ff6412);
+  color:#130b05;border-radius:5px;padding:12px 17px;
+  box-shadow:0 5px 18px rgba(255,105,15,.13);
+  transition:transform .18s ease,filter .18s ease,box-shadow .18s ease;
+  text-transform:uppercase;font-size:10px;letter-spacing:.75px
+}
+.btn:hover{background:linear-gradient(110deg,#ffa044,#ff7417);transform:translateY(-1px);box-shadow:0 8px 24px rgba(255,105,15,.22)}
+.btn:disabled{opacity:.55;transform:none;cursor:wait}
+.btn-outline{background:#171820;color:#e9e9ef;border:1px solid #343540;box-shadow:none}
+.btn-outline:hover{background:#20212a;border-color:#ff7417;color:#ff9a3c}
+.live-nav-btn,.live-hero-btn{border:1px solid rgba(255,116,23,.55)}
+.hero{
+  min-height:510px;padding:clamp(58px,8vw,105px) clamp(22px,8vw,120px);
+  grid-template-columns:minmax(0,1.15fr) minmax(270px,.85fr);
+  gap:clamp(30px,6vw,90px);
+  background:
+    linear-gradient(90deg,rgba(8,9,13,.98) 0%,rgba(8,9,13,.88) 48%,rgba(8,9,13,.35) 100%),
+    radial-gradient(ellipse at 78% 48%,rgba(255,103,17,.22),transparent 38%),
+    linear-gradient(135deg,#17131a,#090a0f 68%);
+  border-bottom:1px solid #20212a;position:relative;overflow:hidden
+}
+.hero:after{
+  content:"";position:absolute;right:-90px;top:-130px;width:520px;height:520px;
+  border:1px solid rgba(255,130,46,.11);border-radius:50%;
+  box-shadow:0 0 0 45px rgba(255,130,46,.025),0 0 0 95px rgba(255,130,46,.018);
+  pointer-events:none
+}
+.hero-copy,.hero-panel{position:relative;z-index:1}
+.eyebrow{color:#ff8b35;letter-spacing:2.8px;font-size:9px}
+.hero h1{font-size:clamp(58px,8.5vw,112px);letter-spacing:-1.8px;line-height:.84}
+.hero h1 span{color:#ff781d;text-shadow:0 8px 40px rgba(255,111,23,.15)}
+.hero-sub{font-size:13px;max-width:490px;color:#aeb0bb;line-height:1.85}
+.hero-actions{gap:10px}
+.hero-panel{
+  min-height:285px;padding:30px;
+  background:linear-gradient(145deg,rgba(28,23,22,.92),rgba(14,15,21,.96));
+  border:1px solid rgba(255,128,42,.27);border-radius:9px;
+  box-shadow:0 24px 80px rgba(0,0,0,.35),inset 0 1px rgba(255,255,255,.04)
+}
+.panel-kicker{color:#ff9a4d;font-weight:800}
+.panel-number{font-size:150px;color:rgba(255,125,35,.075)}
+.panel-line{width:70px;height:3px;background:linear-gradient(90deg,#ff9a3c,#ff5a0a);box-shadow:0 0 18px rgba(255,116,23,.45)}
+.panel-tags span{border-color:#42332a;color:#c9b9ac;background:rgba(255,116,23,.045);border-radius:3px}
+.section{padding:clamp(42px,5.2vw,74px) clamp(18px,6vw,88px);max-width:1500px}
+.section h2,.modal h2{font-size:clamp(31px,3vw,43px);letter-spacing:.1px}
+.section-head{margin-bottom:25px}
+.section-note{line-height:1.6}
+.card{
+  background:linear-gradient(145deg,rgba(20,21,28,.98),rgba(15,16,22,.98));
+  border:1px solid #292a34;border-radius:8px;
+  box-shadow:0 12px 32px rgba(0,0,0,.14)
+}
+.form-grid{gap:17px}
+.form-grid label,.modal label{color:#d4d5dc;font-size:10px;letter-spacing:.25px}
+.form-grid input,.form-grid select,.form-grid textarea,.modal input,.modal select,.modal textarea,.map-filter select{
+  background:#0b0c12;border:1px solid #30313c;border-radius:5px;
+  color:#f4f4f7;padding:13px 14px;min-height:43px;transition:border-color .18s,box-shadow .18s
+}
+.form-grid input:focus,.form-grid select:focus,.form-grid textarea:focus,.modal input:focus,.modal select:focus,.modal textarea:focus{
+  border-color:#ff8129;box-shadow:0 0 0 3px rgba(255,116,23,.09);outline:0
+}
+.form-grid input::placeholder,.modal input::placeholder,.form-grid textarea::placeholder{color:#686b77}
+.form-grid h3{font-size:24px}
+.players-grid{gap:12px}
+.player-input,.payment-box{
+  background:#0d0e14;border:1px solid #292b35;border-radius:7px
+}
+.payment-box{padding:20px}
+.payment-box h3{font-size:29px;color:#ff9a4a}
+.map-picker-title{color:#eee;font-size:12px}
+.map-choice{background:#111219;border-color:#30313c;transition:.18s}
+.map-choice:hover{border-color:#8a4b25}
+.map-choice:has(input:checked){border-color:#ff7417;background:rgba(255,116,23,.09);color:#ff9a4a;box-shadow:inset 0 0 0 1px rgba(255,116,23,.12)}
+.map-choice input{accent-color:#ff7417}
+.table-wrap{border-radius:8px;border:1px solid #2b2c36;background:#111218}
+table{min-width:640px}
+th,td{padding:15px 17px;border-bottom:1px solid #252630}
+th{background:#171820;color:#a8a9b4;font-size:9px;letter-spacing:1.1px}
+td{font-size:12px}
+tbody tr:hover{background:rgba(255,116,23,.055)}
+.team-card{background:linear-gradient(145deg,#171820,#101117);border-color:#2b2c36;border-radius:8px;transition:transform .18s,border-color .18s}
+.team-card:hover{transform:translateY(-3px);border-color:#8d4a22}
+.team-card img{border:1px solid #38313a}
+footer{border-color:#24252d;background:#090a0f;color:#d8d8de}
+footer span:first-child{color:#ff8b35;font-weight:900;letter-spacing:1.8px}
+.ng-point-poster-head{
+  border:1px solid #34303a;border-radius:9px 9px 0 0;
+  background:radial-gradient(ellipse at 78% 50%,rgba(255,116,23,.17),transparent 35%),linear-gradient(115deg,#17131a,#0c0d13);
+  padding:20px 24px
+}
+.ng-poster-game{color:#fff}
+.ng-poster-game span,.ng-poster-title strong{color:#ff8129}
+.ng-poster-title{letter-spacing:1px}
+.ng-poster-brand{filter:drop-shadow(0 4px 14px rgba(255,116,23,.13))}
+.ng-poster-actions{margin:0 0 12px}
+.modal{
+  background:rgba(2,3,6,.86);backdrop-filter:blur(12px);
+  padding:12px
+}
+.modal-card{
+  width:min(1480px,98vw);height:min(94vh,1000px);max-height:96vh;
+  overflow:auto;background:#0d0e14;border:1px solid #38313a;border-radius:10px;
+  padding:clamp(18px,2.5vw,32px);
+  box-shadow:0 30px 100px rgba(0,0,0,.7)
+}
+.modal-close{color:#aaa;font-size:30px;z-index:3}
+.modal-close:hover{color:#ff8b35}
+.admin-head{padding:0 0 20px;border-bottom:1px solid #292a34}
+.admin-head h2{font-size:34px}
+.admin-tabs{
+  display:flex;flex-direction:column;align-items:stretch;gap:5px;
+  border:0;border-right:1px solid #282933;margin:0;padding:16px 14px 16px 0;
+  min-width:190px
+}
+.admin-tabs button{
+  text-align:left;border:1px solid transparent;border-radius:5px;
+  color:#999ba7;padding:12px 13px;font-size:10px;font-weight:750;
+  transition:.18s;background:transparent
+}
+.admin-tabs button:hover{color:#ff9a4b;background:#1a1513}
+.admin-tabs button.active{
+  color:#ff9a4b;background:linear-gradient(90deg,rgba(255,116,23,.14),rgba(255,116,23,.035));
+  border-color:rgba(255,116,23,.2);border-left:3px solid #ff7417
+}
+.admin-tab{min-width:0;padding:16px 0 10px 20px}
+.admin-tab h3{font-size:24px;color:#f5f5f7;margin:4px 0 15px}
+.admin-tab h4{color:#ddd;font-size:13px}
+.admin-list{gap:10px}
+.admin-row{background:#14151c;border-color:#2d2e39;border-radius:7px}
+.admin-row:hover{border-color:#754321}
+.notice{background:rgba(255,155,55,.09);border:1px solid rgba(255,155,55,.22);color:#f4c38e;line-height:1.65}
+.tournament-editor-overlay{
+  background:rgba(0,0,0,.83);backdrop-filter:blur(10px);z-index:50
+}
+.tournament-editor-dialog{
+  background:#111218;border:1px solid #3b3030;border-radius:10px;
+  box-shadow:0 30px 100px rgba(0,0,0,.7)
+}
+.tournament-editor-dialog h2{color:#fff;font-size:36px}
+.tournament-editor-close{background:#1b1c24;color:#bbb;border:1px solid #33343e;border-radius:5px}
+.tournament-editor-close:hover{color:#ff8b35;border-color:#ff7417}
+.tournament-editor-actions{display:flex;gap:10px;flex-wrap:wrap}
+.map-schedule-row{background:#0c0d13;border:1px solid #2b2c36;border-radius:6px;padding:12px}
+.map-schedule-row strong{color:#ff9a4b}
+.live-empty{border-style:dashed;color:#9a9ba6}
+.form-msg{color:#ff9b51}
+.danger{color:#ff7889}
+@media(min-width:761px){
+  #adminPanel{display:grid;grid-template-columns:205px minmax(0,1fr);column-gap:18px}
+  #adminPanel>.admin-head{grid-column:1/-1}
+  #adminPanel>.admin-tabs{grid-column:1;grid-row:2}
+  #adminPanel>.admin-tab{grid-column:2;grid-row:2}
+}
+@media(max-width:760px){
+  .topbar{padding:12px 16px;gap:12px}
+  .brand{font-size:10px}
+  nav{width:100%;gap:8px 13px;justify-content:flex-start}
+  nav a,nav button{font-size:9px}
+  .hero{min-height:440px;padding:58px 22px;grid-template-columns:1fr}
+  .hero h1{font-size:clamp(54px,14vw,82px)}
+  .hero-panel{display:block;min-height:175px;padding:20px}
+  .panel-number{font-size:90px;top:18px}
+  .section{padding:42px 16px}
+  .section h2{font-size:34px}
+  .card{padding:16px}
+  .table-wrap{padding:0}
+  .modal{padding:6px}
+  .modal-card{width:100%;height:96vh;max-height:96vh;padding:18px 14px}
+  #adminPanel{display:block}
+  .admin-head{padding:5px 28px 16px 0;gap:10px}
+  .admin-head h2{font-size:29px}
+  .admin-tabs{
+    flex-direction:row;overflow-x:auto;white-space:nowrap;
+    border:0;border-bottom:1px solid #2b2c36;padding:10px 0;margin:8px 0 14px;
+    scrollbar-width:thin
+  }
+  .admin-tabs button{flex:0 0 auto;padding:10px 11px}
+  .admin-tabs button.active{border-left:1px solid rgba(255,116,23,.2);border-bottom:2px solid #ff7417}
+  .admin-tab{padding:8px 0}
+  .payment-box{grid-template-columns:1fr}
+  .ng-point-poster-head{padding:14px}
+}
+@media(max-width:420px){
+  .brand{letter-spacing:.6px}
+  .brand-mark{font-size:19px;padding:7px 9px}
+  nav{gap:7px 10px}
+  .hero-actions .btn{padding:11px 12px;font-size:9px}
+  .ng-poster-title{font-size:12px}
+}
