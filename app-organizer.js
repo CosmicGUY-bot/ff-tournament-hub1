@@ -2155,11 +2155,12 @@ window.loadTournamentRoomDirector = async () => {
     return;
   }
   const teams = teamRes.data || [], fixtures = scheduleRes.data || [], results = resultRes.data || [];
+  scheduleCache = fixtures;
   const approved = teams.filter(t=>t.status==="approved"), pending=teams.filter(t=>t.status==="pending");
   const players = teams.reduce((n,t)=>n+(Array.isArray(t.players)?t.players.length:0),0);
   const roomName = tournament?.tournament_name || "Tournament Room";
   const status = tournament?.is_active ? "ACTIVE" : "INACTIVE";
-  const fixtureRows = fixtures.map(f=>'<div class="ng-room-fixture"><div class="ng-room-fixture-no">M'+Number(f.match_no)+'</div><div class="ng-room-fixture-main"><b>'+esc(f.map_name)+'</b><small>'+esc(formatScheduleDate(f.scheduled_at))+(f.notes?' · '+esc(f.notes):'')+'</small></div><span class="ng-room-pill">'+esc(f.status||"scheduled")+'</span></div>').join("");
+  const fixtureRows = fixtures.map(f => '<div class="ng-room-fixture"><div class="ng-room-fixture-no">M' + Number(f.match_no) + '</div><div class="ng-room-fixture-main"><b>' + esc(f.map_name) + '</b><small>' + esc(formatScheduleDate(f.scheduled_at)) + (f.notes ? ' · ' + esc(f.notes) : '') + '</small></div><span class="ng-room-pill">' + esc(f.status || "scheduled") + '</span><button class="btn btn-outline mini" type="button" onclick="openResultForFixture(\'' + f.id + '\')">Enter result</button></div>').join("");
   const teamCards = teams.map(t=>{
     const roster = Array.isArray(t.players)?t.players:[];
     const rosterHtml = roster.map((p,i)=>'<div class="ng-room-player"><span class="ng-room-player-no">'+(i+1)+'</span><span><b>'+esc(p.name||"Player "+(i+1))+'</b><small>'+esc(p.role||"Player")+(p.uid||p.player_uid?' · UID '+esc(p.uid||p.player_uid):'')+'</small></span></div>').join("");
@@ -2170,6 +2171,28 @@ window.loadTournamentRoomDirector = async () => {
     const q=String(query||"").trim().toLowerCase();
     host.querySelectorAll(".ng-room-team").forEach(card=>{card.hidden=!card.textContent.toLowerCase().includes(q);});
   };
+};
+
+window.openResultForFixture = fixtureId => {
+  const fixture = scheduleCache.find(item => item.id === fixtureId);
+  if (!fixture) {
+    showAdminToast("Fixture not found. Refresh the room and try again.", "error");
+    return;
+  }
+  const select = $("#resultFixtureSelect");
+  if (!select) return;
+  if (![...select.options].some(option => option.value === fixture.id)) {
+    const option = document.createElement("option");
+    option.value = fixture.id;
+    option.textContent = "Match " + fixture.match_no + " · " + fixture.map_name;
+    select.appendChild(option);
+  }
+  select.value = fixture.id;
+  $("#resultMatchNo").value = fixture.match_no;
+  $("#resultMapSelect").value = fixture.map_name;
+  document.querySelector('[data-tab="matchTab"]')?.click();
+  $("#resultTeamSelect")?.focus();
+  showAdminToast("Fixture loaded. Select a team and enter its result.", "success");
 };
 
 /* ADMIN DATA BACKUP */
