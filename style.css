@@ -1535,3 +1535,61 @@ footer{background:#050c17;border-color:#17324e;color:#dcecff}
 .ng-public-match-table td:last-child b{color:#58dfff;font-size:14px}
 .ng-public-match-card>footer{display:flex;justify-content:space-between;gap:10px;padding:11px 17px;border-top:1px solid #183a59;color:#8ca9c4;font-size:9px;letter-spacing:.06em}
 @media(max-width:520px){.ng-public-match-grid{grid-template-columns:1fr}.ng-public-match-card>header{padding:14px}.ng-public-match-card>footer{font-size:8px}}
+
+
+/* NEXT GEN BRAND SYSTEM — OFFICIAL BLUE + WHITE */
+:root{
+  --bg:#07111f;
+  --panel:#0e1b2e;
+  --panel2:#142844;
+  --line:#24466d;
+  --text:#f5f9ff;
+  --muted:#a8bad0;
+  --accent:#37a9ff;
+  --accent2:#eaf5ff;
+  --red:#ff6685;
+  color-scheme:dark;
+}
+body{
+  background:
+    radial-gradient(ellipse at 12% 0%,rgba(55,169,255,.10),transparent 34rem),
+    radial-gradient(ellipse at 92% 18%,rgba(234,245,255,.055),transparent 32rem),
+    var(--bg);
+  color:var(--text);
+}
+.topbar{background:rgba(5,14,27,.96);border-bottom:1px solid #24466d}
+.brand-mark{background:linear-gradient(135deg,#1688ef,#dff1ff);color:#061321;box-shadow:0 0 22px rgba(55,169,255,.2)}
+nav a:hover,.eyebrow,.tournament-status,.tournament-open{color:#64bdff}
+.hero{
+ background:
+  linear-gradient(90deg,rgba(5,13,25,.97),rgba(5,13,25,.76)),
+  radial-gradient(ellipse at 78% 42%,rgba(55,169,255,.19),transparent 40%),
+  radial-gradient(ellipse at 88% 80%,rgba(234,245,255,.08),transparent 35%),
+  #09172a;
+ border-bottom-color:rgba(55,169,255,.2);
+}
+.hero h1 span{background:linear-gradient(90deg,#4bb4ff,#f2f8ff 90%);background-clip:text;-webkit-background-clip:text}
+.hero-panel{border-color:rgba(76,165,239,.42)}
+.panel-line{background:linear-gradient(90deg,#1688ef,#eaf5ff);box-shadow:0 0 20px rgba(55,169,255,.3)}
+.btn{background:linear-gradient(110deg,#1688ef,#8bd0ff);color:#041322;box-shadow:0 7px 22px rgba(55,169,255,.16)}
+.btn:hover{background:linear-gradient(110deg,#65bdff,#eaf5ff);box-shadow:0 10px 28px rgba(55,169,255,.22)}
+.btn-outline{background:rgba(18,29,47,.45);color:#e8f1ff;border:1px solid #466789;box-shadow:none}
+.btn-outline:hover{background:rgba(55,169,255,.09);border-color:#64bdff;color:#8ed0ff}
+.card,.tournament-card,.profile-card,.player-profile-card,.team-profile-card{background:linear-gradient(145deg,rgba(16,31,52,.98),rgba(10,22,39,.99));border-color:#24466d}
+.tournament-card:hover,.tournament-card.selected,.profile-card:hover,.player-profile-card:hover,.team-profile-card:hover{border-color:#4bb4ff;background:#142a45;box-shadow:0 12px 30px rgba(55,169,255,.09)}
+.profile-card-stats span{color:#8ed0ff;background:rgba(55,169,255,.09);border-color:rgba(55,169,255,.24)}
+th{background:#142844;border-bottom-color:#31577f}
+td:first-child,.table-profile-link{color:#8ed0ff}
+tbody tr:hover td{background:rgba(55,169,255,.045)}
+input:focus,select:focus,textarea:focus{border-color:#4bb4ff!important;box-shadow:0 0 0 3px rgba(55,169,255,.12)!important}
+.admin-tabs button:hover,.admin-tabs button.active{color:#8ed0ff;border-color:rgba(75,180,255,.6);background:rgba(55,169,255,.09)}
+footer{background:#050d19;border-top:1px solid #24466d}
+footer>span:first-child{color:#8ed0ff}
+::selection{background:rgba(55,169,255,.3);color:#fff}
+:focus-visible{outline-color:#64bdff}
+.ng-overview-icon{color:#8ed0ff}
+.ng-public-detail-status,.ng-detail-payment{color:#8ed0ff}
+.ng-admin-kpis>div{border-color:#24466d}
+@media(prefers-reduced-motion:no-preference){
+ .btn,.tournament-card,.profile-card,.player-profile-card,.team-profile-card{transition:transform .18s ease,border-color .18s ease,background .18s ease,box-shadow .18s ease}
+}
