@@ -1517,3 +1517,21 @@ footer{background:#050c17;border-color:#17324e;color:#dcecff}
 #adminModal .notice{background:#142b43;color:#b9dcf5;border:1px solid #285478}
 @media(max-width:900px){.ng-admin-overview{grid-template-columns:1fr}.ng-admin-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-tabs{position:static;float:none;width:100%;max-height:none;flex-direction:row;overflow-x:auto;white-space:nowrap}.admin-tabs button{flex:0 0 auto}.admin-tab{margin-left:0;min-height:unset}}
 @media(max-width:520px){#adminModal .modal-card{padding:14px}#adminPanel>.admin-head{padding-right:48px}.ng-admin-overview{padding:17px}.ng-admin-kpis>div{padding:10px}.ng-admin-kpis small{font-size:7px}.ng-admin-kpis b{font-size:21px}.admin-tabs button{font-size:10px;padding:10px}.admin-tab{padding:12px}}
+
+
+/* PUBLIC MATCH RESULTS — OFFICIAL MATCH-BY-MATCH VIEW */
+.ng-match-results-section{padding-top:34px}
+.ng-public-match-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:15px}
+.ng-public-match-card{min-width:0;overflow:hidden;border:1px solid #1c4568;border-radius:13px;background:linear-gradient(145deg,#0c2037,#071426);box-shadow:0 12px 30px #0003}
+.ng-public-match-card>header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 18px;background:radial-gradient(ellipse at 90% 0,#087db344,transparent 48%),#0a1b30;border-bottom:1px solid #1b3d5d}
+.ng-public-match-card>header .eyebrow{margin-bottom:5px;font-size:8px}
+.ng-public-match-card>header h3{margin:0;font:900 25px 'Barlow Condensed';letter-spacing:.04em}
+.ng-public-match-map{padding:7px 11px;border:1px solid #24618a;border-radius:30px;background:#0b2b47;color:#4cddff;font-size:10px;font-weight:900}
+.ng-public-match-table{overflow-x:auto}
+.ng-public-match-table table{min-width:420px}
+.ng-public-match-table th{padding:10px 12px;font-size:8px}
+.ng-public-match-table td{padding:11px 12px;font-size:11px}
+.ng-public-rank{color:#55ddff;font-weight:900}
+.ng-public-match-table td:last-child b{color:#58dfff;font-size:14px}
+.ng-public-match-card>footer{display:flex;justify-content:space-between;gap:10px;padding:11px 17px;border-top:1px solid #183a59;color:#8ca9c4;font-size:9px;letter-spacing:.06em}
+@media(max-width:520px){.ng-public-match-grid{grid-template-columns:1fr}.ng-public-match-card>header{padding:14px}.ng-public-match-card>footer{font-size:8px}}
