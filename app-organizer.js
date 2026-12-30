@@ -3336,6 +3336,12 @@ $('#resultFixtureSelect')?.addEventListener('change', e => {
 });
 
 
+$("#matchForm")?.elements.placement?.addEventListener("input",event=>{
+  const selected=tournamentsCache.find(t=>t.id===selectedTournamentId);
+  const points=selected?.placement_points_config||{"1":12,"2":9,"3":8,"4":7,"5":6,"6":5,"7":4,"8":3,"9":2,"10":1};
+  const place=Number(event.target.value);
+  if(Number.isInteger(place)&&place>=1)$("#matchForm").elements.placementPoints.value=String(Number(points[String(place)]||0));
+});
 $("#matchForm").addEventListener("submit", async e => {
   e.preventDefault();
   if (!ready()) return;
@@ -3811,7 +3817,7 @@ window.loadTournamentPosterStudio = async () => {
     const results = resultRes.data || [];
     const schedules = scheduleRes.data || [];
     const matchGroups = [...new Map(results.map(row => [String(row.match_no)+"::"+row.map_name,{matchNo:Number(row.match_no),mapName:row.map_name}])).values()].sort((a,b)=>a.matchNo-b.matchNo || a.mapName.localeCompare(b.mapName));
-    const teamStats = teams.map(team => ({team,...aggregate(results.filter(row=>row.team_id===team.id))})).sort((a,b)=>b.points-a.points || b.kills-a.kills);
+    const teamStats = teams.map(team => ({team,...aggregate(results.filter(row=>row.team_id===team.id),Number(tournament.kill_point_value??1))})).sort((a,b)=>b.points-a.points || b.kills-a.kills);
     const booyahStats = [...teamStats].sort((a,b)=>b.booyah-a.booyah || b.points-a.points);
     const playerStats = [];
     results.forEach(result => (Array.isArray(result.player_kills)?result.player_kills:[]).forEach(p=>{
