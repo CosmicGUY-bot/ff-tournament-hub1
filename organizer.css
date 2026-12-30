@@ -55,3 +55,17 @@
 .ng-map-picks label{display:flex;align-items:center;gap:10px;padding:14px;border:1px solid #2a4c6a;border-radius:10px;background:#0c1b2c;cursor:pointer}
 .ng-map-picks input{accent-color:#36aaff}
 @media(max-width:600px){.ng-profile-intro,.ng-profile-form{padding:15px}.ng-map-picks{grid-template-columns:repeat(2,minmax(0,1fr))}.ng-profile-review dl{grid-template-columns:1fr;gap:4px}.ng-profile-review dd{margin-bottom:10px}}
+
+
+/* Bulk match result workspace */
+.ng-bulk-modal{width:min(1120px,96vw);max-height:90vh;overflow:auto}
+.ng-bulk-table-wrap{overflow-x:auto;max-width:100%}
+.ng-bulk-table{width:100%;border-collapse:collapse;min-width:640px}
+.ng-bulk-table th,.ng-bulk-table td{padding:10px;border-bottom:1px solid var(--border,#26364f);text-align:left;vertical-align:top}
+.ng-bulk-table th{font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted,#9aa9c2)}
+.ng-bulk-table td:first-child{min-width:250px}
+.ng-bulk-table input{width:100%;min-width:68px}
+.ng-bulk-player-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}
+.ng-bulk-player{font-size:.75rem;color:var(--muted,#aebbd0)}
+.ng-bulk-player input{margin-top:3px;min-width:0}
+@media(max-width:650px){.ng-bulk-modal{padding:14px}.ng-bulk-player-grid{grid-template-columns:1fr}.ng-bulk-table td:first-child{min-width:190px}}
