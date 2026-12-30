@@ -1493,7 +1493,7 @@ function openTournamentEditor(tournament = null) {
       }
       if (addSchedule) {
         const rowsToInsert = scheduleRows.map(row => ({ ...row, tournament_id: editing ? tournament.id : selectedTournamentId }));
-        const scheduleResult = await db.from("tournament_match_schedule").upsert(rowsToInsert, { onConflict: "tournament_id,match_no" });
+        const scheduleResult = await db.from("tournament_match_schedule").upsert(rowsToInsert, { onConflict: "tournament_id,match_no,map_name" });
         if (scheduleResult.error) {
           console.error("Tournament saved, optional schedule failed:", scheduleResult.error.message);
           close();
