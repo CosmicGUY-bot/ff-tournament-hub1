@@ -1319,7 +1319,7 @@ async function showAdmin() {
   $("#adminPanel").classList.remove("hidden");
   document.body.classList.add("organizer-authenticated");
   const accountLabel = document.querySelector("#organizerAccountLabel");
-  if (accountLabel) { const u=(await db.auth.getUser()).data.user; const p=getOrganizerProfile(u); accountLabel.textContent=(u?.email||"Organizer")+(p.organization_name?" · "+p.organization_name:""); }
+  if (accountLabel) { const u=(await db.auth.getUser()).data.user; const p=getOrganizerProfile(u); window.ngOrganizerProfile=p; accountLabel.textContent=(u?.email||"Organizer")+(p.organization_name?" · "+p.organization_name:""); }
 
   await loadAdmin();
   renderOrganizerProfile();
@@ -1391,6 +1391,7 @@ function renderOrganizerProfile(){
 /* TOURNAMENT CREATE / EDIT — SINGLE FORM */
 function openTournamentEditor(tournament = null) {
   const editing = Boolean(tournament);
+  const profileDefaults = editing ? null : (window.ngOrganizerProfile || NG_PROFILE_DEFAULTS);
   document.querySelector("#tournamentEditorOverlay")?.remove();
   const value = (key, fallback = "") => esc(tournament?.[key] ?? fallback);
   const overlay = document.createElement("div");
@@ -1406,11 +1407,11 @@ function openTournamentEditor(tournament = null) {
         <label class="full">Tournament Name<input name="name" required maxlength="100" value="${value("tournament_name")}" placeholder="e.g. 9PM CHAMPION RUSH"></label>
         <label>Entry Fee (BDT)<input name="fee" type="number" min="0" step="0.01" required value="${value("entry_fee",0)}"></label>
         <label>Prize Pool<input name="prize" value="${value("prize_pool")}" placeholder="e.g. ৳5,000"></label>
-        <label>Game Mode<select name="mode"><option value="Solo" ${tournament?.game_mode==="Solo"?"selected":""}>Solo</option><option value="Duo" ${tournament?.game_mode==="Duo"?"selected":""}>Duo</option><option value="Squad" ${(!tournament || tournament.game_mode==="Squad")?"selected":""}>Squad</option></select></label>
+        <label>Game Mode<select name="mode"><option value="Solo" ${(tournament?.game_mode||profileDefaults?.game_mode)==="Solo"?"selected":""}>Solo</option><option value="Duo" ${(tournament?.game_mode||profileDefaults?.game_mode)==="Duo"?"selected":""}>Duo</option><option value="Squad" ${(tournament?.game_mode||profileDefaults?.game_mode)==="Squad"?"selected":""}>Squad</option></select></label>
         <div class="full map-picker">
           <p class="map-picker-title">Choose Tournament Maps <span class="muted">(select one or multiple)</span></p>
           <div class="map-checkbox-grid">
-            ${["Bermuda","Purgatory","Kalahari","Alpine","NexTerra","Solara"].map(mapName => `<label class="check map-choice"><input type="checkbox" name="tournamentMaps" value="${mapName}" ${String(tournament?.map_name || "Bermuda").split(",").map(x=>x.trim()).includes(mapName) ? "checked" : ""}> ${mapName}</label>`).join("")}
+            ${["Bermuda","Purgatory","Kalahari","Alpine","NexTerra","Solara"].map(mapName => `<label class="check map-choice"><input type="checkbox" name="tournamentMaps" value="${mapName}" ${(tournament ? String(tournament.map_name || "").split(",").map(x=>x.trim()).includes(mapName) : (profileDefaults?.map_rotation || ["Bermuda"]).includes(mapName)) ? "checked" : ""}> ${mapName}</label>`).join("")}
             ${tournament?.map_name && String(tournament.map_name).split(",").map(x=>x.trim()).filter(x=>x && !["Bermuda","Purgatory","Kalahari","Alpine","NexTerra","Solara"].includes(x)).map(mapName=>`<label class="check map-choice"><input type="checkbox" name="tournamentMaps" value="${esc(mapName)}" checked> ${esc(mapName)}</label>`).join("")}
           </div>
           <div class="map-schedule-inline">
@@ -1422,7 +1423,7 @@ function openTournamentEditor(tournament = null) {
         <div class="full tournament-optional-schedule">
           <label class="full">YouTube Live URL (optional)<input name="liveStreamUrl" type="url" value="${value("live_stream_url")}" placeholder="Paste YouTube Live URL here"><small class="muted">URL দিলে Public page-এ LIVE banner ও video দেখাবে। URL খালি করলে LIVE বন্ধ হবে।</small></label>
         </div>
-        <label>Total Slots<input name="slots" type="number" min="1" step="1" required value="${value("total_slots",48)}"></label>
+        <label>Total Slots<input name="slots" type="number" min="1" step="1" required value="${value("total_slots",profileDefaults?.team_slots||48)}"></label>
         <label>bKash Number<input name="bkash" value="${value("bkash_number")}" placeholder="01XXXXXXXXX"></label>
         <label class="full">Tournament Type
           <select name="eventType" required>
