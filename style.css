@@ -1379,3 +1379,36 @@ footer span:first-child{color:#27d4ff}
 .ng-room-spinner{width:20px;height:20px;border:2px solid #244365;border-top-color:#08c9f5;border-radius:50%;animation:ngRoomSpin .8s linear infinite}
 @keyframes ngRoomSpin{to{transform:rotate(360deg)}}
 @media(max-width:760px){.ng-room-hero{align-items:flex-start;flex-direction:column}.ng-room-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.ng-room-columns{grid-template-columns:1fr}.ng-room-team-grid{grid-template-columns:1fr}.ng-room-roster{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* NEXT GEN MATCH RESULT CARD STUDIO */
+.ng-result-card-modal{position:fixed;inset:0;z-index:10020;background:rgba(0,4,12,.94);display:flex;flex-direction:column;align-items:center;overflow:auto;padding:16px;gap:14px}
+.ng-result-card-toolbar{width:min(900px,100%);display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;color:#a7c7e6;font-size:10px;letter-spacing:.1em}
+.ng-result-card-toolbar>span{margin-right:auto}
+.ng-result-card{width:min(900px,100%);padding:clamp(18px,4vw,38px);border:1px solid #1b6a9c;border-radius:14px;background:radial-gradient(ellipse at 82% 8%,rgba(0,190,255,.2),transparent 35%),linear-gradient(145deg,#07172a,#030914 70%);box-shadow:0 20px 70px #000;color:#f4faff}
+.ng-result-card header,.ng-result-card footer{display:flex;justify-content:space-between;align-items:center;gap:12px;background:transparent;border:0;padding:0}
+.ng-result-brand{display:flex;align-items:center;gap:10px}
+.ng-result-brand img{width:48px;height:48px;object-fit:contain}
+.ng-result-brand b,.ng-result-brand small{display:block}
+.ng-result-brand b{letter-spacing:.15em}
+.ng-result-brand small{font-size:9px;color:#8ba9c5;letter-spacing:.12em}
+.ng-result-label{font-size:10px;font-weight:900;letter-spacing:.12em;color:#4bdcff}
+.ng-result-card-title{text-align:center;padding:28px 10px 22px}
+.ng-result-card-title p{font-size:10px;letter-spacing:.2em;color:#57dcff;font-weight:900}
+.ng-result-card-title h2{font-size:clamp(36px,7vw,66px);line-height:1;margin:9px 0;color:#fff}
+.ng-result-card-title>b{display:inline-block;padding:7px 17px;border:1px solid #087fe8;border-radius:30px;background:#0b2942;color:#55dfff}
+.ng-result-card table{width:100%;border-collapse:collapse;margin:0 0 25px}
+.ng-result-card th{padding:12px 10px;background:#0b4d7b;color:#eafaff;text-align:left;font-size:10px;letter-spacing:.1em}
+.ng-result-card td{padding:12px 10px;border-bottom:1px solid #183a5a;font-size:13px}
+.ng-result-card tbody tr:nth-child(even){background:rgba(11,49,79,.48)}
+.ng-card-rank{font-weight:900;color:#55dfff}
+.ng-card-team{display:flex;align-items:center;gap:9px;font-weight:800}
+.ng-card-team img,.ng-card-team-mark{width:29px;height:29px;object-fit:cover;border-radius:6px;border:1px solid #28618b}
+.ng-card-team-mark{display:grid;place-items:center;background:#0a3151;color:#50ddff;font-size:9px}
+.ng-card-points{font-weight:900;color:#5de1ff;font-size:16px!important}
+.ng-result-card footer{padding-top:14px;border-top:1px solid #1c4b70;color:#83a9c8;font-size:9px;font-weight:800;letter-spacing:.13em}
+body.ng-print-result-card>*{display:none!important}
+body.ng-print-result-card>#ngMatchResultCardModal{display:flex!important;position:static!important;inset:auto!important;padding:0!important;background:#fff!important;overflow:visible!important}
+body.ng-print-result-card .ng-result-card-toolbar{display:none!important}
+body.ng-print-result-card .ng-result-card{width:100%;box-shadow:none;border-radius:0;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+@media print{body.ng-print-result-card{background:#fff!important}body.ng-print-result-card .ng-result-card-modal{display:flex!important}}
