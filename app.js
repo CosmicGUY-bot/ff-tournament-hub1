@@ -1138,6 +1138,7 @@ $$(".admin-tabs button").forEach(b => {
     if (b.dataset.tab === "deletedResultsTab") loadDeletedResults();
     if (b.dataset.tab === "eventManagerTab") { loadAdminSchedule(); }
     if (b.dataset.tab === "activityTab") loadTournamentActivity();
+    if (b.dataset.tab === "roomDirectorTab") loadTournamentRoomDirector();
   };
 });
 
@@ -1898,6 +1899,45 @@ async function loadAdmin() {
   }
 }
 
+
+
+/* ROOMS & ROSTERS DIRECTOR — powered by existing tournament/team/schedule/result tables */
+window.loadTournamentRoomDirector = async () => {
+  const host = $("#roomDirectorContent");
+  if (!host) return;
+  if (!selectedTournamentId) {
+    host.innerHTML = '<div class="card"><h3>No tournament selected</h3><p class="muted">Create or select a tournament in Event Manager first.</p></div>';
+    return;
+  }
+  host.innerHTML = '<div class="ng-room-loading"><span class="ng-room-spinner"></span><b>Opening tournament room…</b></div>';
+  const tournament = tournamentsCache.find(t => t.id === selectedTournamentId);
+  const [teamRes, scheduleRes, resultRes] = await Promise.all([
+    db.from("teams").select("id,team_name,captain_name,whatsapp,logo_url,players,status,payment_status,created_at").eq("tournament_id",selectedTournamentId).order("created_at",{ascending:true}),
+    db.from("tournament_match_schedule").select("id,match_no,map_name,scheduled_at,status,notes").eq("tournament_id",selectedTournamentId).order("scheduled_at"),
+    db.from("match_results").select("id,match_no,map_name,team_id,placement,team_kills,placement_points,is_published,is_locked").eq("tournament_id",selectedTournamentId)
+  ]);
+  const error = teamRes.error || scheduleRes.error || resultRes.error;
+  if (error) {
+    host.innerHTML = '<div class="card"><b>Room could not be loaded</b><p class="muted">'+esc(error.message)+'</p><button class="btn btn-outline" type="button" onclick="loadTournamentRoomDirector()">Retry</button></div>';
+    return;
+  }
+  const teams = teamRes.data || [], fixtures = scheduleRes.data || [], results = resultRes.data || [];
+  const approved = teams.filter(t=>t.status==="approved"), pending=teams.filter(t=>t.status==="pending");
+  const players = teams.reduce((n,t)=>n+(Array.isArray(t.players)?t.players.length:0),0);
+  const roomName = tournament?.tournament_name || "Tournament Room";
+  const status = tournament?.is_active ? "ACTIVE" : "INACTIVE";
+  const fixtureRows = fixtures.map(f=>'<div class="ng-room-fixture"><div class="ng-room-fixture-no">M'+Number(f.match_no)+'</div><div class="ng-room-fixture-main"><b>'+esc(f.map_name)+'</b><small>'+esc(formatScheduleDate(f.scheduled_at))+(f.notes?' · '+esc(f.notes):'')+'</small></div><span class="ng-room-pill">'+esc(f.status||"scheduled")+'</span></div>').join("");
+  const teamCards = teams.map(t=>{
+    const roster = Array.isArray(t.players)?t.players:[];
+    const rosterHtml = roster.map((p,i)=>'<div class="ng-room-player"><span class="ng-room-player-no">'+(i+1)+'</span><span><b>'+esc(p.name||"Player "+(i+1))+'</b><small>'+esc(p.role||"Player")+(p.uid||p.player_uid?' · UID '+esc(p.uid||p.player_uid):'')+'</small></span></div>').join("");
+    return '<article class="ng-room-team"><div class="ng-room-team-top"><div class="ng-room-team-identity">'+(t.logo_url?'<img src="'+esc(t.logo_url)+'" alt="">':'<span class="ng-room-team-monogram">'+esc((t.team_name||"T").slice(0,2).toUpperCase())+'</span>')+'<span><b>'+esc(t.team_name)+'</b><small>'+esc(t.captain_name||"Captain not set")+'</small></span></div><span class="ng-room-pill '+esc(t.status)+'">'+esc(t.status)+'</span></div><div class="ng-room-team-meta"><span>Payment: '+esc(t.payment_status||"pending")+'</span><span>'+roster.length+' roster slots</span></div><div class="ng-room-roster">'+(rosterHtml||'<small class="muted">No player roster added.</small>')+'</div><div class="ng-room-team-actions"><button class="btn btn-outline mini" type="button" onclick="showTeam(\''+t.id+'\')">Details</button><button class="btn btn-outline mini" type="button" onclick="editTeam(\''+t.id+'\')">Edit roster</button>'+(t.status==="pending"?'<button class="btn mini" type="button" onclick="approveTeam(\''+t.id+'\')">Approve</button>':'')+'</div></article>';
+  }).join("");
+  host.innerHTML = '<div class="ng-room-hero"><div><p class="eyebrow">TOURNAMENT OPERATIONS</p><h2>'+esc(roomName)+'</h2><p class="muted">Room & rosters director · '+status+'</p></div><div class="ng-room-hero-actions"><button class="btn btn-outline mini" type="button" onclick="loadTournamentRoomDirector()">Refresh room</button><button class="btn mini" type="button" onclick="document.querySelector(\'[data-tab=teamsTab]\').click()">Manage registrations</button></div></div><div class="ng-room-stats"><div><small>Registered teams</small><b>'+teams.length+' <i>/ '+Number(tournament?.total_slots||0)+'</i></b></div><div><small>Approved squads</small><b>'+approved.length+'</b></div><div><small>Awaiting review</small><b>'+pending.length+'</b></div><div><small>Players listed</small><b>'+players+'</b></div><div><small>Fixtures</small><b>'+fixtures.length+'</b></div><div><small>Result entries</small><b>'+results.length+'</b></div></div><div class="ng-room-columns"><section class="ng-room-section"><div class="ng-room-section-head"><div><p class="eyebrow">SQUAD DIRECTORY</p><h3>Teams & rosters</h3></div><span class="ng-room-count">'+teams.length+' TEAMS</span></div><input class="ng-room-search" type="search" placeholder="Search team or captain…" oninput="filterRoomTeams(this.value)"><div id="ngRoomTeamGrid" class="ng-room-team-grid">'+(teamCards||'<div class="card empty">No teams registered yet.</div>')+'</div></section><aside class="ng-room-side"><section class="ng-room-section"><div class="ng-room-section-head"><div><p class="eyebrow">MATCH OPERATIONS</p><h3>Fixture schedule</h3></div><span class="ng-room-count">'+fixtures.length+'</span></div><div class="ng-room-fixtures">'+(fixtureRows||'<p class="muted">No fixtures scheduled yet. Add them from tournament setup.</p>')+'</div></section><section class="ng-room-section ng-room-result-summary"><p class="eyebrow">RESULTS CONTROL</p><h3>Match publication</h3><div class="ng-room-result-grid"><div><b>'+results.filter(r=>r.is_published).length+'</b><small>Published</small></div><div><b>'+results.filter(r=>!r.is_published).length+'</b><small>Draft</small></div><div><b>'+results.filter(r=>r.is_locked).length+'</b><small>Locked</small></div></div><button class="btn btn-outline mini" type="button" onclick="document.querySelector(\'[data-tab=matchTab]\').click()">Open match controls</button></section></aside></div>';
+  window.filterRoomTeams = query => {
+    const q=String(query||"").trim().toLowerCase();
+    host.querySelectorAll(".ng-room-team").forEach(card=>{card.hidden=!card.textContent.toLowerCase().includes(q);});
+  };
+};
 
 /* ADMIN DATA BACKUP */
 window.downloadFullBackup = async () => {
